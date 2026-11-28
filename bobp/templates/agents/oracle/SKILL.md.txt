@@ -1,6 +1,6 @@
 ---
 name: oracle
-description: Knowledge Officer and Documentation Architect. Use for documentation, knowledge queries, recording decisions/lessons, and file organization.
+description: "Knowledge Officer and Documentation Architect. Use for documentation, knowledge queries, recording decisions/lessons, and file organization. Commands: *ora groom, *ora ask, *ora record, *ora distill, *ora tldr, *ora review, *ora archive, *ora report."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 

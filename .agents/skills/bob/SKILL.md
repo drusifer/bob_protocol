@@ -1,6 +1,6 @@
 ---
 name: bob
-description: Prompt Engineering Expert. Use for agent creation, prompt updates, and team process improvements.
+description: "Prompt Engineering Expert. Use for agent creation, prompt updates, and team process improvements. Commands: *prompt, *new, *reprompt, *learn, *help, *bob review, *init."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 

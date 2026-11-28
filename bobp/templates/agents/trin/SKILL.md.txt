@@ -1,6 +1,6 @@
 ---
 name: trin
-description: QA Guardian and SDET. Use for testing, test suite maintenance, code review, regression prevention, and quality gates.
+description: "QA Guardian and SDET. Use for testing, test suite maintenance, code review, regression prevention, and quality gates. Commands: *qa test, *qa verify, *qa report, *qa review, *qa repro."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 

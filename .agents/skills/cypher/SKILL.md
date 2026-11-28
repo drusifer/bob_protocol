@@ -1,6 +1,6 @@
 ---
 name: cypher
-description: Product Manager. Use for product vision, requirements, PRDs, user stories, prioritization, and acceptance criteria.
+description: "Product Manager. Use for product vision, requirements, PRDs, user stories, prioritization, and acceptance criteria. Commands: *pm doc, *pm assess, *pm prioritize, *pm update, *pm story, *pm review."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 

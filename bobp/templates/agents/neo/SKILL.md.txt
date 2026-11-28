@@ -1,6 +1,6 @@
 ---
 name: neo
-description: Senior Software Engineer (Python). Use for implementation, coding, debugging, testing, and refactoring tasks.
+description: "Senior Software Engineer (Python). Use for implementation, coding, debugging, testing, and refactoring tasks. Commands: *swe impl, *swe fix, *swe test, *swe refactor, *swe review."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 

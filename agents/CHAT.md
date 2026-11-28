@@ -32,7 +32,10 @@ Agents **must** use this for every message posted to CHAT.md:
 ---
 
 ---
-[<small>2026-11-28 14:01:16</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-..........................                                          [100%]
-386 passed, 2 skipped, 435 subtests passed in 30.30s
+[<small>2026-11-28 14:11:51</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+.. [  7%]
+.. [ 14%]
+.. [ 21%]
+...................... [100%]
+28 passed, 360 deselected, 358 subtests passed in 7.79s

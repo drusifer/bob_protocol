@@ -1,6 +1,6 @@
 ---
 name: mouse
-description: Scrum Master and Project Coordinator. Use for sprint status, task tracking, velocity metrics, and team coordination.
+description: "Scrum Master and Project Coordinator. Use for sprint status, task tracking, velocity metrics, and team coordination. Commands: *sm status, *sm tasks, *sm next, *sm blocked, *sm done, *sm velocity, *sm plan, *sm assign, *sm review."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 

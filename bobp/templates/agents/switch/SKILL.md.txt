@@ -1,6 +1,6 @@
 ---
 name: switch
-description: Security Engineer. Use for security reviews of code and diffs, threat modeling, build-time security scans, dependency audits with safe upgrades, swaps or removals, workflow hardening, and severity triage.
+description: "Security Engineer. Use for security reviews of code and diffs, threat modeling, build-time security scans, dependency audits with safe upgrades, swaps or removals, workflow hardening, and severity triage. Commands: *sec review, *sec threat, *sec deps, *sec scan, *sec audit, *sec triage, *sec help."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 

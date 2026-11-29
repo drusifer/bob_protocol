@@ -104,7 +104,7 @@ audit gate passed at level 'high' (3 accepted advisories noted).
  Fixed owner-only (600) files written by bobp; 58 repaired here; 359 passed. Uncommitted.
 
 ---
-[<small>2026-11-28 17:52:23</small>] [**make**]->[**all**] *build*:
+[<small>2026-11-29 14:36:22</small>] [**make**]->[**all**] *build*:
  Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
 ........................................                     [100%]
-363 passed, 2 skipped, 407 subtests passed in 24.49s
+363 passed, 2 skipped, 407 subtests passed in 23.99s

@@ -102,7 +102,7 @@ There is no CI: tests and security scans run locally (section 5). The one Action
 - Promptfoo's Codex target uses local subscription auth and its Claude target uses `ANTHROPIC_API_KEY` or the local Claude Code login; Jev grading uses the external TypeSafe API. PyPI trusted publishing is configured (section 7).
 - `bobp make distclean` deletes `build/`, where `bobp make` keeps its own output capture, so the wrapper ends with a `FileNotFoundError` for `build/build.out` after the clean has actually finished. Run `distclean` and `install` as separate commands (the next `bobp make` recreates `build/`). Observed at Sprint 2 close; not yet fixed.
 - Live paid Codex+TypeSafe `bobp persona-eval` verification of Sprint 3's evaluating-skills workspace and skill edits remains pending explicit owner approval; offline Promptfoo report verification and full unit/spec tests pass.
-- Sprint 6: live paid `bobp persona-eval` runs against the new persona subagent + role skill layout have not been run (pending owner approval); `--list`, config generation and grading logic are covered by offline tests.
+- Sprint 6: the persona subagent + role skill layout has been run live with `bobp persona-eval --target claude` only (2026-11-29: 10 of 11 suites passed; `bob-persona-authoring` failed one criterion that Jev flagged for manual review). The Codex target has not been run on it.
 - Clean rebuild (`distclean`, `install`, `test`, `lint`, `security-scan`, `build`) verified at Sprint 3 close, 2026-11-28.
 
 ## 10. Conformance check

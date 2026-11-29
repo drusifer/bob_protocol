@@ -7,7 +7,7 @@ and other Agent Skills harnesses. It wraps the loose collection of helper script
 into a single `bobp` command, and ships the persona/skill/template content
 needed to scaffold the framework into any project.
 
-> Status: `bobp` 0.1.0 is published on PyPI (`pip install bobp` or `uv tool install bobp`). The `main` branch is ahead of that release (for example, it adds the Switch security persona); install from source to use it before the next release.
+> Status: `bobp` is published on PyPI (`pip install bobp` or `uv tool install bobp`).
 
 ## Contents
 

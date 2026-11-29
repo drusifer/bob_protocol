@@ -248,5 +248,6 @@ def previous_snapshot(workspace: Path) -> Path | None:
 def baseline_request(request: str) -> str:
     """The same request without the sentence(s) that point at the skill under test."""
     sentences = _SENTENCE_RE.split(request.strip())
-    kept = [sentence for sentence in sentences if ".agents/skills/" not in sentence]
+    pointers = (".agents/skills/", ".codex/agents/", ".claude/agents/")
+    kept = [sentence for sentence in sentences if not any(p in sentence for p in pointers)]
     return " ".join(kept) if kept else request

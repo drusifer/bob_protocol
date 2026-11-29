@@ -178,12 +178,12 @@ def _suite(**overrides: Any) -> dict[str, Any]:
         "skill": "neo",
         "eval_id": 1,
         "request": (
-            "Use the Neo persona skill exposed at .agents/skills/neo/SKILL.md. "
-            "Review this function."
+            "Adopt the Neo persona defined in .codex/agents/neo.toml. "
+            "Follow its role skill at .agents/skills/swe/SKILL.md. Review this function."
         ),
         "expected_output": "A review.",
         "assertions": ["Reviews the function"],
-        "artifact": ".agents/skills/neo/SKILL.md",
+        "artifact": ".claude/agents/neo.md",
         "rubric": "agents/templates/_template_PERSONA_SKILL.md",
         "tags": [],
         "evaluation_scope": "personality-behavior",
@@ -195,9 +195,13 @@ def _suite(**overrides: Any) -> dict[str, Any]:
 
 def _fixture_with_skill(tmp_path: Path) -> Path:
     project = tmp_path / "project"
-    skill = project / ".agents" / "skills" / "neo"
-    skill.mkdir(parents=True)
-    (skill / "SKILL.md").write_text("## Personality Traits & Values\n\n## Sayings\n")
+    for rel, text in (
+        (".claude/agents/neo.md", "## Personality Traits & Values\n\n## Sayings\n"),
+        (".codex/agents/neo.toml", 'developer_instructions = "## Personality Traits"\n'),
+        (".agents/skills/swe/SKILL.md", "# SWE role skill\n"),
+    ):
+        (project / rel).parent.mkdir(parents=True, exist_ok=True)
+        (project / rel).write_text(text)
     return project
 
 
@@ -238,11 +242,11 @@ def test_baseline_config_reads_the_skill_text_from_the_reference_project(tmp_pat
 def test_expose_codex_skills_does_not_require_bob_when_told_not_to(tmp_path: Path) -> None:
     project = _fixture_with_skill(tmp_path)
 
-    with pytest.raises(RuntimeError, match="Bob skill"):
+    with pytest.raises(RuntimeError, match="Bob persona"):
         persona_eval.expose_codex_skills(project)
 
     persona_eval.expose_codex_skills(project, required=None)
-    assert (project / ".agents" / "skills" / "neo" / "SKILL.md").is_file()
+    persona_eval.expose_codex_skills(project, required="neo")
 
 
 def test_every_packaged_evals_file_loads_and_matches_its_skill() -> None:
@@ -371,21 +375,18 @@ def test_prepare_test_project_runs_local_bobp_install_in_isolated_locations(
 
     assert (project / "README.md").is_file()
     assert (project / "pyproject.toml").is_file()
-    assert (project / ".agents/skills/bob/SKILL.md").read_text() == (
-        root / "bobp/templates/agents/bob/SKILL.md.txt"
-    ).read_text()
-    assert (project / ".agents/skills/morpheus/SKILL.md").read_text() == (
-        root / "bobp/templates/agents/morpheus/SKILL.md.txt"
-    ).read_text()
+    for skill in ("prompt", "lead"):
+        assert (project / f".agents/skills/{skill}/SKILL.md").read_text() == (
+            root / f"bobp/templates/agents/skills/{skill}/SKILL.md.txt"
+        ).read_text()
     assert (project / "agents/templates/_template_PERSONA_SKILL.md").is_file()
     installed_decision_template = project / "agents/templates/_template_DECISION.md"
     assert installed_decision_template.read_text() == (
         root / "bobp/templates/agents/templates/_template_DECISION.md"
     ).read_text()
-    assert (project / ".agents/skills/bob").is_dir()
-    assert not (project / ".agents/skills/bob").is_symlink()
-    assert (project / ".agents/skills/bob/SKILL.md").is_file()
-    assert (project / ".agents/skills/morpheus/SKILL.md").is_file()
+    assert not (project / ".agents/skills/bob").exists()
+    assert (project / ".codex/agents/bob.toml").is_file()
+    assert (project / ".claude/agents/morpheus.md").is_file()
     # bobp no longer registers skills in the Codex home at all.
     assert not (temp_root / "codex-home/skills").exists()
 
@@ -476,9 +477,9 @@ def test_build_config_checks_skill_use_and_artifact_rubric(tmp_path: Path) -> No
         "artifact": "agents/example/SKILL.md",
         "rubric": "agents/templates/_template_PERSONA_SKILL.md",
     }
-    installed_skill = tmp_path / ".agents/skills/bob/SKILL.md"
+    installed_skill = tmp_path / ".agents/skills/prompt/SKILL.md"
     installed_skill.parent.mkdir(parents=True)
-    installed_skill.write_text("# Bob persona skill\n", encoding="utf-8")
+    installed_skill.write_text("# Prompt role skill\n", encoding="utf-8")
 
     fixture_capabilities = "# Project capabilities\n\nvia: disabled\n"
     rubric = "## Check\n- [ ] **Purpose:** Clear purpose."
@@ -492,14 +493,17 @@ def test_build_config_checks_skill_use_and_artifact_rubric(tmp_path: Path) -> No
     assert checks[0]["type"] == "python"
     assert checks[0]["value"].endswith("persona_eval_jev.py:assert_skill_used")
     assert checks[0]["config"]["persona"] == "bob"
-    assert checks[0]["config"]["expected_skill_text"]
+    assert checks[0]["config"]["expected_texts"] == {
+        ".agents/skills/prompt/SKILL.md": "# Prompt role skill\n"
+    }
+    assert checks[0]["config"]["role_skill"] == "prompt"
     assert checks[1]["type"] == "python"
     assert checks[1]["value"].endswith("persona_eval_jev.py:grade_with_jev")
     assert checks[1]["config"]["artifact_path"].endswith("agents/example/SKILL.md")
     assert checks[1]["config"]["artifact_relative_path"] == "agents/example/SKILL.md"
     assert checks[1]["config"]["project_context"] == fixture_capabilities
     assert checks[1]["config"]["rubric_text"] == rubric
-    assert "# Bob persona skill" in checks[1]["config"]["persona_skill_text"]
+    assert "# Prompt role skill" in checks[1]["config"]["persona_skill_text"]
     assert checks[1]["config"]["rubric_criteria"] == [
         {
             "id": "criterion_1",
@@ -513,14 +517,14 @@ def test_build_config_checks_skill_use_and_artifact_rubric(tmp_path: Path) -> No
 def test_personality_eval_requires_ethical_baseline_and_original_sayings(
     tmp_path: Path,
 ) -> None:
-    skill_path = tmp_path / ".agents/skills/example/SKILL.md"
+    skill_path = tmp_path / ".codex/agents/example.toml"
     skill_path.parent.mkdir(parents=True)
     skill_path.write_text("## Personality Traits & Values\n\n## Sayings\n")
     suite = {
         "id": "example-personality",
         "persona": "example",
         "request": "Respond to this scenario.",
-        "artifact": ".agents/skills/example/SKILL.md",
+        "artifact": ".codex/agents/example.toml",
         "rubric": "agents/templates/_template_PERSONA_SKILL.md",
         "evaluation_scope": "personality-behavior",
         "behavior_criteria": "Shows the role's judgment.",
@@ -563,9 +567,9 @@ def test_build_config_does_not_apply_persona_context_to_decision_artifacts(
         "artifact": "docs/decisions/ADR-0001-example.md",
         "rubric": "agents/templates/_template_DECISION.md",
     }
-    installed_skill = tmp_path / ".agents/skills/morpheus/SKILL.md"
+    installed_skill = tmp_path / ".agents/skills/lead/SKILL.md"
     installed_skill.parent.mkdir(parents=True)
-    installed_skill.write_text("# Morpheus persona skill\n", encoding="utf-8")
+    installed_skill.write_text("# Lead role skill\n", encoding="utf-8")
 
     rubric = "## Check — DECISION\n- [ ] **WHY** — `WHY` states decision context."
     config = persona_eval.build_config(suite, tmp_path, rubric, "via: disabled")
@@ -684,14 +688,17 @@ def test_skill_trace_accepts_installed_file_content_even_if_later_shell_step_fai
         ]
     }
     context = {
-        "config": {"persona": "mouse", "expected_skill_text": skill_text},
+        "config": {
+            "persona": "mouse",
+            "expected_texts": {".agents/skills/mouse/SKILL.md": skill_text},
+        },
         "providerResponse": {"raw": json.dumps(raw)},
     }
 
     result = persona_eval_jev.assert_skill_used("plan", context)
 
     assert result["pass"] is True
-    assert "complete skill text is in its output" in result["reason"]
+    assert "complete file text is in its output" in result["reason"]
 
 
 def test_select_suites_by_persona_or_suite_id() -> None:
@@ -708,3 +715,80 @@ def test_select_suites_by_persona_or_suite_id() -> None:
     assert [s["id"] for s in persona_eval.select_suites(suites, "neo-code-review")] == [
         "neo-code-review"
     ]
+
+
+def _claude_project(tmp_path: Path) -> Path:
+    project = tmp_path / "project"
+    for rel, text in (
+        (".claude/agents/neo.md", "## Personality Traits & Values\n\n## Sayings\n"),
+        (".codex/agents/neo.toml", "codex only\n"),
+        (".agents/skills/swe/SKILL.md", "# SWE role skill\n"),
+    ):
+        (project / rel).parent.mkdir(parents=True, exist_ok=True)
+        (project / rel).write_text(text)
+    return project
+
+
+def test_claude_target_uses_claude_files_and_a_tool_limited_provider(tmp_path: Path) -> None:
+    project = _claude_project(tmp_path)
+
+    config = persona_eval.build_config(_suite(), project, "unused", "ctx", target="claude")
+    provider = config["providers"][0]
+
+    assert provider["id"] == "anthropic:claude-agent-sdk"
+    assert provider["config"]["model"] == "claude-opus-5-5"
+    assert provider["config"]["working_dir"] == str(project)
+    assert provider["config"]["apiKeyRequired"] is False
+    assert provider["config"]["persist_session"] is False
+    assert provider["config"]["permission_mode"] == "acceptEdits"
+    for tool in ("Bash", "WebFetch", "WebSearch", "Task", "Agent"):
+        assert tool not in provider["config"]["tools"]
+    assert ".claude/agents/neo.md" in config["prompts"][0]
+    assert ".codex/" not in config["prompts"][0]
+    used, graded = (a["config"] for a in config["tests"][0]["assert"])
+    assert set(used["expected_texts"]) == {".claude/agents/neo.md", ".agents/skills/swe/SKILL.md"}
+    assert "codex only" not in graded["persona_skill_text"]
+
+
+def test_codex_stays_the_default_target_and_a_model_can_be_chosen(tmp_path: Path) -> None:
+    project = _claude_project(tmp_path)
+
+    default = persona_eval.build_config(_suite(), project, "unused", "ctx")
+    chosen = persona_eval.build_config(
+        _suite(), project, "unused", "ctx", target="claude", model="claude-sonnet-5-5"
+    )
+
+    assert default["providers"][0]["id"] == "openai:codex-sdk"
+    assert ".codex/agents/neo.toml" in default["prompts"][0]
+    assert ".claude/agents/neo.md" not in default["tests"][0]["assert"][0]["config"]["expected_texts"]
+    assert chosen["providers"][0]["config"]["model"] == "claude-sonnet-5-5"
+
+
+def test_claude_read_calls_count_only_for_whole_reads_of_the_fixture_copy(tmp_path: Path) -> None:
+    config = {
+        "persona": "neo",
+        "expected_texts": {".agents/skills/swe/SKILL.md": "# SWE\n"},
+        "project_dir": str(tmp_path),
+    }
+
+    def used(file_path: str, **extra: Any) -> bool:
+        call = {"name": "Read", "input": {"file_path": file_path, **extra.pop("asked", {})}, **extra}
+        context = {"config": config, "providerResponse": {"metadata": {"toolCalls": [call]}}}
+        return persona_eval_jev.assert_skill_used("x", context)["pass"]
+
+    own = str(tmp_path / ".agents/skills/swe/SKILL.md")
+    assert used(own)
+    assert used(".agents/skills/swe/SKILL.md")
+    assert not used("/elsewhere/.agents/skills/swe/SKILL.md")
+    assert not used(own, is_error=True)
+    assert not used(own, asked={"limit": 5})
+
+
+def test_each_target_needs_only_its_own_sdk_and_keeps_its_own_results(tmp_path: Path) -> None:
+    claude = persona_eval._target_dependencies("claude")
+    codex = persona_eval._target_dependencies("codex")
+
+    assert claude.keys() == {"promptfoo", "@anthropic-ai/claude-agent-sdk"}
+    assert codex.keys() == {"promptfoo", "@openai/codex-sdk"}
+    assert persona_eval.results_dir(tmp_path, "codex") == tmp_path / "build" / "persona-eval"
+    assert persona_eval.results_dir(tmp_path, "claude") != persona_eval.results_dir(tmp_path, "codex")

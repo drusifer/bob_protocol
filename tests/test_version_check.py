@@ -17,9 +17,9 @@ def _project(root: Path, stamp: "str | bytes | None") -> Path:
     agents = root / "agents"
     agents.mkdir(parents=True)
     if isinstance(stamp, str):
-        (agents / ".bobp-version").write_text(stamp)
+        (agents / ".bobp-inventory").write_text(f"version: {stamp}")
     elif isinstance(stamp, bytes):
-        (agents / ".bobp-version").write_bytes(stamp)
+        (agents / ".bobp-inventory").write_bytes(b"version: " + stamp)
     return root
 
 
@@ -80,7 +80,7 @@ class NoticeDecisionTests(unittest.TestCase):
 
     def test_stamp_that_is_a_directory_counts_as_unrecorded(self):
         _project(self.root, None)
-        (self.root / "agents" / ".bobp-version").mkdir()
+        (self.root / "agents" / ".bobp-inventory").mkdir()
         self.assertIn("unrecorded", _check(self.root))
 
     def test_equal_and_newer_stamps_are_silent(self):
@@ -186,14 +186,14 @@ class SafetyTests(unittest.TestCase):
     @unittest.skipUnless(hasattr(os, "mkfifo"), "needs POSIX FIFOs")
     def test_fifo_stamp_does_not_block_and_counts_as_unrecorded(self):
         root = _project(self.base / "p", None)
-        os.mkfifo(root / "agents" / ".bobp-version")
+        os.mkfifo(root / "agents" / ".bobp-inventory")
         self._no_hang()
         self.assertIn("unrecorded", _check(root))
 
     @unittest.skipUnless(hasattr(os, "symlink") and os.path.exists("/dev/stdin"), "needs POSIX")
     def test_symlink_stamp_is_not_followed(self):
         root = _project(self.base / "p", None)
-        os.symlink("/dev/stdin", root / "agents" / ".bobp-version")
+        os.symlink("/dev/stdin", root / "agents" / ".bobp-inventory")
         self._no_hang()
         self.assertIn("unrecorded", _check(root))
 
@@ -202,7 +202,7 @@ class SafetyTests(unittest.TestCase):
         root = _project(self.base / "p", None)
         real = self.base / "elsewhere"
         real.write_text("9.9.9\n")
-        os.symlink(real, root / "agents" / ".bobp-version")
+        os.symlink(real, root / "agents" / ".bobp-inventory")
         self.assertIn("unrecorded", _check(root))
 
     def test_check_writes_nothing_to_the_project(self):
@@ -210,7 +210,7 @@ class SafetyTests(unittest.TestCase):
         before = sorted(str(p) for p in root.rglob("*"))
         _check(root)
         self.assertEqual(sorted(str(p) for p in root.rglob("*")), before)
-        self.assertEqual((root / "agents" / ".bobp-version").read_text(), "1.0.0\n")
+        self.assertEqual((root / "agents" / ".bobp-inventory").read_text(), "version: 1.0.0\n")
 
     def test_unexpected_errors_are_swallowed(self):
         root = _project(self.base / "p", "1.0.0\n")
@@ -277,7 +277,7 @@ class DispatcherIntegrationTests(unittest.TestCase):
             self.assertIn("bobp update", err)
 
     def test_notice_stops_once_the_stamp_is_current(self):
-        (self.root / "agents" / ".bobp-version").write_text(f"{bobp.__version__}\n")
+        (self.root / "agents" / ".bobp-inventory").write_text(f"{bobp.__version__}\n")
         _, _, err = self._run(["chat"])
         self.assertEqual(err, "")
 

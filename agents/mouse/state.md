@@ -1,6 +1,7 @@
 # Agent State
 
 ## Context
+- 2026-11-28 (Sprint 6): Sprint 6 closed; retro and backlog in sprint_log.md.
 ### Recent Decisions
 - 2026-11-28: Archived Sprint 3 unfinished board to `docs/sprints/TASK_SPRINT3.md` and created Sprint 4 task board in root `task.md` (`bobp merge`, 3 phases + Stage 3 closeout, no Phase 0).
 - Morpheus Step 3a Plan Review passed (`rubric PLAN: SIZE=PASS GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS`).
@@ -12,31 +13,7 @@
 - Every coding phase tracks Trin UAT → Switch Gate 5a → Morpheus Review.
 
 ## Current Task
-**Status:** Sprint 5 COMPLETE & LAUNCHED (2026-11-28; Sprints 3 & 4 also complete and archived under `docs/sprints/TASK_SPRINT*.md`).
-**Assigned to:** Mouse (`*sm`) — sprint closed
-**Started:** 2026-11-28
-
-### Task Description
-Coordinated Sprint 3 (`Spec-Compliant Skills, No Links`) Phases 5–7 and Stage 3 Closeout to completion alongside Sprint 4 (`bobp merge`).
-
-### Progress
-- [x] Phase 5: Size limits, `references/`, enforcing tests (Bob/Trin/Switch/Morpheus).
-- [x] Phase 6: Descriptions, `## Gotchas`, conditional pointers, `compatibility`, cleanup (Bob/Trin/Switch/Morpheus).
-- [x] Phase 7: Agent-safe CLI (`--help`, `--dry-run`, `clean --yes`, exit codes) (Neo/Trin/Switch/Morpheus).
-- [x] Stage 3 Closeout: Tank clean rebuild & SDLC §3/§7/§9 updates (C.1), Oracle doc grooming & `CHAT_SPRINT_3` archive (C.2), Smith E2E UX `APPROVE` (C.3), Team Retro (C.4), Cypher `*pm launch SPRINT_3` (C.5).
-
-### Blockers
-None.
+**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
 
 ## Next Steps
-### Immediate Next Action
-Await owner direction on git commit, version bump/release (`docs/SDLC.md` §6/§7), or next sprint.
-
-### Waiting On
-User direction.
-
-### Planned Work
-- [ ] Next sprint planning when requested by owner.
-
----
-*Last updated: 2026-11-28*
+1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).

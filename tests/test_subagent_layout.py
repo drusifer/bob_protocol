@@ -187,35 +187,26 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
         base.mkdir(parents=True)
         return base
 
-    def test_place_subagents_preserves_custom_files_and_tracks_manifest(self) -> None:
+    def test_place_subagents_overwrites_persona_files_and_keeps_other_names(self) -> None:
         proj = self._tmp_project("custom_preserve")
         (proj / "agents").mkdir()
         (proj / ".claude" / "agents").mkdir(parents=True)
-        custom = proj / ".claude" / "agents" / "neo.md"
-        custom.write_text("USER CUSTOM NEO\n", encoding="utf-8")
+        neo = proj / ".claude" / "agents" / "neo.md"
+        neo.write_text("EDITED NEO\n", encoding="utf-8")
         extra = proj / ".codex" / "agents"
         extra.mkdir(parents=True)
         (extra / "my-helper.toml").write_text('name = "my-helper"\n', encoding="utf-8")
 
         actions = _subagent_layout.place_subagents(proj, self.tmpl)
-        skipped = [a for a in actions if a.kind == "skipped"]
-        self.assertEqual([a.path for a in skipped], [".claude/agents/neo.md"])
-        self.assertEqual(custom.read_text(encoding="utf-8"), "USER CUSTOM NEO\n")
+        self.assertEqual(sum(1 for a in actions if a.kind == "create"), 29)
+        self.assertEqual([a.path for a in actions if a.kind == "replace"], [".claude/agents/neo.md"])
+        self.assertNotIn("EDITED", neo.read_text(encoding="utf-8"))
         self.assertTrue((extra / "my-helper.toml").is_file())
+        self.assertEqual(len(_subagent_layout.read_manifest(proj)), 30)
 
-        owned = _subagent_layout.read_manifest(proj)
-        self.assertEqual(len(owned), 29)
-        self.assertNotIn(".claude/agents/neo.md", owned)
-        self.assertIn(".codex/agents/neo.toml", owned)
-        self.assertIn(".gemini/agents/neo.md", owned)
-
-        # Second run refreshes owned 29, still skips user's neo.md, creates 0 symlinks.
-        actions2 = _subagent_layout.place_subagents(proj, self.tmpl)
-        self.assertEqual(sum(1 for a in actions2 if a.kind == "replace"), 29)
-        self.assertEqual(sum(1 for a in actions2 if a.kind == "skipped"), 1)
-        self.assertEqual(custom.read_text(encoding="utf-8"), "USER CUSTOM NEO\n")
-        symlinks = [p for p in proj.rglob("*") if p.is_symlink()]
-        self.assertEqual(symlinks, [])
+        # Applying again changes nothing and creates no symlinks.
+        self.assertEqual(_subagent_layout.place_subagents(proj, self.tmpl), [])
+        self.assertEqual([p for p in proj.rglob("*") if p.is_symlink()], [])
 
     def test_preflight_refuses_symlinked_parents_and_manifest_with_zero_partial_writes(self) -> None:
         cases = [
@@ -226,7 +217,7 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
             ".codex/agents",
             ".gemini",
             ".gemini/agents",
-            "agents/.bobp-subagents",
+            "agents/.bobp-inventory",
         ]
         for hostile_rel in cases:
             with self.subTest(hostile=hostile_rel):
@@ -260,19 +251,19 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
             # 1. FIFO at manifest refuses cleanly in pre-flight.
             proj1 = self._tmp_project("fifo_manifest")
             (proj1 / "agents").mkdir()
-            os.mkfifo(proj1 / "agents" / _subagent_layout.MANIFEST_NAME)
+            os.mkfifo(proj1 / "agents" / ".bobp-inventory")
             with self.assertRaises(_subagent_layout.SubagentLayoutError):
                 _subagent_layout.place_subagents(proj1, self.tmpl)
 
-            # 2. FIFO at target subagent file is skipped without blocking.
+            # 2. FIFO at target subagent file is replaced without blocking.
             proj2 = self._tmp_project("fifo_target")
             (proj2 / "agents").mkdir()
             (proj2 / ".claude" / "agents").mkdir(parents=True)
             os.mkfifo(proj2 / ".claude" / "agents" / "neo.md")
             actions = _subagent_layout.place_subagents(proj2, self.tmpl)
             skipped = [a for a in actions if a.path == ".claude/agents/neo.md"]
-            self.assertEqual(len(skipped), 1)
-            self.assertEqual(skipped[0].kind, "skipped")
+            self.assertEqual([a.kind for a in skipped], ["replace"])
+            self.assertTrue((proj2 / ".claude" / "agents" / "neo.md").is_file())
 
             # 3. FIFO at .gitignore does not block.
             os.mkfifo(proj2 / ".gitignore")
@@ -284,7 +275,7 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
     def test_oversized_manifest_fails_closed(self) -> None:
         proj = self._tmp_project("oversize_manifest")
         (proj / "agents").mkdir()
-        (proj / "agents" / _subagent_layout.MANIFEST_NAME).write_text(
+        (proj / "agents" / ".bobp-inventory").write_text(
             ".claude/agents/neo.md\n" * 4000, encoding="utf-8"
         )
         self.assertEqual(_subagent_layout.read_manifest(proj), set())
@@ -313,7 +304,7 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
         proj = self._tmp_project("ctrl_sanitize")
         (proj / "agents").mkdir()
         actions = [_subagent_layout.Action("skipped", f".claude/agents/{evil}.md", "bad\x1b[0m")]
-        text = "\n".join(_subagent_layout.summarize(actions, dry_run=True))
+        text = "\n".join(_skill_layout.render(actions, dry_run=True))
         self.assertNotIn("\x1b", text)
         self.assertNotIn("\x07", text)
         self.assertNotIn("\u202e", text)
@@ -348,7 +339,7 @@ class TestSubagentCliIntegration(unittest.TestCase):
         self.assertEqual(len(list((proj / ".claude/agents").glob("*.md"))), 10)
         self.assertEqual(len(list((proj / ".codex/agents").glob("*.toml"))), 10)
         self.assertEqual(len(list((proj / ".gemini/agents").glob("*.md"))), 10)
-        self.assertTrue((proj / "agents" / _subagent_layout.MANIFEST_NAME).is_file())
+        self.assertTrue((proj / "agents" / ".bobp-inventory").is_file())
 
         # 2. Update --dry-run previews exact paths, surfaces .gitignore warning, writes nothing.
         neo_claude = proj / ".claude/agents/neo.md"
@@ -391,14 +382,6 @@ class TestSubagentCliIntegration(unittest.TestCase):
         self.assertEqual(len(list((proj / ".claude/agents").glob("*.md"))), 11)
         self.assertEqual(len(list((proj / ".codex/agents").glob("*.toml"))), 10)
         self.assertEqual(len(list((proj / ".gemini/agents").glob("*.md"))), 10)
-
-    def test_diff_notes_missing_manifest_for_pre_sprint5_project(self) -> None:
-        proj, env = self._tmp_env("pre_sprint5_diff")
-        self.assertEqual(_run_cli("install", str(proj), env=env).returncode, 0)
-        (proj / "agents" / _subagent_layout.MANIFEST_NAME).unlink()
-        r = _run_cli("diff", str(proj), env=env)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn(".bobp-subagents", r.stdout)
 
     def test_cli_catches_hostile_symlink_and_exits_1_cleanly(self) -> None:
         proj, env = self._tmp_env("hostile_cli")

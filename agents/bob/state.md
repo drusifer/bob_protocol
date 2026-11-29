@@ -1,6 +1,7 @@
 # Agent State
 
 ## Context
+- 2026-11-28 (Sprint 6): Sprint 6 Phase 1: 10 lean PERSONA.md + 10 role skills. Edit packaged sources, then `uv run bobp update .`.
 ### Recent Decisions & Discoveries
 - 2026-10-29: `*learn` established `uv` as the default for new Python projects (`uv sync`, `uv add`, `uv run`, committed `uv.lock`). Existing package managers remain unless migration is explicitly requested. Updated build-env and Neo guidance plus shipped templates; broadcast the lesson in `agents/CHAT.md`.
 - 2026-10-29: `$bob-protocol init` verified agent links and initialized Bob. Root `AGENTS.md` is an existing symlink to `agents/AGENTS.md`; the user requested not to modify an existing file.
@@ -31,22 +32,7 @@
 - 2026-11-27: Fresh session initialized via `$bob-protocol init read docs`. Verified `bobp setup-agent-links` (10 personas in `.agents/skills/`, `.via/index.db`, `via` MCP, Codex MCP, `agents/PROJECT.md` `via: enabled`). Read project docs (`docs/SDLC.md`, `docs/LESSONS.md`, `docs/PERSONA_EVALUATION.md`, `docs/WALKTHROUGH.md`, `docs/sprints/USER_STORIES_SPRINT3.md`, `README.md`, `STARTUP.md`, `SHORTHAND_GUIDE.md`, `agents/DOCUMENTATION_INDEX.md`, `agents/templates/ARTIFACTS.md`, and `task.md`). Latest release is `v0.3.1` (2026-11-24); Sprint 3 Phases 5–7 and Closeout remain open in `task.md`.
 
 ## Current Task
-**Status:** Sprint 3 Phases 5–6 complete & Sprint 3 LAUNCHED (2026-11-28).
-**Assigned to:** Bob (`*prompt`) — complete
-**Started:** 2026-11-28
-**Last Completed:** 2026-11-28 (Sprint 3 Phase 5 `build-env/references/sdlc-guide.md`, Phase 6 all 35 skills descriptions/`compatibility`/`## Gotchas`/conditional pointers/`render`/`linter`/`__pycache__` cleanup, Sprint 3 retro)
-
-### Task Description
-Completed Sprint 3 skill best-practices upgrades across all 35 canonical `.agents/skills/` and packaged `bobp/templates/agents/` skills with enforcing tests in `tests/test_skill_spec.py`.
-
-### Progress
-- [x] Phase 5: Extracted `build-env/references/sdlc-guide.md` (+ mirror); all 35 skills under ≤500 lines and ≤4,500 tokens.
-- [x] Phase 6: Updated trigger descriptions, `compatibility`, conditional pointers, evidence-backed `## Gotchas` (`make`, `security`, `bob-protocol`, `sprint`, `build-env`), generalized `render`, pinned `linter`, removed `agents/tools/__pycache__/`, and synced all 70 skill files.
-- [x] Sprint 3 Stage 3 Closeout completed and launched.
-
-### Blockers
-None.
+**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
 
 ## Next Steps
-1. Await user direction (commit/release or next sprint).
-2. Run live paid `bobp persona-eval` suites if owner approves external API spend.
+1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).

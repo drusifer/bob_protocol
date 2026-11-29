@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 
@@ -23,11 +22,12 @@ def _suite(**overrides: Any) -> dict[str, Any]:
         "skill": "neo",
         "eval_id": 1,
         "request": (
-            "Use the Neo persona skill exposed at .agents/skills/neo/SKILL.md. Review this function."
+            "Adopt the Neo persona defined in .codex/agents/neo.toml. "
+            "Follow its role skill at .agents/skills/swe/SKILL.md. Review this function."
         ),
         "expected_output": "A review.",
         "assertions": ["Reviews the function"],
-        "artifact": ".agents/skills/neo/SKILL.md",
+        "artifact": ".claude/agents/neo.md",
         "rubric": "agents/templates/_template_PERSONA_SKILL.md",
         "tags": [],
         "evaluation_scope": "personality-behavior",
@@ -81,13 +81,12 @@ def runner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     fake = FakePromptfoo()
     monkeypatch.setattr(persona_eval, "check_jev_prerequisites", lambda: None)
     monkeypatch.setattr(persona_eval, "check_node_prerequisites", lambda: None)
-    monkeypatch.setattr(persona_eval, "_global_node_runtime_error", lambda: None)
+    monkeypatch.setattr(persona_eval, "_global_node_runtime_error", lambda *_: None)
     monkeypatch.setattr(persona_eval.shutil, "which", lambda _name: "/usr/bin/promptfoo")
     monkeypatch.setattr(persona_eval.subprocess, "run", fake)
 
     def install(project: Path, _temp_root: Path) -> None:
-        with patch.object(_bob_manage, "_run_setup_agent_links"):
-            _bob_manage.install(project)
+        _bob_manage.install(project)
         (project / "agents" / "PROJECT.md").write_text("via: disabled\n")
 
     monkeypatch.setattr(persona_eval, "install_local_bobp", install)
@@ -127,9 +126,11 @@ def test_without_skill_baseline_runs_the_same_request_without_the_skill(
     base_run = runner.iteration / "eval-neo-personality" / "without_skill"
     assert (base_run / "grading.json").is_file() and (base_run / "timing.json").is_file()
     baseline_project = Path(baseline_cfg["providers"][0]["config"]["working_dir"])
-    assert not (baseline_project / ".agents" / "skills" / "neo").exists()
-    assert not (baseline_project / ".agents" / "skills" / "neo").exists()
-    assert (baseline_project / ".agents" / "skills" / "mouse").exists()  # other skills stay
+    assert not (baseline_project / ".agents" / "skills" / "swe").exists()
+    assert not (baseline_project / ".codex" / "agents" / "neo.toml").exists()
+    assert not (baseline_project / ".claude" / "agents" / "neo.md").exists()
+    assert (baseline_project / ".agents" / "skills" / "sm").exists()  # other skills stay
+    assert (baseline_project / ".codex" / "agents" / "mouse.toml").exists()
 
 
 def test_previous_baseline_runs_the_snapshotted_skill_as_old_skill(
@@ -143,7 +144,7 @@ def test_previous_baseline_runs_the_snapshotted_skill_as_old_skill(
 
     baseline_cfg = runner.fake.configs[1]
     baseline_project = Path(baseline_cfg["providers"][0]["config"]["working_dir"])
-    installed = baseline_project / ".agents" / "skills" / "neo" / "SKILL.md"
+    installed = baseline_project / ".agents" / "skills" / "swe" / "SKILL.md"
     assert installed.read_text() == "OLD VERSION of the skill\n"
     assert (runner.iteration / "eval-neo-personality" / "old_skill" / "grading.json").is_file()
     assert not (runner.iteration / "eval-neo-personality" / "without_skill").exists()

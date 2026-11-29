@@ -3,7 +3,7 @@
 TLDR:
     check(subcommand) is called by bobp.cli before every subcommand except
     install/update. It finds the project (an agents/ dir at or above the cwd),
-    reads agents/.bobp-version, and if that version is missing, unreadable or
+    reads the version line of agents/.bobp-inventory, and if it is missing, unreadable or
     older than the running bobp, prints ONE line to stderr naming both
     versions and the exact `bobp update <project>` command. It never prompts,
     never reads stdin, never writes to the project, and never raises: the
@@ -23,7 +23,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from ._common import STAMP_NAME, find_project_root_or_none
+from ._common import INVENTORY_NAME, find_project_root_or_none
 
 SKIP_SUBCOMMANDS = frozenset({"install", "update"})
 ENV_SWITCH = "BOBP_NO_VERSION_CHECK"
@@ -55,7 +55,7 @@ def sanitize(text: str, limit: int = MAX_ECHO) -> str:
 
 
 def _read_stamp(root: Path) -> "str | None":
-    """First line of the stamp, or None if absent, unreadable or not a plain file.
+    """Recorded version, or None if the inventory is absent, unreadable or not a plain file.
 
     The stamp may come from a cloned repo, so it is opened without following
     symlinks and without blocking (a symlink to /dev/stdin or a FIFO would
@@ -63,7 +63,7 @@ def _read_stamp(root: Path) -> "str | None":
     """
     flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
     try:
-        fd = os.open(root / "agents" / STAMP_NAME, flags)
+        fd = os.open(root / "agents" / INVENTORY_NAME, flags)
     except OSError:
         return None
     try:
@@ -75,7 +75,7 @@ def _read_stamp(root: Path) -> "str | None":
     finally:
         os.close(fd)
     lines = raw.decode("utf-8", errors="replace").splitlines()
-    return lines[0] if lines else ""
+    return lines[0].removeprefix("version:").strip() if lines else ""
 
 
 def _disabled(env) -> bool:

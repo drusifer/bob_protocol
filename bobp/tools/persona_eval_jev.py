@@ -13,16 +13,37 @@ def _check(label: str, passed: bool, reason: str) -> dict[str, Any]:
 
 
 def assert_skill_used(_output: str, context: dict[str, Any]) -> dict[str, Any]:
-    """Verify the Codex trace read this fixture's installed persona skill."""
+    """Verify the agent's trace used this fixture's installed persona or its role skill.
+
+    `expected_texts` maps each installed project-relative file (subagent definition,
+    role skill) to its full text; reading any one of them completely counts. Codex
+    reports shell commands; Claude reports Read tool calls (`metadata.toolCalls`),
+    which count only for a whole-file read of the fixture's own copy.
+    """
     config = context.get("config") or {}
     persona = config.get("persona", "")
-    expected_skill = config.get("expected_skill_text", "")
+    expected_texts = config.get("expected_texts") or {}
     provider_response = context.get("providerResponse") or {}
     metadata = provider_response.get("metadata") or context.get("metadata") or {}
 
-    skill_calls = metadata.get("skillCalls", [])
-    if any(call.get("name") == persona for call in skill_calls if isinstance(call, dict)):
-        return _check("Installed persona skill", True, f"Codex recorded a successful {persona} skill call.")
+    names = {name for name in (persona, config.get("role_skill")) if name}
+    for call in metadata.get("skillCalls", []):
+        if isinstance(call, dict) and call.get("name") in names:
+            return _check(
+                "Installed persona skill", True, f"The agent recorded a successful {call['name']} skill call."
+            )
+
+    project_dir = config.get("project_dir", "")
+    for call in metadata.get("toolCalls", []):
+        if not isinstance(call, dict) or call.get("name") != "Read" or call.get("is_error"):
+            continue
+        asked = call.get("input") if isinstance(call.get("input"), dict) else {}
+        if asked.get("offset") or asked.get("limit"):
+            continue
+        file_path = str(asked.get("file_path", ""))
+        for path in expected_texts:
+            if file_path == path or (project_dir and file_path == str(Path(project_dir) / path)):
+                return _check("Installed persona skill", True, f"Claude read the installed file {path}.")
 
     raw = provider_response.get("raw")
     if isinstance(raw, str):
@@ -34,24 +55,20 @@ def assert_skill_used(_output: str, context: dict[str, Any]) -> dict[str, Any]:
         for item in raw.get("items", []):
             command = item.get("command", "")
             body = item.get("aggregated_output", "")
-            canonical_path = f".agents/skills/{persona}/SKILL.md"
-            codex_path = f".agents/skills/{persona}/SKILL.md"
-            if (
-                item.get("type") == "command_execution"
-                and (canonical_path in command or codex_path in command)
-                and expected_skill
-                and expected_skill in body
-            ):
-                exit_code = item.get("exit_code")
-                reason = f"Codex read the installed {persona} skill at {canonical_path}."
-                if exit_code not in (None, 0):
-                    reason += " The enclosing shell command later failed, but the complete skill text is in its output."
-                return _check("Installed persona skill", True, reason)
+            if item.get("type") != "command_execution":
+                continue
+            for path, expected in expected_texts.items():
+                if path in command and expected and expected in body:
+                    reason = f"Codex read the installed {persona} instructions at {path}."
+                    if item.get("exit_code") not in (None, 0):
+                        reason += " The enclosing shell command later failed, but the complete file text is in its output."
+                    return _check("Installed persona skill", True, reason)
 
     return _check(
         "Installed persona skill",
         False,
-        f"No successful Codex skill call or transcript read of the installed {persona} SKILL.md was recorded.",
+        f"No successful skill call or transcript read of the installed {persona} persona "
+        "or role skill was recorded.",
     )
 
 

@@ -13,19 +13,27 @@ TLDR:
 """
 
 import os
+import secrets
+import stat
 import sys
-import tempfile
 from pathlib import Path
 
 
-# One-line file in <project>/agents/ recording which bobp last set the project up.
-STAMP_NAME = ".bobp-version"
+# The record in <project>/agents/ of the bobp version and every path it installed.
+INVENTORY_NAME = ".bobp-inventory"
 EXIT_CODES_EPILOG = (
     "Exit codes:\n"
     "  0  Success\n"
     "  1  Failure\n"
     "  2  Invalid usage or confirmation required\n"
 )
+
+
+def default_file_mode() -> int:
+    """The permissions an ordinary new file gets under the caller's umask."""
+    mask = os.umask(0)
+    os.umask(mask)
+    return 0o666 & ~mask
 
 
 def write_text_safely(path: Path, text: str) -> None:
@@ -35,16 +43,26 @@ def write_text_safely(path: Path, text: str) -> None:
     writes (SEC-006). The text goes to a fresh, randomly named file in the same
     directory (created exclusively), which is then renamed over `path`; a rename
     replaces a symlink itself and never its target, and readers never see a
-    half-written file.
+    half-written file. An existing regular file keeps its permissions; a new one
+    gets the usual permissions for the caller's umask.
     """
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        info = os.lstat(path)
+        keep = stat.S_IMODE(info.st_mode) if stat.S_ISREG(info.st_mode) else None
+    except OSError:
+        keep = None
+    tmp = path.parent / f".{path.name}.{secrets.token_hex(8)}.tmp"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(tmp, flags, 0o666)  # the umask applies; mkstemp would force 600
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            if keep is not None and hasattr(os, "fchmod"):
+                os.fchmod(handle.fileno(), keep)  # before any content is written
             handle.write(text)
-        os.replace(tmp_name, path)
+        os.replace(tmp, path)
     except BaseException:
         try:
-            os.unlink(tmp_name)
+            os.unlink(tmp)
         except OSError:
             pass
         raise

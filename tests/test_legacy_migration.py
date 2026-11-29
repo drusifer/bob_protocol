@@ -10,13 +10,11 @@ from bobp.tools import _bob_manage, _skill_layout
 
 
 def _update(target: Path) -> None:
-    with patch.object(_bob_manage, "_run_setup_agent_links"):
-        _bob_manage.update(target)
+    _bob_manage.update(target)
 
 
 def _install(target: Path) -> None:
-    with patch.object(_bob_manage, "_run_setup_agent_links"):
-        _bob_manage.install(target)
+    _bob_manage.install(target)
 
 
 def _write(path: Path, text: str) -> None:
@@ -84,11 +82,11 @@ class LegacyMigrationTests(unittest.TestCase):
         self.assertTrue((self.root / ".github" / "CODEOWNERS").is_file())
         self.assertFalse((self.root / ".github" / "copilot-instructions.md").exists())
 
-    def test_root_agents_md_becomes_a_real_file_and_agents_copy_is_gone(self):
+    def test_root_agents_link_is_replaced_by_the_pointer_and_old_rules_are_deleted(self):
         _update(self.root)
         agents_md = self.root / "AGENTS.md"
         self.assertTrue(agents_md.is_file() and not agents_md.is_symlink())
-        self.assertEqual(agents_md.read_text(), "# shared instructions\n")
+        self.assertIn("agents/BOB_AGENTS.md", agents_md.read_text())
         self.assertFalse((self.root / "agents" / "AGENTS.md").exists())
         self.assertFalse(os.path.lexists(self.root / "agents" / "AGENT.md"))
 
@@ -97,34 +95,23 @@ class LegacyMigrationTests(unittest.TestCase):
         make = self.root / ".agents" / "skills" / "make"
         self.assertTrue(make.is_dir() and not make.is_symlink())
         self.assertNotEqual((make / "SKILL.md").read_text(), "old make\n")
-        self.assertFalse((self.root / "agents" / "skills").exists())
+        self.assertFalse((self.root / "agents" / "skills" / "make").exists())
         self.assertIn("make", _skill_layout.read_manifest(self.root / "agents"))
 
-    def test_project_own_skill_is_moved_not_overwritten_and_not_owned(self):
+    def test_project_own_files_are_left_where_they_are(self):
         _update(self.root)
-        own = self.root / ".agents" / "skills" / "myown"
-        self.assertTrue(own.is_dir() and not own.is_symlink())
-        self.assertEqual((own / "SKILL.md").read_text(), "project skill\n")
-        self.assertNotIn("myown", _skill_layout.read_manifest(self.root / "agents"))
-        _update(self.root)
-        self.assertEqual((own / "SKILL.md").read_text(), "project skill\n")
+        self.assertEqual(
+            (self.root / "agents" / "skills" / "myown" / "SKILL.md").read_text(), "project skill\n"
+        )
+        self.assertEqual((self.root / "agents" / "foo" / "SKILL.md").read_text(), "project persona\n")
+        self.assertEqual((self.root / "agents" / "foo" / "state.md").read_text(), "foo memory\n")
 
-    def test_persona_skill_moves_out_of_agents_and_memory_stays(self):
+    def test_persona_skill_is_deleted_and_memory_stays(self):
         _update(self.root)
         self.assertFalse((self.root / "agents" / "neo" / "SKILL.md").exists())
         self.assertEqual((self.root / "agents" / "neo" / "state.md").read_text(), "neo memory\n")
-        neo = self.root / ".agents" / "skills" / "neo"
-        self.assertTrue(neo.is_dir() and not neo.is_symlink())
-        self.assertNotEqual((neo / "SKILL.md").read_text(), "old neo\n")
-
-    def test_project_own_persona_skill_is_moved_and_memory_stays(self):
-        _update(self.root)
-        self.assertEqual(
-            (self.root / ".agents" / "skills" / "foo" / "SKILL.md").read_text(), "project persona\n"
-        )
-        self.assertFalse((self.root / "agents" / "foo" / "SKILL.md").exists())
-        self.assertEqual((self.root / "agents" / "foo" / "state.md").read_text(), "foo memory\n")
-        self.assertNotIn("foo", _skill_layout.read_manifest(self.root / "agents"))
+        self.assertFalse((self.root / ".agents" / "skills" / "neo").exists())
+        self.assertTrue((self.root / ".agents" / "skills" / "swe" / "SKILL.md").is_file())
 
     def test_chat_history_is_left_as_written(self):
         _update(self.root)
@@ -139,29 +126,29 @@ class LegacyMigrationTests(unittest.TestCase):
         self.assertEqual(before, after)
         self.assertEqual(sizes, {p: p.stat().st_size for p in self.root.rglob("*") if p.is_file()})
 
-    def test_update_prints_what_it_moved_and_removed(self):
+    def test_dry_run_plans_exactly_what_apply_does_then_there_is_nothing_to_do(self):
         import contextlib
         import io
 
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            _update(self.root)
-        text = out.getvalue()
-        self.assertIn("Removed", text)
-        self.assertIn("Moved", text)
+        def run(dry_run):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                _bob_manage.update(self.root, dry_run=dry_run)
+            return out.getvalue()
 
-    def test_dry_run_changes_nothing_and_reports_the_plan(self):
-        before = sorted(os.path.relpath(os.path.join(d, n), self.root)
-                        for d, ds, fs in os.walk(self.root) for n in ds + fs)
-        link_actions = _skill_layout.remove_legacy_links(self.root, dry_run=True)
-        move_actions = _skill_layout.migrate_legacy(
-            self.root, _bob_manage.templates_dir(), dry_run=True
+        def changes(text):
+            return sorted(l.split()[1] for l in text.splitlines() if l[:4] in ("  + ", "  ~ ", "  - "))
+
+        tree = sorted(os.path.join(d, n) for d, ds, fs in os.walk(self.root) for n in ds + fs)
+        plan = run(dry_run=True)
+        self.assertEqual(
+            tree, sorted(os.path.join(d, n) for d, ds, fs in os.walk(self.root) for n in ds + fs)
         )
-        after = sorted(os.path.relpath(os.path.join(d, n), self.root)
-                       for d, ds, fs in os.walk(self.root) for n in ds + fs)
-        self.assertEqual(before, after)
-        self.assertTrue(any(a.kind == "remove" for a in link_actions))
-        self.assertTrue(any(a.kind == "move" for a in move_actions))
+        self.assertIn("Plan: ", plan)
+        applied = run(dry_run=False)
+        self.assertIn("Apply complete: ", applied)
+        self.assertTrue(set(changes(plan)) <= set(changes(applied)) | {"AGENTS.md"})
+        self.assertIn("No changes.", run(dry_run=False))
 
 
 class LinkSafetyTests(unittest.TestCase):
@@ -213,11 +200,10 @@ class LinkSafetyTests(unittest.TestCase):
         os.symlink("/etc/hosts", self.root / "GEMINI.md")
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            actions = _skill_layout.migrate_legacy(self.root, _bob_manage.templates_dir())
+            actions = _skill_layout.remove_legacy_copies(self.root, _bob_manage.templates_dir())
             actions += _skill_layout.remove_legacy_links(self.root)
-            for line in _skill_layout.describe(actions):
+            for line in _skill_layout.render(actions):
                 print(line)
-        self.assertTrue(any("bad" in a.path for a in actions))
         self.assertNotIn("\x1b", out.getvalue())
         self.assertNotIn("\x07", out.getvalue())
 
@@ -237,7 +223,7 @@ class LinkSafetyTests(unittest.TestCase):
         outside.mkdir()
         (self.root / ".agents").mkdir()
         os.symlink(outside, self.root / ".agents" / "skills")
-        with self.assertRaises(_skill_layout.SkillLayoutError):
+        with self.assertRaises(SystemExit):
             _update(self.root)
         self.assertEqual(list(outside.iterdir()), [])
 
@@ -248,16 +234,6 @@ class LinkSafetyTests(unittest.TestCase):
         os.symlink(outside, self.root / ".claude")
         _skill_layout.remove_legacy_links(self.root)
         self.assertTrue(os.path.lexists(outside / "skills" / "x"))
-
-    def test_migration_never_moves_through_a_symlinked_agents_skills(self):
-        outside = Path(self._tmp.name) / "outside"
-        (outside / "evil").mkdir(parents=True)
-        (outside / "evil" / "SKILL.md").write_text("outside\n")
-        os.symlink(outside, self.root / "agents" / "skills")
-        _skill_layout.migrate_legacy(self.root, _bob_manage.templates_dir())
-        self.assertTrue((outside / "evil" / "SKILL.md").is_file())
-        self.assertFalse((self.root / ".agents" / "skills" / "evil").exists())
-
 
 class RootAgentsMdTests(unittest.TestCase):
     def setUp(self):
@@ -278,22 +254,6 @@ class RootAgentsMdTests(unittest.TestCase):
         self.assertFalse(os.path.lexists(self.root / "agents" / "AGENT.md"))
         self.assertEqual(_symlinks(self.root), [])
 
-    def test_install_does_not_overwrite_an_existing_root_agents_md(self):
-        (self.root / "AGENTS.md").write_text("project rules\n")
-        _install(self.root)
-        self.assertEqual((self.root / "AGENTS.md").read_text(), "project rules\n")
-        self.assertIn("Core Operational Principles", (self.root / "agents" / "BOB_AGENTS.md").read_text())
-
-    def test_update_never_overwrites_an_edited_root_agents_md(self):
-        _install(self.root)
-        (self.root / "AGENTS.md").write_text("edited by the project\n")
-        (self.root / "agents" / "BOB_AGENTS.md").write_text("stale bob rules\n")
-        _update(self.root)
-        self.assertEqual((self.root / "AGENTS.md").read_text(), "edited by the project\n")
-        self.assertIn(
-            "Core Operational Principles", (self.root / "agents" / "BOB_AGENTS.md").read_text()
-        )
-
     def test_update_creates_root_agents_md_when_missing(self):
         _install(self.root)
         (self.root / "AGENTS.md").unlink()
@@ -303,25 +263,15 @@ class RootAgentsMdTests(unittest.TestCase):
             "Core Operational Principles", (self.root / "agents" / "BOB_AGENTS.md").read_text()
         )
 
-    def test_dangling_legacy_symlink_is_replaced_with_the_packaged_text(self):
-        (self.root / "agents").mkdir()
-        os.symlink("agents/AGENTS.md", self.root / "AGENTS.md")
-        _update(self.root)
-        agents_md = self.root / "AGENTS.md"
-        self.assertTrue(agents_md.is_file() and not agents_md.is_symlink())
-        self.assertIn("agents/BOB_AGENTS.md", agents_md.read_text())
-        self.assertIn(
-            "Core Operational Principles", (self.root / "agents" / "BOB_AGENTS.md").read_text()
-        )
-
-    def test_ensure_root_agents_md_notes_missing_bob_agents_pointer(self):
-        (self.root / "AGENTS.md").write_text("custom rules only\n")
-        actions = _skill_layout.ensure_root_agents_md(self.root, _bob_manage.templates_dir())
-        self.assertTrue(any(a.kind == "note" and a.path == "AGENTS.md" for a in actions))
-
-        (self.root / "AGENTS.md").write_text("Read agents/BOB_AGENTS.md first.\n")
-        actions2 = _skill_layout.ensure_root_agents_md(self.root, _bob_manage.templates_dir())
-        self.assertFalse(any(a.kind == "note" for a in actions2))
+    def test_dangling_legacy_symlink_is_replaced_with_the_pointer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            _install(target)
+            (target / "AGENTS.md").unlink()
+            os.symlink("agents/AGENTS.md", target / "AGENTS.md")
+            _update(target)
+            self.assertFalse((target / "AGENTS.md").is_symlink())
+            self.assertIn("agents/BOB_AGENTS.md", (target / "AGENTS.md").read_text())
 
     def test_place_bob_agents_md_refuses_symlinks_and_supports_dry_run(self):
         (self.root / "agents").mkdir()
@@ -339,36 +289,16 @@ class RootAgentsMdTests(unittest.TestCase):
         self.assertEqual(len(actions), 1)
         self.assertFalse((self.root / "agents" / "BOB_AGENTS.md").exists())
 
-    def test_agents_copy_that_differs_from_a_real_root_file_is_kept_and_reported(self):
-        (self.root / "AGENTS.md").write_text("root version\n")
-        (self.root / "agents").mkdir()
-        (self.root / "agents" / "AGENTS.md").write_text("agents version, edited\n")
-        _update(self.root)
-        self.assertEqual((self.root / "AGENTS.md").read_text(), "root version\n")
-        self.assertEqual(
-            (self.root / "agents" / "AGENTS.md").read_text(), "agents version, edited\n"
-        )
-
-    def test_identical_agents_copy_is_removed(self):
-        (self.root / "AGENTS.md").write_text("same\n")
-        (self.root / "agents").mkdir()
-        (self.root / "agents" / "AGENTS.md").write_text("same\n")
-        _update(self.root)
-        self.assertFalse((self.root / "agents" / "AGENTS.md").exists())
-
-
-class NoLinkSetupTests(unittest.TestCase):
-    def test_setup_script_no_longer_has_link_creating_functions(self):
-        from bobp.tools import setup_agent_links
-
-        for name in (
-            "create_symlink",
-            "setup_claude_skills",
-            "setup_codex_skills",
-            "setup_root_symlinks",
-            "find_shared_skills",
-        ):
-            self.assertFalse(hasattr(setup_agent_links, name), name)
+    def test_update_installs_the_current_root_agents_md_over_whatever_is_there(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            (target / "AGENTS.md").write_text("old Bob rules\n")
+            _install(target)
+            expected = _skill_layout.ROOT_AGENTS_POINTER_TEXT
+            self.assertEqual((target / "AGENTS.md").read_text(), expected)
+            (target / "AGENTS.md").write_text("edited\n")
+            _update(target)
+            self.assertEqual((target / "AGENTS.md").read_text(), expected)
 
 
 if __name__ == "__main__":

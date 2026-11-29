@@ -3,7 +3,7 @@
 `bobp` is the packaged, installable front-end for the **Bob Protocol** — a
 multi-persona AI development framework for Codex, Gemini CLI, Cursor, Copilot,
 and other Agent Skills harnesses. It wraps the loose collection of helper scripts
-(`chat.py`, `setup_agent_links.py`, `make.py`, …) that the protocol relies on
+(`chat.py`, `tldr.py`, `make.py`, …) that the protocol relies on
 into a single `bobp` command, and ships the persona/skill/template content
 needed to scaffold the framework into any project.
 
@@ -43,7 +43,8 @@ tool, run `uv run bobp make system-install` from the checkout.
 ### Versions and keeping a project current
 
 `bobp --version` (or `-V`) prints the installed version. `bobp install` and
-`bobp update` record that version in the project as `agents/.bobp-version`.
+`bobp update` record that version, and every path they installed, in
+`agents/.bobp-inventory`.
 When you run any other `bobp` command inside a project whose recorded version
 is missing or older than the installed bobp, it prints one line to stderr
 with the command to run and then carries on with what you asked:
@@ -56,17 +57,21 @@ bobp never asks a question or changes the project on its own. The line repeats
 on every run until you run `bobp update`. Set `BOBP_NO_VERSION_CHECK=1` to
 silence it (for example in CI).
 
+### `bobp update` is declarative
+
+Think `terraform apply`: `bobp update <project>` makes everything bobp ships match the installed version, overwriting local edits, and reports `+` added, `~` changed and `-` destroyed (or `No changes.`). `--dry-run` shows the plan. Your memory is never rewritten: `state.md`, `CHAT.md`, chat archives, lessons, memory, `agents/PROJECT.md`, and skills or subagents with names bobp does not ship.
+
 ### Harness discovery (skills, subagents, and `AGENTS.md`)
 
-`bobp install` and `bobp update` install all 35 skills (10 personas and 25 shared skills) as real directories under `.agents/skills/`, compile 30 harness-native subagent definitions (10 personas × 3 harnesses), and write shared instructions to a real root `AGENTS.md` with **no symlinks**:
+`bobp install` and `bobp update` install all 34 skills (10 role skills and 24 workflow/tool skills) as real directories under `.agents/skills/`, compile 30 harness-native subagent definitions (10 personas × 3 harnesses), and write shared instructions to a real root `AGENTS.md` with **no symlinks**:
 
 - **Harness-native persona subagents (all 10 personas, shared working memory):**
   - **Claude Code:** `.claude/agents/<persona>.md` (native persona discovery + `--agent <persona>`)
   - **OpenAI Codex:** `.codex/agents/<persona>.toml`
   - **Gemini CLI:** `.gemini/agents/<persona>.md` (`kind: local`)
-  - Every generated subagent across all three harnesses reads and updates the **exact same** `agents/<persona>/state.md` and `agents/CHAT.md` (zero harness-private memory, inherited model and tools) so you can switch harnesses mid-task seamlessly. Ownership is tracked in `agents/.bobp-subagents` so custom user agents are never overwritten.
-- **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Claude Code reads its 10 personas natively from `.claude/agents/` and loads shared workflow skills from `.agents/skills/` on demand.
-- **Root instructions (`AGENTS.md`) + `agents/BOB_AGENTS.md`:** `bobp install` / `bobp update` always keep `agents/BOB_AGENTS.md` up to date with Bob Protocol's operating rules, while root `AGENTS.md` is owned by the project and points agents to `agents/BOB_AGENTS.md` (never overwritten on update). Read natively by Codex, Cursor, and Copilot; **Gemini CLI** requires adding `"AGENTS.md"` to `context.fileName` in its own settings.
+  - Every generated subagent across all three harnesses reads and updates the **exact same** `agents/<persona>/state.md` and `agents/CHAT.md` (zero harness-private memory, inherited model and tools) so you can switch harnesses mid-task seamlessly. `bobp update` always overwrites the 30 persona files; subagents with other names are left alone.
+- **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Personas are not skills: each subagent says **who** does the work and points at one role skill (`swe`, `devops`, `qa`, `sec`, `lead`, `pm`, `sm`, `doc`, `user`, `prompt`) that says **how**. Claude Code reads the personas from `.claude/agents/` and loads skills from `.agents/skills/` on demand. `bobp update` removes the persona skill folders older versions installed (only the ones it owns).
+- **Root instructions (`AGENTS.md`) + `agents/BOB_AGENTS.md`:** `bobp install` / `bobp update` always keep `agents/BOB_AGENTS.md` up to date with Bob Protocol's operating rules, and install the root `AGENTS.md` pointer to it, overwriting whatever is there. Read natively by Codex, Cursor, and Copilot; **Gemini CLI** requires adding `"AGENTS.md"` to `context.fileName` in its own settings.
 
 ## What's in here
 
@@ -76,9 +81,9 @@ silence it (for example in CI).
   skills in `.agents/skills/` and configuring Via MCP/capabilities, the `make`
   output filter, TL;DR tooling, session tracing, and persona evaluation.
 - **`bobp/templates/`** — the redistributable Bob Protocol scaffolding
-  (persona `SKILL.md` files, shared skills, document templates) that
+  (persona `PERSONA.md` files, role and shared skills, document templates) that
   `bobp install` copies into a target project. See
-  [`bobp/templates/README.md`](bobp/templates/README.md) for what the
+  [`BOB_PROTOCOL.md`](bobp/templates/agents/docs/BOB_PROTOCOL.md) for what the
   protocol itself provides once installed.
 - **`agents/`** (repo root) — this project dogfoods its own framework: Bob
   Protocol is installed into `bob_protocol` itself, so the personas
@@ -98,7 +103,7 @@ Bob Protocol coordinates autonomous, multi-agent software engineering through sp
 - **Loop Conductor (`*bloop`)**: Autonomous multi-persona execution engine with strict anti-loop guards (max 2 failures $\rightarrow$ Oracle $\rightarrow$ user escalate) and context budgeting (`*prep-clear`).
 - **Templates & Review Rubrics**: Standardized artifact templates and binary quality checks cataloged in [`agents/templates/ARTIFACTS.md`](agents/templates/ARTIFACTS.md) (stories, architecture, domain model, tasks, ADRs, SDLC, `mise.toml`/`Taskfile.yml`/`Makefile`, security reviews, test strategies, UAT plans, lessons, and persona skills).
 
-See **[STARTUP.md](STARTUP.md)** for LLM session startup instructions, **[docs/WALKTHROUGH.md](docs/WALKTHROUGH.md)** for a complete step-by-step tutorial, and **[SHORTHAND_GUIDE.md](SHORTHAND_GUIDE.md)** for the complete trigger reference.
+See **[agents/docs/STARTUP.md](agents/docs/STARTUP.md)** for LLM session startup instructions, **[agents/docs/WALKTHROUGH.md](agents/docs/WALKTHROUGH.md)** for a complete step-by-step tutorial, and **[agents/docs/SHORTHAND_GUIDE.md](agents/docs/SHORTHAND_GUIDE.md)** for the complete trigger reference.
 
 ## Development
 
@@ -114,13 +119,12 @@ See [docs/SDLC.md](docs/SDLC.md) for the full toolchain, gates, and release proc
 
 ## Documentation and guides
 
-- [Documentation index](agents/DOCUMENTATION_INDEX.md) — personas, skills, and templates
-- [Startup guide](STARTUP.md) — initialize or resume a Bob Protocol session
-- [Shorthand guide](SHORTHAND_GUIDE.md) — command and skill trigger reference
-- [Walkthrough](docs/WALKTHROUGH.md) — build an example application with the workflow
-- [Persona evaluation](docs/PERSONA_EVALUATION.md) — setup, run, and review persona eval suites
+- [Startup guide](agents/docs/STARTUP.md) — initialize or resume a Bob Protocol session
+- [Shorthand guide](agents/docs/SHORTHAND_GUIDE.md) — command and skill trigger reference
+- [Walkthrough](agents/docs/WALKTHROUGH.md) — build an example application with the workflow
+- [Persona evaluation](agents/docs/PERSONA_EVALUATION.md) — setup, run, and review persona eval suites
 - [SDLC](docs/SDLC.md) — toolchain, quality gates, and change lifecycle
-- [Packaged template README](bobp/templates/README.md) — framework scaffolding shipped by `bobp`
+- [Protocol overview](bobp/templates/agents/docs/BOB_PROTOCOL.md) — framework scaffolding shipped by `bobp`
 
 ## License
 

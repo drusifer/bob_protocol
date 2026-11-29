@@ -4,10 +4,7 @@ TLDR:
     Single `bobp <subcommand> [args...]` entry point that front-ends the
     scripts in bobp.tools. Each subcommand maps to a tool module; the
     module is imported lazily (only when its subcommand is invoked) so
-    that subcommands with extra dependencies (prep-tldr, session-trace,
-    trace-annotate all import the separate `via` package) don't block
-    unrelated subcommands like `bobp chat` from running without it
-    installed. Argument parsing itself is delegated entirely to each
+    that one subcommand's imports never block another's. Argument parsing itself is delegated entirely to each
     module's own main(), which parses sys.argv directly, so this
     dispatcher just rewrites sys.argv[0] to the subcommand name before
     calling in.
@@ -28,10 +25,6 @@ SUBCOMMANDS = {
     "make": "bobp.tools.make",
     "merge": "bobp.tools.merge",
     "persona-eval": "bobp.tools.persona_eval",
-    "prep-tldr": "bobp.tools.prep_tldr",
-    "session-trace": "bobp.tools.session_trace",
-    "setup-agent-links": "bobp.tools.setup_agent_links",
-    "teardown-agent-links": "bobp.tools.teardown_agent_links",
     "tldr": "bobp.tools.tldr",
     "trace-annotate": "bobp.tools.trace_annotate",
     "install": "bobp.tools.bob_install",

@@ -33,3 +33,7 @@ When writing regexes that scan untrusted repository files (even with a size cap)
 ### Evidence and Scope
 - **References:** `bobp/tools/merge.py` (`META_DATE_RE`, `parse_blocks`), `tests/test_merge.py` (`test_meta_date_regex_is_linear_time_no_redos`)
 - **Applies when:** adding or modifying any regex in `bobp` that runs over repository-supplied text or runs inside a Git hook/merge driver.
+
+## 2026-11-28 — Never touch anything outside the project
+
+Owner rule: bobp and agents working here change nothing outside the project directory (no home-folder or global tool configuration).

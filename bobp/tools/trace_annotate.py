@@ -5,7 +5,7 @@ trace_annotate.py — Annotated tool-use extractor for Claude Code JSONL session
 Usage:
     python agents/tools/trace_annotate.py [--date YYYY-MM-DD] [--out FILE]
                                            [--format html|md] [--rules FILE]
-                                           [--no-via] [--project DIR]
+                                           [--project DIR]
 
 Defaults:
     --date      yesterday
@@ -18,8 +18,6 @@ Anti-patterns detected:
     AP-SKILL-RELOAD    Same Skill invoked more than once in a session
     AP-MAKE-BYPASS     Bash runs pytest/ruff/python/.venv directly instead of make
     AP-MAKE-PIPE       Bash pipes make output (violates make skill rule)
-    AP-VIA-GREP        Grep/Glob used for symbol/import/function lookups
-    AP-VIA-READ        Read used on source files never subsequently edited
     AP-DUP-READ        Same file Read 3+ times in one session
     AP-RAW-VENV        Bash calls .venv/bin/<tool> directly
 """
@@ -61,16 +59,6 @@ BUILTIN_RULES: dict[str, dict] = {
         'fix': 'Run `bobp make <target>`, then tail -n 30 build/build.out. Or use `bobp make -vv <target>` to see failures live. Never pipe.',
         'color': '#f97316',
     },
-    'AP-VIA-GREP': {
-        'description': 'Grep/Glob used for symbol/import/function lookup when via is enabled.',
-        'fix': 'Use mcp__via__via_query for symbol lookups. Reserve grep for free-text content search only.',
-        'color': '#8b5cf6',
-    },
-    'AP-VIA-READ': {
-        'description': 'Read on a source file with no subsequent Edit/Write — likely symbol hunting.',
-        'fix': 'Use mcp__via__via_query to locate symbols. Read is only needed before editing or full-file review.',
-        'color': '#a855f7',
-    },
     'AP-DUP-READ': {
         'description': 'Same file Read 3+ times in one session without the file changing.',
         'fix': 'Read once, keep excerpt in context. Re-Read only to verify after an edit.',
@@ -87,8 +75,6 @@ TOOL_COLORS = {
     'Write': '#f59e0b',
     'Skill': '#8b5cf6',
     'Agent': '#ec4899',
-    'mcp__via__via_query': '#06b6d4',
-    'mcp__via__via_ask': '#06b6d4',
     'TaskCreate': '#84cc16',
     'TaskUpdate': '#84cc16',
     'TaskGet': '#84cc16',
@@ -142,11 +128,6 @@ VENV_RE = re.compile(r'(?:^|\s|;|&&|\|\|)(?:\.venv|venv)/bin/\w+')
 MAKE_PIPE_RE = re.compile(
     r'\bbobp\s+make\b\s+(?:-v{1,3}\s+)?(?P<target>[a-zA-Z_-]+)[^\n]*\|'
 )
-VIA_SYMBOL_GREP_RE = re.compile(
-    r'\b(grep|rg)\b.*?(def |class |import |from |__init__|__call__|->|@\w+)',
-    re.IGNORECASE
-)
-SOURCE_EXTENSIONS = {'.py', '.ts', '.tsx', '.js', '.jsx', '.go', '.rs', '.rb'}
 
 
 def classify_bash(cmd: str) -> list[str]:
@@ -158,8 +139,6 @@ def classify_bash(cmd: str) -> list[str]:
         flags.append('AP-RAW-VENV')
     if MAKE_PIPE_RE.search(cmd):
         flags.append('AP-MAKE-PIPE')
-    if VIA_SYMBOL_GREP_RE.search(cmd):
-        flags.append('AP-VIA-GREP')
     return flags
 
 
@@ -213,8 +192,6 @@ def summarize_input(name: str, inp: dict) -> str:
         return inp.get('file_path', '')
     if name == 'Skill':
         return f"skill={inp.get('skill','')}  args={str(inp.get('args',''))[:100]}"
-    if name in ('mcp__via__via_query', 'mcp__via__via_ask'):
-        return f"args={inp.get('args', '')}"
     if name == 'Agent':
         return str(inp.get('description', ''))[:100]
     if name in ('TaskCreate', 'TaskUpdate', 'TaskGet', 'TaskList', 'TaskStop'):
@@ -226,20 +203,9 @@ def summarize_input(name: str, inp: dict) -> str:
     return str(inp)[:140]
 
 
-def _paths_edited(events: list[dict]) -> set[str]:
-    edited = set()
-    for ev in events:
-        if ev['name'] in ('Edit', 'Write'):
-            p = ev['input'].get('file_path', '')
-            if p:
-                edited.add(p)
-    return edited
-
-
-def annotate_events(events: list[dict], rules: dict, no_via: bool) -> list[dict]:
+def annotate_events(events: list[dict], rules: dict) -> list[dict]:
     """Return list of annotated event dicts for template rendering."""
     skill_seen: Counter = Counter()
-    edited_paths = _paths_edited(events)
     # Per-path edit "generation" — bumped on every Edit/Write to that path, so a
     # Read at a given offset only counts as a duplicate of an earlier Read at
     # the same offset if no edit landed on the file in between.
@@ -259,10 +225,6 @@ def annotate_events(events: list[dict], rules: dict, no_via: bool) -> list[dict]
             path = inp.get('file_path', '')
             sig = (path, inp.get('offset'), inp.get('limit'), edit_generation[path])
             read_sig_seen[sig] += 1
-            if (Path(path).suffix in SOURCE_EXTENSIONS
-                    and path not in edited_paths
-                    and not no_via):
-                flags.append('AP-VIA-READ')
             if read_sig_seen[sig] >= 3:
                 flags.append('AP-DUP-READ')
         elif name in ('Edit', 'Write'):
@@ -274,9 +236,6 @@ def annotate_events(events: list[dict], rules: dict, no_via: bool) -> list[dict]
             skill_seen[skill] += 1
             if skill_seen[skill] > 1 and skill not in skill_reload_allowed:
                 flags.append('AP-SKILL-RELOAD')
-
-        if no_via:
-            flags = [f for f in flags if 'VIA' not in f]
 
         annotated.append({
             'seq': seq,
@@ -563,7 +522,6 @@ def main():
     parser.add_argument('--out', default=None, help='Output file (default: auto by format)')
     parser.add_argument('--format', choices=['html', 'md'], default='html')
     parser.add_argument('--rules', default=str(DEFAULT_RULES_PATH))
-    parser.add_argument('--no-via', action='store_true')
     parser.add_argument('--project', default=None)
     args = parser.parse_args()
 
@@ -597,7 +555,7 @@ def main():
         events_raw = parse_session(path)
         if not events_raw:
             continue
-        annotated = annotate_events(events_raw, rules, args.no_via)
+        annotated = annotate_events(events_raw, rules)
         all_flags = [f for ev in annotated for f in ev['flags']]
         ap_counts = Counter(all_flags)
         total_calls += len(annotated)

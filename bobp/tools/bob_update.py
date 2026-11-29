@@ -12,7 +12,7 @@ def main() -> None:
         prog="bobp update",
         description=(
             "Update BobProtocol skills, harness subagents (.claude/.codex/.gemini), "
-            "and templates in a target project while preserving persona state"
+            "and instructions in a target project; overwrites everything bobp ships and keeps memory (preview with --dry-run)"
         ),
         epilog=EXIT_CODES_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,

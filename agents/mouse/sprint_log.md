@@ -78,3 +78,16 @@ Sprint 5 Retro Backlog:
 - Smith polish (#1–#3): mention Claude Code in `README.md` line 4 opening sentence & subagents in `bobp/templates/README.md` `update` inline comment; align `install --help` vs `update --help` harness path phrasing; print `No differences found.` on clean `bobp diff`.
 - Morpheus polish: remove unused `must_exist` param in `_check_dir_chain`, hoist `import json`, add `getattr(os, "O_NONBLOCK", 0)`, add `Skipped subagent diff:` message on oversized manifest/symlinked harness dir, optional early pre-flight in `install()`.
 - Owner decision: after spot-checking real Claude ↔ Codex ↔ Gemini switching, choose Option 1 (keep all 3 default), Option 2 (Claude-only or `--subagents` opt-in), or Option 3 (drop cleanly via `ADR-S5-1`); also decide commit/version bump/PyPI release (`docs/SDLC.md` §6/§7).
+
+## SPRINT_6 — Specialized Personas (WHO) & Role Skills (HOW) (Tier 1)
+
+Stories + architecture: `docs/sprints/USER_STORIES_SPRINT6.md`
+UAT plan: `docs/sprints/UAT_PLAN_SPRINT6.md`
+Task board: `docs/sprints/TASK_SPRINT6.md`
+
+Status (2026-11-28): COMPLETE & LAUNCHED (uncommitted). 402 passed, 2 skipped; lint, security-scan, build green.
+Retro:
+- Interrupted mid-Phase 1; the task board showed nothing done although the files existed. Check off tasks as files land.
+- The Phase 1 fidelity review (diff against HEAD) found 4 lost rules; keep that check for any prompt restructure.
+- Task 2.1 tests were written after the implementation, not tests-first.
+Backlog: live `persona-eval` run (owner approval); `install --force` should also remove obsolete persona dirs; interactive harness spot check.

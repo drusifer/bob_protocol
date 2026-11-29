@@ -9,7 +9,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from bobp import cli
 from bobp.tools import _bob_manage
@@ -99,7 +98,7 @@ class CliHelpSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             (proj / "agents").mkdir()
-            (proj / "agents" / ".bobp-version").write_text("0.0.1\n")
+            (proj / "agents" / ".bobp-inventory").write_text("version: 0.0.1\n")
             env = {k: v for k, v in os.environ.items() if k != "BOBP_NO_VERSION_CHECK"}
             res = subprocess.run(
                 [sys.executable, "-m", "bobp.cli", "merge", "--help"],
@@ -114,8 +113,7 @@ class CliHelpSafetyTests(unittest.TestCase):
 
 class DryRunAndCleanConfirmationTests(unittest.TestCase):
     def _install_project(self, target: Path) -> None:
-        with patch.object(_bob_manage, "_run_setup_agent_links"):
-            _bob_manage.install(target)
+        _bob_manage.install(target)
 
     def test_clean_without_yes_exits_2_and_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -192,7 +190,7 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             self._install_project(proj)
-            neo_skill = proj / ".agents" / "skills" / "neo" / "SKILL.md"
+            neo_skill = proj / ".agents" / "skills" / "swe" / "SKILL.md"
             neo_skill.write_text("stale neo skill\n")
             before = _snapshot(proj)
 
@@ -244,8 +242,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             src, dst = Path(src_tmp), Path(dst_tmp)
             self._install_project(src)
             self._install_project(dst)
-            (src / ".agents" / "skills" / "neo" / "SKILL.md").write_text("updated peer text\n")
-            before_text = (dst / ".agents" / "skills" / "neo" / "SKILL.md").read_text()
+            (src / ".agents" / "skills" / "swe" / "SKILL.md").write_text("updated peer text\n")
+            before_text = (dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text()
             before = _snapshot(dst)
 
             env = {**os.environ, "BOBP_NO_VERSION_CHECK": "1"}
@@ -257,8 +255,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertIn("neo/SKILL.md", res.stdout)
-            self.assertEqual((dst / ".agents" / "skills" / "neo" / "SKILL.md").read_text(), before_text)
+            self.assertIn("swe/SKILL.md", res.stdout)
+            self.assertEqual((dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text(), before_text)
             self.assertEqual(_snapshot(dst), before)
 
 

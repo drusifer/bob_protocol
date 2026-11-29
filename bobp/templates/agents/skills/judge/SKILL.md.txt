@@ -33,8 +33,8 @@ a Promptfoo suite, use the applicable real workflow and trace-annotation path be
 
 ## Target-Specific Contexts
 
-When executing `*judge <target>`, the loop evaluates the specified target (e.g., `via`, `make`, `trin`):
-- **`via`**: Focuses on database queries, query efficiency (avoiding fallback file reads/grep), qualified matches, result counts, and CLI parser reliability.
+When executing `*judge <target>`, the loop evaluates the specified target (e.g., `chat`, `make`, `trin`):
+- **`chat`**: Focuses on message length, correct persona and recipient fields, and handoffs that name the next action.
 - **`make`**: Focuses on use of Makefile targets, avoidance of raw commands, captured logs, and verbosity flags.
 - **`trin`** (or other personas): Focuses on adherence to persona role, handoff instructions, State Management Protocol compliance, and coordination clarity.
 - **Persona/skill with a catalogued Promptfoo suite**: Run `uv run bobp persona-eval <suite-or-persona>`; inspect the saved JSON report and generated fixture, especially each failed assertion's `gradingResult.reason`. Do not use Claude transcript TES as a substitute for this artifact evaluation.
@@ -99,7 +99,7 @@ Smith *user feedback judge <target>
   - **Start at 100 points.**
   - **Correctness & Success**: Deduct **-5 points** for each scenario or action where the target failed to accomplish the goal or returned incorrect results.
   - **Resource Waste (Tokens / Commands)**:
-    - Deduct **-5 points** for each redundant or fallback tool call (e.g., using `grep` or file reads when `via` queries or a simple `make` target could have succeeded, or invoking the same tool/command multiple times unnecessarily).
+    - Deduct **-5 points** for each redundant or fallback tool call (e.g., using `grep` or file reads when a targeted search or a simple `make` target could have succeeded, or invoking the same tool/command multiple times unnecessarily).
     - Deduct **-3 points** for each command returning overly verbose outputs due to lack of limits or poor formatting.
     - Deduct **-2 points** for failing to use standard project automation (e.g., executing raw pytest or shell commands instead of using the designated `make` target).
   - **Protocol & Persona Adherence**:
@@ -154,7 +154,7 @@ Bob *prompt update judge <target>
 ```
 - Bob extracts the optimal usage patterns identified by Smith and updates:
   - The universal customization skill guidelines under `.agents/skills/<target>/SKILL.md` (or the relevant skill/persona file).
-  - Specialist persona instructions (`.agents/skills/<persona>/SKILL.md`) to guide future agent interactions and prevent identified anti-patterns.
+  - Role skill instructions (`.agents/skills/<role>/SKILL.md`) to guide future agent interactions and prevent identified anti-patterns.
 - Bob registers the updated skills/rules configurations.
 
 ### Handoff:

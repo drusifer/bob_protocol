@@ -17,6 +17,11 @@ TLDR:
 
 `*switch`, `*invoke`, `@Neo`, `@Trin`, `@Morpheus`, `@Oracle`, `@Mouse`, `@Cypher`, `@Bob`, `@Smith`, `@Tank`, `@Switch`
 
+## Who and How
+
+A persona (**who**) is a generated harness subagent; its role skill (**how**) is `.agents/skills/<role>/SKILL.md`:
+Neo → `swe`, Morpheus → `lead`, Trin → `qa`, Oracle → `doc`, Mouse → `sm`, Cypher → `pm`, Bob → `prompt`, Smith → `user`, Switch → `sec`, Tank → `devops`.
+
 ## Available Personas
 
 | Persona | Role | Triggers | Use When |
@@ -79,7 +84,7 @@ When handing off to another persona:
    ```
 3. **Save your state file** before switching:
    - `agents/[persona]/state.md`
-4. **Activate the next persona** — load their `SKILL.md` and state file
+4. **Activate the next persona** — load their role skill and state file
 
 ---
 

@@ -1,4 +1,4 @@
-"""Phase 1 of sprint 2: `bobp --version` and the agents/.bobp-version stamp."""
+"""Phase 1 of sprint 2: `bobp --version` and the agents/.bobp-inventory version line."""
 
 import io
 import tempfile
@@ -13,13 +13,11 @@ from bobp.tools import _bob_manage
 
 
 def _install(target: Path) -> None:
-    with patch.object(_bob_manage, "_run_setup_agent_links"):
-        _bob_manage.install(target)
+    _bob_manage.install(target)
 
 
 def _update(target: Path) -> None:
-    with patch.object(_bob_manage, "_run_setup_agent_links"):
-        _bob_manage.update(target)
+    _bob_manage.update(target)
 
 
 def _run_cli(argv):
@@ -61,26 +59,26 @@ class StampTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            stamp = target / "agents" / ".bobp-version"
-            self.assertEqual(stamp.read_text(), f"{bobp.__version__}\n")
+            stamp = target / "agents" / ".bobp-inventory"
+            self.assertEqual(stamp.read_text().splitlines()[0], f"version: {bobp.__version__}")
 
     def test_update_creates_missing_stamp(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            stamp = target / "agents" / ".bobp-version"
+            stamp = target / "agents" / ".bobp-inventory"
             stamp.unlink()
             _update(target)
-            self.assertEqual(stamp.read_text(), f"{bobp.__version__}\n")
+            self.assertEqual(stamp.read_text().splitlines()[0], f"version: {bobp.__version__}")
 
     def test_update_overwrites_an_older_stamp(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            stamp = target / "agents" / ".bobp-version"
-            stamp.write_text("0.0.1\n")
+            stamp = target / "agents" / ".bobp-inventory"
+            stamp.write_text("version: 0.0.1\n")
             _update(target)
-            self.assertEqual(stamp.read_text(), f"{bobp.__version__}\n")
+            self.assertEqual(stamp.read_text().splitlines()[0], f"version: {bobp.__version__}")
 
     def test_update_still_preserves_state_and_chat(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -98,22 +96,22 @@ class StampTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             (target / "agents").mkdir()
-            stamp = target / "agents" / ".bobp-version"
-            stamp.write_text("0.0.1\n")
+            stamp = target / "agents" / ".bobp-inventory"
+            stamp.write_text("version: 0.0.1\n")
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 _install(target)
-            self.assertEqual(stamp.read_text(), "0.0.1\n")
+            self.assertEqual(stamp.read_text().splitlines()[0], "version: 0.0.1")
 
     def test_failed_update_leaves_stamp_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            stamp = target / "agents" / ".bobp-version"
-            stamp.write_text("0.0.1\n")
+            stamp = target / "agents" / ".bobp-inventory"
+            stamp.write_text("version: 0.0.1\n")
             with patch.object(_bob_manage, "_regen_chat_diagram", side_effect=RuntimeError("boom")):
                 with self.assertRaises(RuntimeError):
                     _update(target)
-            self.assertEqual(stamp.read_text(), "0.0.1\n")
+            self.assertEqual(stamp.read_text().splitlines()[0], "version: 0.0.1")
 
 
 if __name__ == "__main__":

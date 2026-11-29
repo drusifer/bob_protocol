@@ -1,25 +1,29 @@
 """Where Bob Protocol skills live in a project, and how they get there.
 
 TLDR:
-    Every persona and shared skill is an ordinary Agent Skills directory,
+    update works like `terraform apply`: each function compares what bobp ships
+    with what is on disk and returns only the changes (create, replace, remove);
+    a dry run returns the same plan without writing; a second run has nothing to
+    do. Every role, workflow and tool skill is an ordinary Agent Skills directory,
     .agents/skills/<name>/SKILL.md (https://agentskills.io/specification), copied
-    in as real files - never symlinked. place_skills() installs or refreshes
-    them from the packaged templates. Persona memory (state.md, lessons, ...)
-    stays in agents/<persona>/ and is not part of a skill. .agents/skills/ is the
-    location Codex, Cursor, Copilot and Gemini CLI read; Claude Code reads only
-    .claude/skills/, which bobp no longer writes to.
+    in as real files. place_skills() overwrites every skill bobp ships, whatever
+    is there now. remove_obsolete_skills() deletes persona skill folders and
+    skills bobp placed before but no longer ships. Skills with other names are
+    the project's own and are not touched. Personas are compiled into harness
+    subagents; their memory (state.md, lessons, ...) stays in agents/<persona>/.
 
-    Ownership: agents/.bobp-skills lists the skills bobp placed. Update only
-    replaces a directory it owns (or a legacy bobp symlink that points into the
-    project's agents/ directory); a skill the project made itself, even one with
-    a colliding name, is left alone and reported.
+    remove_legacy_links(), remove_legacy_copies() and remove_claude_skill_copies()
+    delete artifacts earlier bobp versions left behind; nothing is moved or
+    converted. place_files() installs every other packaged file under agents/ and
+    deletes the ones no longer shipped. What was installed is recorded in
+    agents/.bobp-inventory (see _inventory).
+    Only memory files (MEMORY_FILES) are never overwritten.
 
-    Safety: a project may be a cloned repository, so its .agents directory,
-    skills directory and manifest are untrusted. A symlinked .agents or
-    .agents/skills is refused (an older bobp linked .agents -> agents; update
-    removes that link first); the manifest is read as a small regular file
-    without following links or blocking, and every name in it is validated
-    against the Agent Skills name rule before it is used as a path.
+    Safety: a project may be a cloned repository, so a symlinked agents/,
+    .agents or .agents/skills is refused (a bobp-made .agents -> agents link is
+    removed first), writes never go through a link, the manifest is read as a
+    small regular file without following links or blocking, and every name in
+    it is validated before it is used as a path.
 """
 
 import os
@@ -30,20 +34,68 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
-from ._common import write_text_safely
+from . import _inventory
+from ._common import INVENTORY_NAME, default_file_mode, write_text_safely
 
 SKILLS_DIR = Path(".agents") / "skills"
 # Where Claude Code itself looks. Older bobp versions linked skills here, and an
 # unreleased intermediate layout placed real copies here; both are cleaned up.
 CLAUDE_SKILLS_DIR = Path(".claude") / "skills"
-MANIFEST_NAME = ".bobp-skills"
-MAX_MANIFEST_BYTES = 64 * 1024
+# The project's own memory: created from the package when missing, never overwritten.
+MEMORY_FILES = frozenset({"state.md", "lessons.md", "memory.md", "CHAT.md", "CHAT.diagram.md"})
+# Skills earlier versions shipped that are neither skills nor personas now.
+RETIRED_SKILLS = ("loops",)
+# Also shipped once under agents/skills/. Elsewhere such a name now belongs to another
+# tool (via installs its own), so it is removed only if the record says bobp put it there.
+OLD_LOCATION_SKILLS = ("via",)
+_RETIRED_TEMPLATES = tuple(
+    f"_template_{name}.md"
+    for name in (
+        "AGENT", "context", "current_task", "INFO_AGENT", "next_steps", "PE_AGENT",
+        "PM_AGENT", "QA_AGENT", "SE_AGENT", "SM_AGENT", "SWE_AGENT", "src_header",
+    )
+)
+_RETIRED_TOOLS = (
+    "README.md", "bob_mcp.md", "chat.py", "chat_diagram.py", "chat_merge.py",
+    "code_analysis_mcp.md", "cypher_mcp.md", "debug_mcp.md", "editor_mcp.md",
+    "filesystem_mcp.md", "git_mcp.md", "markdown_mcp.md", "mcp_protocol.md",
+    "metrics_mcp.md", "mkf.py", "morpheus_mcp.md", "mouse_mcp.md", "neo_mcp.md",
+    "oracle_mcp.md", "prep_tldr.py", "project_management_mcp.md", "search_mcp.md",
+    "session_trace.py", "setup_agent_links.py", "task_management_mcp.md",
+    "teardown_agent_links.py", "testing_mcp.md", "tldr.py", "trace_annotate.py",
+    "trin_mcp.md",
+)
+# Files earlier versions installed, from releases that did not record them.
+RETIRED_FILES = (
+    "agents/DOCUMENTATION_INDEX.md",
+    "agents/oracle/.archive_COMMANDS.md",
+    "agents/AGENTS.md",
+    "agents/AGENT.md",
+    "agents/_CORE_PROTOCOL.md",
+    "agents/MCP_INTEGRATION_SUMMARY.md",
+    "agents/PROJECT.md.template",
+    "agents/tools/__pycache__",
+    *(f"agents/{name}" for name in _RETIRED_TEMPLATES),
+    *(f"agents/templates/{name}" for name in _RETIRED_TEMPLATES),
+    *(f"agents/tools/{name}" for name in _RETIRED_TOOLS),
+)
 MAX_NAME_LENGTH = 64
 
 _NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-# Files and folders of a packaged persona that belong to the skill (the rest,
-# state.md and friends, is persona memory and stays in agents/<persona>/).
-_PERSONA_SKILL_PARTS = ("evals", "references")
+PERSONA_FILE = "PERSONA.md"
+# Which role skill each persona owns.
+PERSONA_ROLE_SKILLS = {
+    "bob": "prompt",
+    "cypher": "pm",
+    "morpheus": "lead",
+    "mouse": "sm",
+    "neo": "swe",
+    "oracle": "doc",
+    "smith": "user",
+    "switch": "sec",
+    "tank": "devops",
+    "trin": "qa",
+}
 
 
 class SkillLayoutError(Exception):
@@ -54,7 +106,7 @@ class SkillLayoutError(Exception):
 class Action:
     """One thing place_skills did (or, in a dry run, would do)."""
 
-    kind: str  # create | replace | skipped
+    kind: str  # create | replace | remove | skipped | note
     path: str  # project-relative, posix style
     note: str = ""
 
@@ -72,60 +124,79 @@ def _check_writable_root(project: Path) -> Path:
     """Return the skills directory, refusing to write through a symlinked parent."""
     for part in (project / SKILLS_DIR.parent, skills_root(project)):
         if part.is_symlink():
-            raise SkillLayoutError(f"{part} is a symlink; refusing to write skills through it.")
+            raise SkillLayoutError(
+                f"{printable(str(part))} is a symlink; refusing to write skills through it."
+            )
         if part.exists() and not part.is_dir():
-            raise SkillLayoutError(f"{part} exists and is not a directory.")
+            raise SkillLayoutError(f"{printable(str(part))} exists and is not a directory.")
     return skills_root(project)
 
 
+def _skill_section(path: str) -> bool:
+    return path.startswith(f"{SKILLS_DIR.as_posix()}/")
+
+
 def read_manifest(agents_dir: Path) -> "set[str]":
-    """Names of the skills bobp placed here. Missing, unreadable or hostile -> empty/partial."""
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
-    try:
-        fd = os.open(agents_dir / MANIFEST_NAME, flags)
-    except OSError:
-        return set()
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            return set()
-        raw = os.read(fd, MAX_MANIFEST_BYTES)
-    except OSError:
-        return set()
-    finally:
-        os.close(fd)
-    names = (line.strip() for line in raw.decode("utf-8", errors="replace").splitlines())
+    """Names of the skills bobp placed here, from the inventory."""
+    prefix = f"{SKILLS_DIR.as_posix()}/"
+    names = (p[len(prefix):] for p in _inventory.read(agents_dir)[1] if _skill_section(p))
     return {name for name in names if valid_name(name)}
 
 
+def preflight(project: Path) -> None:
+    """Refuse a hostile agents/, .agents/ or skills manifest before anything is written.
+
+    A legacy bobp `.agents -> agents` link is allowed through: update removes it first.
+    """
+    agents_dir = project / "agents"
+    for path in (agents_dir, project / BOB_AGENTS_MD):
+        if path.is_symlink():
+            raise SkillLayoutError(f"{printable(str(path))} is a symlink; refusing to write through it.")
+    if agents_dir.exists() and not agents_dir.is_dir():
+        raise SkillLayoutError(f"{printable(str(agents_dir))} exists and is not a directory.")
+    dot_agents = project / SKILLS_DIR.parent
+    if not (dot_agents.is_symlink() and _points_into_agents(dot_agents, project)):
+        _check_writable_root(project)
+
+    manifest = agents_dir / INVENTORY_NAME
+    try:
+        st = os.lstat(manifest)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise SkillLayoutError(f"Cannot inspect {printable(str(manifest))}.") from exc
+    if not stat.S_ISREG(st.st_mode):
+        raise SkillLayoutError(f"{printable(str(manifest))} is not a regular file; refusing to use it.")
+    if st.st_size > _inventory.MAX_BYTES:
+        raise SkillLayoutError(f"{printable(str(manifest))} is too large; refusing to use it.")
+
+
 def write_manifest(agents_dir: Path, names: "set[str]") -> None:
-    """Write the manifest atomically (replacing a symlink in its place, never writing through it)."""
-    agents_dir.mkdir(parents=True, exist_ok=True)
-    write_text_safely(
-        agents_dir / MANIFEST_NAME, "".join(f"{name}\n" for name in sorted(names))
+    """Record `names` as the installed skills."""
+    _inventory.replace(
+        agents_dir, _skill_section, [f"{SKILLS_DIR.as_posix()}/{name}" for name in names]
     )
 
 
-def template_skills(tmpl: Path) -> "list[tuple[str, Path, bool]]":
-    """(name, source, is_persona) for everything the packaged templates ship as a skill.
-
-    A persona's source is its SKILL.md.txt; a shared skill's source is its directory.
-    """
-    found = [
-        (path.parent.name, path, True)
-        for path in sorted((tmpl / "agents").glob("*/SKILL.md.txt"))
-    ]
+def template_skills(tmpl: Path) -> "list[tuple[str, Path]]":
+    """(name, source directory) for every skill the packaged templates ship."""
     shared = tmpl / "agents" / "skills"
-    if shared.is_dir():
-        found += [
-            (child.name, child, False)
-            for child in sorted(shared.iterdir())
-            if (child / "SKILL.md.txt").is_file()
-        ]
-    return found
+    if not shared.is_dir():
+        return []
+    return [
+        (child.name, child)
+        for child in sorted(shared.iterdir())
+        if (child / "SKILL.md.txt").is_file()
+    ]
 
 
 def persona_names(tmpl: Path) -> "list[str]":
-    return [name for name, _, is_persona in template_skills(tmpl) if is_persona]
+    """Names of the packaged personas (each has an agents/<name>/PERSONA.md)."""
+    return [
+        path.parent.name
+        for path in sorted((tmpl / "agents").glob(f"*/{PERSONA_FILE}"))
+        if valid_name(path.parent.name)
+    ]
 
 
 def _points_into_agents(link: Path, project: Path) -> bool:
@@ -139,17 +210,17 @@ def _points_into_agents(link: Path, project: Path) -> bool:
     return resolved == agents or resolved.startswith(agents + os.sep)
 
 
-def build_skill(src: Path, is_persona: bool, dest: Path) -> None:
+def _copy_file(src: str, dst: str) -> str:
+    """Copy contents only, so the package's own permissions never reach a project."""
+    shutil.copyfile(src, dst)
+    if os.stat(src).st_mode & 0o111:
+        os.chmod(dst, default_file_mode() | 0o111)
+    return dst
+
+
+def build_skill(src: Path, dest: Path) -> None:
     """Copy one skill from the templates into `dest` as real files."""
-    if is_persona:
-        dest.mkdir(parents=True)
-        shutil.copyfile(src, dest / "SKILL.md")
-        for part in _PERSONA_SKILL_PARTS:
-            extra = src.parent / part
-            if extra.is_dir():
-                shutil.copytree(extra, dest / part)
-        return
-    shutil.copytree(src, dest, symlinks=False)
+    shutil.copytree(src, dest, symlinks=False, copy_function=_copy_file)
     (dest / "SKILL.md.txt").rename(dest / "SKILL.md")
 
 
@@ -157,53 +228,101 @@ def _relative(project: Path, path: Path) -> str:
     return path.relative_to(project).as_posix()
 
 
+def _remove_path(path: Path) -> None:
+    """Delete whatever is at `path`; a symlink is removed itself, never followed."""
+    if path.is_symlink() or not path.is_dir():
+        path.unlink(missing_ok=True)
+    else:
+        shutil.rmtree(path)
+
+
+def _file_matches(path: Path, data: bytes) -> bool:
+    """True if `path` is a regular file (not a link) holding exactly `data`."""
+    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError:
+        return False
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_size != len(data):
+            return False
+        with os.fdopen(fd, "rb", closefd=False) as handle:
+            return handle.read(len(data) + 1) == data
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+
+
+def _skill_matches(src: Path, dest: Path) -> bool:
+    """True if the installed skill is exactly the packaged one: same files, same bytes, no links."""
+    if dest.is_symlink() or not dest.is_dir():
+        return False
+    expected = {
+        "SKILL.md" if rel == "SKILL.md.txt" else rel: path
+        for path in src.rglob("*")
+        if path.is_file()
+        for rel in [path.relative_to(src).as_posix()]
+    }
+    found: "set[str]" = set()
+    for dirpath, dirnames, filenames in os.walk(dest, followlinks=False):
+        here = Path(dirpath)
+        if any((here / name).is_symlink() for name in dirnames):
+            return False
+        found.update((here / name).relative_to(dest).as_posix() for name in filenames)
+    return found == set(expected) and all(
+        _file_matches(dest / rel, path.read_bytes()) for rel, path in expected.items()
+    )
+
+
 def place_skills(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
-    """Install or refresh every packaged persona and shared skill under .agents/skills/."""
+    """Make every packaged skill under .agents/skills/ match the package."""
     root = _check_writable_root(project)
     agents_dir = project / "agents"
-    owned = read_manifest(agents_dir)
-    installed = set(owned)
+    installed: "set[str]" = set()
     actions: "list[Action]" = []
 
-    for name, src, is_persona in template_skills(tmpl):
+    for name, src in template_skills(tmpl):
         if not valid_name(name):
             actions.append(Action("skipped", name, "not a valid skill name"))
             continue
         dest = root / name
-        rel = _relative(project, dest)
-        if dest.is_symlink():
-            if not _points_into_agents(dest, project):
-                actions.append(Action("skipped", rel, "symlink not created by bobp"))
-                continue
-            kind, note = "replace", "legacy bobp link replaced by a real directory"
-        elif dest.exists():
-            if not dest.is_dir() or name not in owned:
-                actions.append(Action("skipped", rel, "exists and was not installed by bobp"))
-                continue
-            kind, note = "replace", ""
-        else:
-            kind, note = "create", ""
-
-        actions.append(Action(kind, rel, note))
         installed.add(name)
+        if _skill_matches(src, dest):
+            continue
+        actions.append(
+            Action("replace" if os.path.lexists(dest) else "create", _relative(project, dest))
+        )
         if dry_run:
             continue
 
         root.mkdir(parents=True, exist_ok=True)
         staging = root / f".{name}.bobp-new"
-        if staging.is_symlink() or staging.is_file():
-            staging.unlink()
-        elif staging.is_dir():
-            shutil.rmtree(staging)
-        build_skill(src, is_persona, staging)
-        if dest.is_symlink():
-            dest.unlink()
-        elif dest.exists():
-            shutil.rmtree(dest)
+        _remove_path(staging)
+        build_skill(src, staging)
+        _remove_path(dest)
         os.replace(staging, dest)
 
     if not dry_run and agents_dir.is_dir():
         write_manifest(agents_dir, installed)
+    return actions
+
+
+def remove_obsolete_skills(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
+    """Remove persona skill folders, and skills bobp placed before but no longer ships."""
+    root = _check_writable_root(project)
+    packaged = {name for name, _ in template_skills(tmpl)}
+    obsolete = set(persona_names(tmpl)) | set(RETIRED_SKILLS)
+    obsolete |= read_manifest(project / "agents") - packaged
+    actions: "list[Action]" = []
+    for name in sorted(obsolete):
+        dest = root / name
+        if not os.path.lexists(dest):
+            continue
+        actions.append(Action("remove", _relative(project, dest), "no longer a bobp skill"))
+        if not dry_run:
+            _remove_path(dest)
     return actions
 
 
@@ -293,80 +412,165 @@ def remove_claude_skill_copies(
     return actions
 
 
-def migrate_legacy(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
-    """Move skills out of the older agents/ layout into .agents/skills/.
+def remove_legacy_copies(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
+    """Delete the copies of bobp's skills that older versions kept under agents/.
 
-    A packaged skill's old copy is deleted (the fresh one is placed afterwards).
-    A skill the project made itself is moved and left unowned, so a later update
-    never overwrites it. Nothing is done through a symlinked agents/ or
-    agents/skills/, and an existing destination is never overwritten.
+    Only packaged skill and persona names are removed; anything else there is left
+    alone. Nothing is done through a symlinked agents/ or agents/skills/.
     """
     agents = project / "agents"
     actions: "list[Action]" = []
     if agents.is_symlink() or not agents.is_dir():
         return actions
-    packaged = {name for name, _, _ in template_skills(tmpl)}
-    packaged_personas = set(persona_names(tmpl))
-    root = skills_root(project)
 
-    def destination(name: str) -> "Path | None":
-        if not valid_name(name):
-            actions.append(Action("skipped", f"agents/{name}", "not a valid skill name"))
-            return None
-        dest = root / name
-        if os.path.lexists(dest):
-            actions.append(Action("skipped", _relative(project, dest), "already exists; merge by hand"))
-            return None
-        return dest
+    def remove(path: Path) -> None:
+        actions.append(Action("remove", _relative(project, path), "old bobp copy"))
+        if not dry_run:
+            _remove_path(path)
+
+    personas = persona_names(tmpl)
+    for name in personas:
+        folder = agents / name
+        if folder.is_dir() and not folder.is_symlink() and os.path.lexists(folder / "SKILL.md"):
+            remove(folder / "SKILL.md")
 
     shared = agents / "skills"
-    if shared.is_symlink():
-        actions.append(Action("skipped", "agents/skills", "is a symlink; not touched"))
-    elif shared.is_dir():
-        for child in sorted(shared.iterdir()):
-            if child.is_symlink() or not child.is_dir() or not (child / "SKILL.md").is_file():
-                continue
-            rel = _relative(project, child)
-            if child.name in packaged:
-                actions.append(Action("remove", rel, "old copy of a packaged skill"))
-                if not dry_run:
-                    shutil.rmtree(child)
-                continue
-            dest = destination(child.name)
-            if dest is None:
-                continue
-            actions.append(Action("move", rel, f"-> {_relative(project, dest)}"))
-            if not dry_run:
-                _check_writable_root(project)
-                root.mkdir(parents=True, exist_ok=True)
-                os.replace(child, dest)
+    if shared.is_dir() and not shared.is_symlink():
+        names = {n for n, _ in template_skills(tmpl)} | set(personas)
+        for name in sorted(names | set(RETIRED_SKILLS) | set(OLD_LOCATION_SKILLS)):
+            if os.path.lexists(shared / name):
+                remove(shared / name)
         if not dry_run and not any(shared.iterdir()):
             shared.rmdir()
+    return actions
 
-    for persona_dir in sorted(agents.iterdir()):
-        skill = persona_dir / "SKILL.md"
+
+def package_files(tmpl: Path) -> "dict[str, Path]":
+    """Project-relative destination -> source, for every packaged file outside skills,
+    persona sources and memory."""
+    source = tmpl / "agents"
+    files = {}
+    for path in sorted(source.rglob("*")):
+        rel = path.relative_to(source)
         if (
-            persona_dir.is_symlink()
-            or not persona_dir.is_dir()
-            or skill.is_symlink()
-            or not skill.is_file()
+            not path.is_file()
+            or rel.parts[0] == "skills"
+            or "evals" in rel.parts
+            or "__pycache__" in rel.parts
+            or path.name == PERSONA_FILE
+            or (path.name in MEMORY_FILES and rel.parts[0] != "templates")
+            or rel.as_posix() == "BOB_AGENTS.md"
         ):
             continue
-        rel = _relative(project, skill)
-        if persona_dir.name in packaged_personas:
-            actions.append(Action("remove", rel, "old copy of a packaged persona skill"))
-            if not dry_run:
-                skill.unlink()
+        files[f"agents/{rel.as_posix()}"] = path
+    files["agents/tools/trace_rules.json"] = tmpl.parent / "tools" / "trace_rules.json"
+    return files
+
+
+def repair_permissions(
+    project: Path, relpaths: "list[str]", dry_run: bool = False
+) -> "list[Action]":
+    """Give files an earlier bobp wrote as owner-only (600) the usual permissions.
+
+    Only the listed paths, only regular files whose mode is exactly 600, and never
+    through a link. Contents are not touched.
+    """
+    wanted = default_file_mode()
+    actions: "list[Action]" = []
+    if wanted == 0o600:
+        return actions
+    for rel in sorted(set(relpaths)):
+        parts = rel.split("/")
+        if any(project.joinpath(*parts[:i]).is_symlink() for i in range(1, len(parts))):
             continue
-        dest = destination(persona_dir.name)
-        if dest is None:
+        path = project / rel
+        try:
+            info = os.lstat(path)
+        except OSError:
             continue
-        actions.append(Action("move", rel, f"-> {_relative(project, dest / 'SKILL.md')}"))
+        if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600:
+            continue
+        actions.append(Action("replace", rel, f"permissions 600 -> {wanted:o}"))
         if not dry_run:
-            _check_writable_root(project)
-            dest.mkdir(parents=True)
-            os.replace(skill, dest / "SKILL.md")
+            os.chmod(path, wanted)
     return actions
+
+
+def remove_old_records(project: Path, dry_run: bool = False) -> "list[Action]":
+    """Delete the separate record files that the inventory replaces."""
+    agents_dir = project / "agents"
+    actions: "list[Action]" = []
+    if agents_dir.is_symlink() or not agents_dir.is_dir():
+        return actions
+    for path in _inventory.old_records(agents_dir):
+        if path.is_dir() and not path.is_symlink():
+            continue
+        actions.append(Action("remove", _relative(project, path), f"now in agents/{INVENTORY_NAME}"))
+        if not dry_run:
+            path.unlink()
+    return actions
+
+
+def _safe_under_agents(project: Path, rel: str) -> bool:
+    """True if `rel` stays under agents/ and no directory on the way is a link."""
+    parts = rel.split("/")
+    if len(parts) < 2 or parts[0] != "agents" or any(p in ("", ".", "..") for p in parts):
+        return False
+    return not any((project.joinpath(*parts[:i])).is_symlink() for i in range(1, len(parts)))
+
+
+def place_files(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
+    """Install every packaged file and delete the ones this version no longer ships."""
+    files = package_files(tmpl)
+    agents_dir = project / "agents"
+    actions: "list[Action]" = []
+    for rel, source in files.items():
+        dest = project / rel
+        if not _safe_under_agents(project, rel):
+            raise SkillLayoutError(
+                f"{printable(str(dest.parent))} is a symlink; refusing to write through it."
+            )
+        if dest.is_dir() and not dest.is_symlink():
+            raise SkillLayoutError(f"{printable(str(dest))} is a directory.")
+        text = source.read_text(encoding="utf-8")
+        if _file_matches(dest, text.encode("utf-8")):
+            continue
+        actions.append(Action("replace" if os.path.lexists(dest) else "create", rel))
+        if not dry_run:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            write_text_safely(dest, text)
+
+    # The manifest comes from the project, so every entry is checked before it is used.
+    gone = {p for p in _inventory.read(agents_dir)[1] if p.startswith("agents/")}
+    gone |= set(RETIRED_FILES)
+    gone |= {f"agents/{name}/evals" for name in persona_names(tmpl)}
+    for rel in sorted(gone - set(files)):
+        dest = project / rel
+        if Path(rel).name in MEMORY_FILES or not _safe_under_agents(project, rel):
+            continue
+        if not os.path.lexists(dest) or (dest.is_dir() and not rel.endswith(("/evals", "/__pycache__"))):
+            continue
+        actions.append(Action("remove", rel))
+        if not dry_run:
+            _remove_path(dest)
+    if not dry_run:
+        agents_dir.mkdir(parents=True, exist_ok=True)
+        _inventory.replace(agents_dir, lambda p: p.startswith("agents/"), files)
+    return actions
+
+
+def seed_memory(project: Path, tmpl: Path) -> None:
+    """Create any memory file the package ships that the project does not have yet."""
+    source = tmpl / "agents"
+    for path in sorted(source.rglob("*")):
+        rel = path.relative_to(source)
+        if not path.is_file() or path.name not in MEMORY_FILES or rel.parts[0] == "templates":
+            continue
+        dest = project / "agents" / rel
+        if os.path.lexists(dest) or not _safe_under_agents(project, f"agents/{rel.as_posix()}"):
+            continue
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        write_text_safely(dest, path.read_text(encoding="utf-8"))
 
 
 MAX_AGENTS_MD_BYTES = 1024 * 1024
@@ -375,7 +579,7 @@ ROOT_AGENTS_POINTER_TEXT = (
     "# Project Agent Instructions\n\n"
     "Read and follow [`agents/BOB_AGENTS.md`](agents/BOB_AGENTS.md) for all Bob Protocol "
     "operating rules, state management, persona roster, and core principles.\n\n"
-    "<!-- Add project-specific instructions below; `bobp update` never overwrites this file. -->\n"
+    "<!-- Installed by bobp and overwritten by `bobp update`. -->\n"
 )
 
 
@@ -392,7 +596,7 @@ def _read_regular(path: Path) -> "str | None":
 def place_bob_agents_md(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
     """Install or refresh bobp-owned `agents/BOB_AGENTS.md` from packaged templates.
 
-    Unlike root `AGENTS.md` (owned by the project), `agents/BOB_AGENTS.md` is owned
+    `agents/BOB_AGENTS.md` is owned
     by bobp and always updated so upgrades deliver new Bob Protocol operating rules.
     Refuses to write through a symlinked `agents/` or symlinked/non-regular target.
     """
@@ -413,71 +617,27 @@ def place_bob_agents_md(project: Path, tmpl: Path, dry_run: bool = False) -> "li
         raise SkillLayoutError(f"{printable(str(dest))} exists and is not a regular file.")
 
     packaged = (tmpl / BOB_AGENTS_MD).read_text(encoding="utf-8")
-    rel = BOB_AGENTS_MD.as_posix()
-    kind = "replace" if dest.exists() else "write"
-    note = "refreshed Bob Protocol instructions" if kind == "replace" else "Bob Protocol instructions"
+    if _file_matches(dest, packaged.encode("utf-8")):
+        return []
+    kind = "replace" if dest.exists() else "create"
     if not dry_run:
         agents_dir.mkdir(parents=True, exist_ok=True)
         write_text_safely(dest, packaged)
-    return [Action(kind, rel, note)]
+    return [Action(kind, BOB_AGENTS_MD.as_posix())]
 
 
 def ensure_root_agents_md(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
-    """Ensure project-owned `<project>/AGENTS.md` exists and points to `agents/BOB_AGENTS.md`.
-
-    - missing: written as a minimal starter pointer to `agents/BOB_AGENTS.md`;
-    - a legacy symlink to `agents/AGENTS.md`: replaced by a regular file with the same text
-      (or the starter pointer when dangling);
-    - an existing regular file: left untouched (notes if it does not reference `agents/BOB_AGENTS.md`);
-    - a symlink anywhere else: left alone and reported.
-    A leftover `agents/AGENTS.md` is removed when it matches the root file and kept
-    (and reported) when it differs.
-    """
-    del tmpl  # Root starter text is ROOT_AGENTS_POINTER_TEXT; full rules live in agents/BOB_AGENTS.md.
+    """Install `<project>/AGENTS.md`, the pointer to `agents/BOB_AGENTS.md`, over whatever is there."""
+    del tmpl  # Full rules live in agents/BOB_AGENTS.md.
     root = project / "AGENTS.md"
-    legacy = project / "agents" / "AGENTS.md"
-    actions: "list[Action]" = []
-
-    if root.is_symlink():
-        if not _points_into_agents(root, project):
-            actions.append(Action("skipped", "AGENTS.md", "symlink not created by bobp"))
-            return actions
-        text = _read_regular(legacy)
-        actions.append(Action("convert", "AGENTS.md", "legacy link replaced by a real file"))
-        if not dry_run:
-            write_text_safely(root, text if text is not None else ROOT_AGENTS_POINTER_TEXT)
-        if text is not None:
-            actions.append(Action("remove", "agents/AGENTS.md", "content moved to AGENTS.md"))
-            if not dry_run:
-                legacy.unlink()
-        return actions
-
-    if not os.path.lexists(root):
-        actions.append(Action("write", "AGENTS.md", "starter pointer to agents/BOB_AGENTS.md"))
-        if not dry_run:
-            write_text_safely(root, ROOT_AGENTS_POINTER_TEXT)
-        return actions
-
-    root_text = _read_regular(root)
-    legacy_text = _read_regular(legacy)
-    if root_text is not None and legacy_text is not None:
-        if legacy_text == root_text:
-            actions.append(Action("remove", "agents/AGENTS.md", "same as AGENTS.md"))
-            if not dry_run:
-                legacy.unlink()
-        else:
-            actions.append(
-                Action("skipped", "agents/AGENTS.md", "differs from AGENTS.md; merge by hand")
-            )
-    if root_text is not None and "agents/BOB_AGENTS.md" not in root_text:
-        actions.append(
-            Action(
-                "note",
-                "AGENTS.md",
-                "does not mention agents/BOB_AGENTS.md; add a pointer so upgraded Bob Protocol rules are read",
-            )
-        )
-    return actions
+    if _file_matches(root, ROOT_AGENTS_POINTER_TEXT.encode("utf-8")):
+        return []
+    if root.is_dir() and not root.is_symlink():
+        return [Action("skipped", "AGENTS.md", "is a directory")]
+    kind = "replace" if os.path.lexists(root) else "create"
+    if not dry_run:
+        write_text_safely(root, ROOT_AGENTS_POINTER_TEXT)  # replaces a link, never its target
+    return [Action(kind, "AGENTS.md")]
 
 
 _HIDING_GITIGNORE_LINES = frozenset(
@@ -493,30 +653,7 @@ def gitignore_hides_skills(project: Path) -> bool:
     return any(line.strip() in _HIDING_GITIGNORE_LINES for line in text.splitlines())
 
 
-def legacy_codex_links(project: Path, codex_home: Path) -> "list[Path]":
-    """Codex-home skill links older bobp versions made for this project (read-only listing)."""
-    skills = codex_home / "skills"
-    try:
-        if not skills.is_dir():
-            return []
-        return [
-            child
-            for child in sorted(skills.iterdir())
-            if child.is_symlink() and _points_into_agents(child, project)
-        ]
-    except OSError:
-        return []
-
-
-_VERBS = {
-    "remove": "Removed",
-    "move": "Moved",
-    "convert": "Converted",
-    "write": "Wrote",
-    "replace": "Updated",
-    "note": "Note",
-    "skipped": "Skipped",
-}
+_SYMBOLS = {"create": "+", "replace": "~", "remove": "-", "skipped": "!", "note": "?"}
 
 
 def printable(text: str, limit: int = 200) -> str:
@@ -528,27 +665,19 @@ def printable(text: str, limit: int = 200) -> str:
     return cleaned if len(cleaned) <= limit else cleaned[:limit] + "..."
 
 
-def describe(actions: "list[Action]") -> "list[str]":
-    """One line per migration/cleanup action (skill placement has its own summary)."""
-    return [
-        f"  {_VERBS[a.kind]} {printable(a.path)}" + (f": {printable(a.note)}" if a.note else "")
-        for a in actions
-        if a.kind in _VERBS
-    ]
-
-
-def summarize(actions: "list[Action]") -> "list[str]":
-    """Short human-readable lines for what place_skills did."""
-    counts = {"create": 0, "replace": 0, "skipped": 0}
-    for action in actions:
-        counts[action.kind] += 1
+def render(actions: "list[Action]", dry_run: bool = False) -> "list[str]":
+    """The plan (dry run) or what was applied: + add, ~ change, - destroy, then totals."""
     lines = [
-        f"Skills in {SKILLS_DIR.as_posix()}/: {counts['create']} added, "
-        f"{counts['replace']} refreshed, {counts['skipped']} skipped."
-    ]
-    lines += [
-        f"  skipped {printable(a.path)}: {printable(a.note)}"
+        f"  {_SYMBOLS[a.kind]} {printable(a.path)}" + (f"  ({printable(a.note)})" if a.note else "")
         for a in actions
-        if a.kind == "skipped"
     ]
+    added, changed, destroyed = (
+        sum(a.kind == kind for a in actions) for kind in ("create", "replace", "remove")
+    )
+    if not added + changed + destroyed:
+        lines.append("No changes. The project matches this version of bobp.")
+    elif dry_run:
+        lines.append(f"Plan: {added} to add, {changed} to change, {destroyed} to destroy.")
+    else:
+        lines.append(f"Apply complete: {added} added, {changed} changed, {destroyed} destroyed.")
     return lines

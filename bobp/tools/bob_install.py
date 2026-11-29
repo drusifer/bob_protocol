@@ -19,7 +19,7 @@ def main() -> None:
     )
     parser.add_argument("target", help="Path to the target project")
     parser.add_argument(
-        "--force", action="store_true", help="Overwrite an existing agents/ dir at target"
+        "--force", action="store_true", help="Install over an existing agents/ dir (memory is kept)"
     )
     args = parser.parse_args()
     _bob_manage.install(Path(args.target), force=args.force)

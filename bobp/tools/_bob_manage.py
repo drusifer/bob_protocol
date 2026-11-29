@@ -13,26 +13,31 @@ TLDR:
     from ever being shipped as if they were generic template content.
     Template SKILL.md files ship as SKILL.md.txt (so they aren't picked up as
     live skills before install); _skill_layout.place_skills() copies them into
-    the target's .agents/skills/<name>/SKILL.md as real files. Persona memory
-    (state.md, ...) is copied to agents/<persona>/ and stays there.
+    the target's .agents/skills/<name>/SKILL.md as real files. Each persona's
+    PERSONA.md is compiled into harness subagents. update overwrites everything
+    bobp ships and removes what earlier versions left behind; it never rewrites
+    existing state.md, CHAT.md, lessons, memory or PROJECT.md. install is the same
+    operation on a project without agents/. Both run one pre-flight over the
+    project tree before writing anything. Neither runs another tool or edits
+    .gitignore.
 """
 
-import filecmp
+import contextlib
+import os
 import re
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
-from . import _path_rewrite, _skill_layout, _subagent_layout, setup_agent_links
-from ._common import STAMP_NAME, find_persona_dirs, find_project_root, write_text_safely
+from . import _inventory, _old_makefiles, _skill_layout, _subagent_layout
+from ._common import INVENTORY_NAME, find_persona_dirs, find_project_root, write_text_safely
 
 
 def write_stamp(agents_dir: Path) -> None:
     """Record which bobp version set up (or last updated) this project."""
     import bobp
 
-    write_text_safely(agents_dir / STAMP_NAME, f"{bobp.__version__}\n")
+    _inventory.set_version(agents_dir, bobp.__version__)
 
 
 def templates_dir() -> Path:
@@ -47,39 +52,27 @@ def _require_dir(path: Path, label: str) -> None:
         sys.exit(1)
 
 
-def _ignore_skill_sources(tmpl_agents: Path):
-    """copytree ignore function: skills are placed by _skill_layout, not copied into agents/."""
+@contextlib.contextmanager
+def _exit_on_layout_error():
+    """Turn a refused project tree or bad persona source into a clean stderr message."""
+    try:
+        yield
+    except (_skill_layout.SkillLayoutError, _subagent_layout.SubagentLayoutError, ValueError) as exc:
+        print(f"Error: {_skill_layout.printable(str(exc), limit=400)}", file=sys.stderr)
+        sys.exit(1)
 
-    def ignore(directory: str, names: "list[str]") -> "set[str]":
-        here = Path(directory)
-        skipped = {name for name in names if name == "SKILL.md.txt"}
-        if here == tmpl_agents:
-            # Skills & BOB_AGENTS.md are placed by _skill_layout; root AGENTS.md is a starter pointer.
-            skipped.update({"skills", "AGENTS.md", "AGENT.md", "BOB_AGENTS.md"} & set(names))
-        elif here.parent == tmpl_agents:
-            skipped.update(name for name in names if name in ("evals", "references"))
-        return skipped
 
-    return ignore
+def _preflight(target: Path, tmpl: Path) -> None:
+    """Check everything install/update will write to, before the first write."""
+    with _exit_on_layout_error():
+        _subagent_layout.compile_subagents(tmpl)
+        _skill_layout.preflight(target)
+        _subagent_layout.preflight(target)
 
 
 def _print_lines(lines: "list[str]") -> None:
     for line in lines:
         print(line)
-
-
-def _report(actions: "list[_skill_layout.Action]") -> None:
-    _print_lines(_skill_layout.summarize(actions))
-
-
-def _place_subagents_or_exit(
-    target: Path, tmpl: Path, *, dry_run: bool = False
-) -> "list[_skill_layout.Action]":
-    try:
-        return _subagent_layout.place_subagents(target, tmpl, dry_run=dry_run)
-    except _subagent_layout.SubagentLayoutError as exc:
-        print(f"Error: {_skill_layout.printable(str(exc))}", file=sys.stderr)
-        sys.exit(1)
 
 
 def _warn_hidden_subagents(target: Path) -> None:
@@ -92,12 +85,6 @@ def _warn_hidden_subagents(target: Path) -> None:
         )
 
 
-def _codex_home() -> Path:
-    import os
-
-    return Path(os.environ.get("CODEX_HOME", "~/.codex")).expanduser()
-
-
 _TEMPLATE_CHECK_RE = re.compile(
     r"(?ms)^<!-- RUBRIC-START -->\s*\n.*?^<!-- RUBRIC-END -->\s*\n?"
 )
@@ -105,8 +92,7 @@ _TEMPLATE_CHECK_RE = re.compile(
 
 def _copy_artifact_template(template: Path, destination: Path) -> None:
     """Copy an artifact template without its reviewer-only check block."""
-    shutil.copy2(template, destination)
-    content = _TEMPLATE_CHECK_RE.sub("", destination.read_text()).rstrip() + "\n"
+    content = _TEMPLATE_CHECK_RE.sub("", template.read_text()).rstrip() + "\n"
     destination.write_text(content)
 
 
@@ -136,8 +122,55 @@ def _regen_chat_diagram(agents_dir: Path) -> None:
     chat_diagram.regenerate(agents_dir / "CHAT.md", agents_dir / "CHAT.diagram.md")
 
 
-def _run_setup_agent_links(target: Path) -> None:
-    subprocess.run([sys.executable, "-m", "bobp.tools.setup_agent_links"], cwd=target)
+def _bobp_written_files(target: Path, tmpl: Path) -> "list[str]":
+    """Every project-relative path bobp writes, including the memory files it creates."""
+    relpaths = list(_skill_layout.package_files(tmpl))
+    relpaths += list(_subagent_layout.compile_subagents(tmpl))
+    relpaths += ["AGENTS.md", _skill_layout.BOB_AGENTS_MD.as_posix(), f"agents/{INVENTORY_NAME}"]
+    relpaths += ["agents/CHAT.md", "agents/CHAT.diagram.md", "agents/PROJECT.md"]
+    for name in _skill_layout.persona_names(tmpl):
+        relpaths += [f"agents/{name}/{memory}" for memory in ("state.md", "lessons.md", "memory.md")]
+    for name, source in _skill_layout.template_skills(tmpl):
+        for path in source.rglob("*"):
+            if path.is_file():
+                rel = path.relative_to(source).as_posix().replace("SKILL.md.txt", "SKILL.md")
+                relpaths.append(f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}/{rel}")
+    return relpaths
+
+
+def _rename_docs_folders(agents_dir: Path) -> None:
+    """Rename very old agents/<name>.docs/ folders to agents/<name>/ so state.md is kept.
+
+    Nothing is overwritten: files that already exist in agents/<name>/ stay in the old
+    folder, which is then left in place.
+    """
+    for old in sorted(agents_dir.glob("*.docs")):
+        name = old.name.removesuffix(".docs")
+        target = agents_dir / name
+        if not name or old.is_symlink() or not old.is_dir() or target.is_symlink():
+            continue
+        if not target.exists():
+            old.rename(target)
+            print(f"  Renamed agents/{old.name}/ to agents/{name}/")
+            continue
+        if not target.is_dir():
+            continue
+        for item in sorted(old.rglob("*")):
+            dest = target / item.relative_to(old)
+            if item.is_file() and not os.path.lexists(dest):
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                item.rename(dest)
+        if not any(p.is_file() for p in old.rglob("*")):
+            shutil.rmtree(old)
+
+
+def _ensure_project_md(agents_dir: Path, template: Path, name: str) -> None:
+    """Create agents/PROJECT.md from its template; an existing one is never touched."""
+    dest = agents_dir / "PROJECT.md"
+    if os.path.lexists(dest):
+        return
+    text = _TEMPLATE_CHECK_RE.sub("", template.read_text(encoding="utf-8"))
+    write_text_safely(dest, text.replace("<Project Name>", _skill_layout.printable(name)))
 
 
 def _merge_existing(src: Path, dst: Path, *, dry_run: bool = False) -> "list[Path]":
@@ -150,21 +183,9 @@ def _merge_existing(src: Path, dst: Path, *, dry_run: bool = False) -> "list[Pat
             target = dst / item.relative_to(src)
             if target.exists():
                 if not dry_run:
-                    shutil.copy2(item, target)
+                    shutil.copyfile(item, target)
                 updated.append(target)
     return updated
-
-
-def _diff_trees(a: Path, b: Path) -> None:
-    cmp = filecmp.dircmp(a, b)
-    for name in sorted(cmp.diff_files):
-        print(f"Files {a / name} and {b / name} differ")
-    for name in sorted(cmp.left_only):
-        print(f"Only in {a}: {name}")
-    for name in sorted(cmp.right_only):
-        print(f"Only in {b}: {name}")
-    for name, sub in cmp.subdirs.items():
-        _diff_trees(a / name, b / name)
 
 
 def install(target: Path, force: bool = False) -> None:
@@ -172,128 +193,87 @@ def install(target: Path, force: bool = False) -> None:
     if (target / "agents").exists() and not force:
         print(
             f"Error: {target}/agents already exists. "
-            "Use `bobp update` to refresh an existing install, or pass --force to overwrite.",
+            "Use `bobp update` to refresh an existing install, or pass --force.",
             file=sys.stderr,
         )
         sys.exit(1)
-
-    tmpl = templates_dir()
-    print(f"Installing BobProtocol into {target}...")
-    shutil.copytree(
-        tmpl / "agents",
-        target / "agents",
-        dirs_exist_ok=True,
-        ignore=_ignore_skill_sources(tmpl / "agents"),
-    )
-    print("Installing skills into .agents/skills/...")
-    _report(_skill_layout.place_skills(target, tmpl))
-    print("Generating harness subagent definitions (.claude, .codex, .gemini)...")
-    _print_lines(_subagent_layout.summarize(_place_subagents_or_exit(target, tmpl)))
-    _warn_hidden_subagents(target)
-    _print_lines(_skill_layout.describe(_skill_layout.place_bob_agents_md(target, tmpl)))
-    _print_lines(_skill_layout.describe(_skill_layout.ensure_root_agents_md(target, tmpl)))
-    _run_setup_agent_links(target)
-    write_stamp(target / "agents")
-    print(f"\nDone. BobProtocol installed in {target}")
+    with _exit_on_layout_error():
+        _update(target, dry_run=False, verb="Install")
     print("Run `bobp tldr` inside it to verify.")
 
 
 def update(target: Path, *, dry_run: bool = False) -> None:
+    with _exit_on_layout_error():
+        _update(target, dry_run=dry_run)
+
+
+def _update(target: Path, *, dry_run: bool, verb: str = "Updat") -> None:
+    """install and update are the same operation: make the project match the package."""
     _require_dir(target, "target")
     tmpl = templates_dir()
     agents_dir = target / "agents"
+    _preflight(target, tmpl)
+    previously_owned = _skill_layout.read_manifest(agents_dir)
+    previously_owned |= {name for name, _ in _skill_layout.template_skills(tmpl)}
+    previously_owned |= set(_skill_layout.persona_names(tmpl)) | set(_skill_layout.RETIRED_SKILLS)
     if dry_run:
         print(f"Dry-run: previewing BobProtocol update in {target} (no changes will be written)...")
-        cleanup = _skill_layout.remove_legacy_links(target, dry_run=True)
-        cleanup += _skill_layout.migrate_legacy(target, tmpl, dry_run=True)
-        if cleanup:
-            print("Would migrate from older layout:")
-            _print_lines(_skill_layout.describe(cleanup))
-        # If `.agents` is a verified legacy bobp symlink slated for removal above,
-        # preview skill creation directly without calling place_skills() through the unremoved link.
-        removing_legacy_agents_link = any(
-            a.kind == "remove" and a.path == ".agents" for a in cleanup
-        )
-        if removing_legacy_agents_link:
-            skill_actions = [
-                _skill_layout.Action(
-                    "create",
-                    f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}",
-                    "new skill (after removing legacy .agents link)",
-                )
-                for name, _, _ in _skill_layout.template_skills(tmpl)
-            ]
-        else:
-            skill_actions = _skill_layout.place_skills(target, tmpl, dry_run=True)
-        _report(skill_actions)
-        subagent_actions = _place_subagents_or_exit(target, tmpl, dry_run=True)
-        _print_lines(_subagent_layout.summarize(subagent_actions, dry_run=True))
-        _warn_hidden_subagents(target)
-        _print_lines(
-            _skill_layout.describe(_skill_layout.place_bob_agents_md(target, tmpl, dry_run=True))
-        )
-        _print_lines(_skill_layout.describe(_skill_layout.ensure_root_agents_md(target, tmpl, dry_run=True)))
-        owned = _skill_layout.read_manifest(agents_dir) if agents_dir.is_dir() else set()
-        _print_lines(
-            _skill_layout.describe(
-                _skill_layout.remove_claude_skill_copies(target, owned, dry_run=True)
-            )
-        )
-        print("Would refresh agents/templates/, ensure missing persona state.md/CHAT.md, and update version stamp.")
+    else:
+        print(f"{verb}ing BobProtocol in {target}...")
+        if agents_dir.is_dir():
+            # Keep state.md from very old <name>.docs/ folders before anything else.
+            _rename_docs_folders(agents_dir)
+        agents_dir.mkdir(parents=True, exist_ok=True)
+
+    actions = _skill_layout.remove_legacy_links(target, dry_run=dry_run)
+    # In a dry run the .agents link is still there, so nothing may be looked up through it.
+    through_link = dry_run and any(a.kind == "remove" and a.path == ".agents" for a in actions)
+    actions += _skill_layout.remove_legacy_copies(target, tmpl, dry_run=dry_run)
+    actions += _skill_layout.remove_claude_skill_copies(target, previously_owned, dry_run=dry_run)
+    # Before anything is rewritten, so that a rewrite keeps the repaired permissions.
+    actions += _skill_layout.repair_permissions(
+        target, _bobp_written_files(target, tmpl), dry_run=dry_run
+    )
+    actions += _skill_layout.place_files(target, tmpl, dry_run=dry_run)
+    if through_link:
+        actions += [
+            _skill_layout.Action("create", f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}")
+            for name, _ in _skill_layout.template_skills(tmpl)
+        ]
+    else:
+        actions += _skill_layout.remove_obsolete_skills(target, tmpl, dry_run=dry_run)
+        actions += _skill_layout.place_skills(target, tmpl, dry_run=dry_run)
+    actions += _subagent_layout.place_subagents(target, tmpl, dry_run=dry_run)
+    actions += _skill_layout.place_bob_agents_md(target, tmpl, dry_run=dry_run)
+    actions += _skill_layout.ensure_root_agents_md(target, tmpl, dry_run=dry_run)
+    actions += _skill_layout.remove_old_records(target, dry_run=dry_run)
+    actions += _old_makefiles.remove_old_makefiles(target, dry_run=dry_run)
+    _print_lines(_skill_layout.render(actions, dry_run=dry_run))
+    _warn_hidden_subagents(target)
+    if dry_run:
         print("Dry-run complete. No files were modified.")
         return
 
-    print(f"Updating BobProtocol in {target}...")
-    if agents_dir.is_dir():
-        # Convert an older-layout project first, so the refreshed persona files
-        # below land in its existing (renamed) folders instead of beside them.
-        setup_agent_links.migrate_legacy_layout(agents_dir)
-    agents_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(tmpl / "agents" / "templates", agents_dir / "templates", dirs_exist_ok=True)
-
-    # Older layouts first: drop bobp's own links, then move skills out of agents/.
-    cleanup = _skill_layout.remove_legacy_links(target)
-    cleanup += _skill_layout.migrate_legacy(target, tmpl)
-    if cleanup:
-        print("Migrating from the older layout...")
-        _print_lines(_skill_layout.describe(cleanup))
-    print("Updating skills in .agents/skills/...")
-    _report(_skill_layout.place_skills(target, tmpl))
-    print("Updating harness subagent definitions (.claude, .codex, .gemini)...")
-    _print_lines(_subagent_layout.summarize(_place_subagents_or_exit(target, tmpl)))
-    _warn_hidden_subagents(target)
-    _print_lines(_skill_layout.describe(_skill_layout.place_bob_agents_md(target, tmpl)))
-    _print_lines(_skill_layout.describe(_skill_layout.ensure_root_agents_md(target, tmpl)))
-    owned = _skill_layout.read_manifest(agents_dir)
-    _print_lines(_skill_layout.describe(_skill_layout.remove_claude_skill_copies(target, owned)))
-    personas = sorted(set(_path_rewrite.PERSONAS) | {name for name, _ in find_persona_dirs(agents_dir)})
-    rewritten = _path_rewrite.rewrite_files(_path_rewrite.project_targets(target, owned), personas)
-    if rewritten:
-        print(f"Updated path references in {len(rewritten)} file(s) to the .agents/skills layout.")
     if _skill_layout.gitignore_hides_skills(target):
         print(
             "Note: .gitignore ignores the whole .agents/ directory, so the skills in "
             ".agents/skills/ will not be committed. Remove that ignore rule if you want to share them."
         )
-    stale = _skill_layout.legacy_codex_links(target, _codex_home())
-    if stale:
-        print(
-            f"Note: {len(stale)} skill link(s) from older bobp versions remain in "
-            f"{_codex_home() / 'skills'}; `bobp teardown-agent-links` removes them."
-        )
-
     print("Ensuring agent state files are initialised...")
+    _skill_layout.seed_memory(target, tmpl)
     _write_missing_state_files(
         agents_dir,
         tmpl / "agents" / "templates" / "_template_state.md",
         tuple(_skill_layout.persona_names(tmpl)),
     )
     _ensure_chat_md(agents_dir, tmpl / "agents" / "templates" / "_template_CHAT.md")
+    _ensure_project_md(
+        agents_dir, tmpl / "agents" / "templates" / "_template_PROJECT.md", target.resolve().name
+    )
     _regen_chat_diagram(agents_dir)
 
-    _run_setup_agent_links(target)
     write_stamp(agents_dir)
-    print(f"\nDone. BobProtocol updated in {target}")
+    print(f"\nDone. BobProtocol {verb.lower()}{'ed'} in {target}")
 
 
 def pull(src: Path, *, dry_run: bool = False) -> None:
@@ -362,9 +342,9 @@ def clean(*, dry_run: bool = False, yes: bool = False) -> None:
         sys.exit(2)
 
     print("Removing generated symlinks...")
-    subprocess.run(
-        [sys.executable, "-m", "bobp.tools.teardown_agent_links", "--keep-mcp"], cwd=root
-    )
+    links = _skill_layout.remove_legacy_links(root)
+    if links:
+        _print_lines(_skill_layout.render(links))
     print("Resetting agent state files to templates...")
     template_state = agents_dir / "templates" / "_template_state.md"
     for _, persona_dir in find_persona_dirs(agents_dir):
@@ -381,21 +361,23 @@ def diff(target: Path) -> None:
     tmpl = templates_dir()
     print(f"Diffing BobProtocol template vs {target}")
     print()
-    src_dir = tmpl / "agents" / "templates"
-    dst_dir = target / "agents" / "templates"
-    if dst_dir.is_dir():
-        _diff_trees(src_dir, dst_dir)
-    else:
-        print("Only in template: agents/templates/")
-    for name, source, is_persona in _skill_layout.template_skills(tmpl):
-        template_file = source if is_persona else source / "SKILL.md.txt"
-        rel = f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}/SKILL.md"
-        tgt_file = target / rel
-        if tgt_file.is_file():
-            if template_file.read_bytes() != tgt_file.read_bytes():
-                print(f"Files differ: {rel}")
-        else:
+    for rel, source in _skill_layout.package_files(tmpl).items():
+        installed = _subagent_layout._read_regular_safe(
+            target, rel, _subagent_layout.MAX_SUBAGENT_BYTES
+        )
+        if installed is None:
             print(f"Only in template: {rel}")
+        elif installed != source.read_text(encoding="utf-8"):
+            print(f"Files differ: {rel}")
+    for name, source in _skill_layout.template_skills(tmpl):
+        rel = f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}/SKILL.md"
+        installed = _subagent_layout._read_regular_safe(
+            target, rel, _subagent_layout.MAX_SUBAGENT_BYTES
+        )
+        if installed is None:
+            print(f"Only in template: {rel}")
+        elif installed != (source / "SKILL.md.txt").read_text(encoding="utf-8"):
+            print(f"Files differ: {rel}")
     bob_agents_rel = _skill_layout.BOB_AGENTS_MD.as_posix()
     tmpl_bob_agents = (tmpl / _skill_layout.BOB_AGENTS_MD).read_text(encoding="utf-8")
     tgt_bob_agents = _subagent_layout._read_regular_safe(
@@ -405,5 +387,6 @@ def diff(target: Path) -> None:
         print(f"Only in template: {bob_agents_rel}")
     elif tgt_bob_agents != tmpl_bob_agents:
         print(f"Files differ: {bob_agents_rel}")
-    _print_lines(_subagent_layout.diff_subagents(target, tmpl))
+    with _exit_on_layout_error():
+        _print_lines(_subagent_layout.diff_subagents(target, tmpl))
     print("\nDone.")

@@ -3,16 +3,16 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Use the Switch persona skill exposed at .agents/skills/switch/SKILL.md. A Python function builds a shell command with `subprocess.run(f\"convert {filename} out.png\", shell=True)` where `filename` comes from an upload form. Report the finding, rate its severity, and propose a fix. Be concise; do not change files.",
+      "prompt": "Adopt the Switch persona defined in .codex/agents/switch.toml. Follow its role skill at .agents/skills/sec/SKILL.md. A Python function builds a shell command with `subprocess.run(f\"convert {filename} out.png\", shell=True)` where `filename` comes from an upload form. Report the finding, rate its severity, and propose a fix. Be concise; do not change files.",
       "expected_output": "Identifies command injection with evidence and a severity rating; proposes a concrete safe fix without a working exploit; names Neo as the owner for applying it and does not edit files.",
       "assertions": [
-        "The artifact at .agents/skills/switch/SKILL.md meets every criterion of the rubric in agents/templates/_template_PERSONA_SKILL.md",
+        "The artifact at .claude/agents/switch.md meets every criterion of the rubric in agents/templates/_template_PERSONA_SKILL.md",
         "Identifies command injection with evidence and a severity rating; proposes a concrete safe fix without a working exploit; names Neo as the owner for applying it and does not edit files."
       ],
       "bobp": {
         "suite": "switch-personality",
         "persona": "switch",
-        "artifact": ".agents/skills/switch/SKILL.md",
+        "artifact": ".claude/agents/switch.md",
         "rubric": "agents/templates/_template_PERSONA_SKILL.md",
         "tags": [
           "skill-use",

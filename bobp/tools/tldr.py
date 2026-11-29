@@ -3,21 +3,16 @@
 Print TLDR: block contents from all *.py and *.md files.
 
 TLDR:
-    Scans the project for files containing a TLDR: marker and prints
-    each file's one-liner summary and block so agents can orient without
-    opening files. File discovery is delegated to the system-installed
-    `via` command: it first runs `via index .` so files added or changed
-    since the last index are included, then `via -mg '*' -tF -oJ -n 0`,
-    which lists the files in the project's via index (and so respects
-    .gitignore and project layout) —
-    via is not imported as a library, because bobp and via are installed
-    into separate environments. The project is located from the current
-    directory (find_project_root), not from this file's location.
+    Scans the project for files containing a TLDR: marker and prints each
+    file's one-liner summary and block so agents can orient without opening
+    files. The files are those git knows about (tracked, plus untracked files
+    that are not ignored); outside a git repository the directory is walked,
+    skipping hidden tool and build folders. Symlinks are never followed.
+    The project is located from the current directory (find_project_root).
     Used by `bobp tldr`.
 """
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
@@ -96,57 +91,55 @@ def find_tldr_with_coords(path: str) -> dict | None:
     return None
 
 
-def discover_files(project_root: Path) -> list[str]:
-    """Absolute paths of the project's indexed .py/.md files, from the system `via` command.
+SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "build", "dist", "__pycache__"})
 
-    Re-indexes the project first so the listing is current. Exits with a
-    one-line explanation if via is missing or either step fails.
-    """
-    if shutil.which("via") is None:
-        print("bobp tldr: the 'via' command was not found on PATH - install via first.",
-              file=sys.stderr)
-        sys.exit(1)
 
-    indexed = subprocess.run(
-        ["via", "index", "."],
-        cwd=project_root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-    )
-    if indexed.returncode != 0:
-        detail = (indexed.stderr or indexed.stdout).strip().splitlines()
-        print(f"bobp tldr: `via index .` failed in {project_root}"
-              + (f": {detail[-1]}" if detail else ""), file=sys.stderr)
-        sys.exit(1)
-
+def _git_files(project_root: Path) -> "list[Path] | None":
+    """Files git tracks or would track under `project_root`, or None if git cannot say."""
+    if shutil.which("git") is None:
+        return None
     result = subprocess.run(
-        ["via", "-mg", "*", "-tF", "-oJ", "-n", "0"],
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=project_root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
     )
-    try:
-        symbols = json.loads(result.stdout) if result.returncode == 0 else None
-    except json.JSONDecodeError:
-        symbols = None
-    if not isinstance(symbols, list):
-        detail = (result.stderr or result.stdout).strip().splitlines()
-        print("bobp tldr: 'via' could not list the project's files"
-              + (f": {detail[-1]}" if detail else "")
-              + f"\n  Check `via -mg '*' -tF` in {project_root}.", file=sys.stderr)
-        sys.exit(1)
+    if result.returncode != 0:
+        return None
+    return [project_root / name for name in result.stdout.split("\0") if name]
 
-    paths = {s.get("file_path") for s in symbols if isinstance(s, dict)}
-    return sorted(p for p in paths if p and Path(p).suffix in TARGET_EXTENSIONS)
+
+def _walk_files(project_root: Path) -> "list[Path]":
+    found = []
+    for dirpath, dirnames, filenames in os.walk(project_root, followlinks=False):
+        dirnames[:] = [name for name in dirnames if name not in SKIP_DIRS]
+        found += [Path(dirpath) / name for name in filenames]
+    return found
+
+
+def discover_files(project_root: Path) -> list[str]:
+    """Absolute paths of the project's regular .py/.md files."""
+    candidates = _git_files(project_root)
+    if candidates is None:
+        candidates = _walk_files(project_root)
+    return sorted(
+        {
+            str(path)
+            for path in candidates
+            if path.suffix in TARGET_EXTENSIONS and path.is_file() and not path.is_symlink()
+        }
+    )
 
 
 def main(argv: "list[str] | None" = None):
     argparse.ArgumentParser(
         prog="bobp tldr",
-        description="Print TLDR: block contents from all indexed .py and .md files in this project.",
+        description="Print TLDR: block contents from the .py and .md files in this project.",
         epilog=EXIT_CODES_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     ).parse_args(argv)
     project_root = find_project_root()
     files = discover_files(project_root)
     if not files:
-        print(f"bobp tldr: via indexed no .py or .md files in {project_root}.", file=sys.stderr)
+        print(f"bobp tldr: no .py or .md files found in {project_root}.", file=sys.stderr)
         sys.exit(1)
 
     results: list[tuple[str, tuple[str, list[str]]]] = []

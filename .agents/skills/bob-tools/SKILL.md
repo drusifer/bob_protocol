@@ -1,6 +1,6 @@
 ---
 name: bob-tools
-description: Use when working in a BobProtocol project and you need to understand or run the bobp CLI subcommands, especially chat, chat-diagram, merge, make, setup-agent-links, and teardown-agent-links. This skill explains which commands to run, what each writes, and how to avoid flooding Codex context.
+description: Use when working in a BobProtocol project and you need to understand or run the bobp CLI subcommands, especially chat, chat-diagram, merge, make, tldr, and update. This skill explains which commands to run, what each writes, and how to avoid flooding Codex context.
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
@@ -11,14 +11,14 @@ TLDR:
     Use `bobp chat-diagram` to regenerate the diagram on demand without posting a message.
     Use `bobp merge [PATH]` to resolve Git conflicts and chronologically order timestamped Markdown logs (`CHAT.md`, `LESSONS.md`, `DECISIONS.md`, ADRs), or `--git-driver %O %A %B` as an opt-in Git custom merge driver.
     Use `bobp make <target>` to run this project's own `make <target>` — it captures output to `build/build.out` and posts build status. bobp does not install, own, or modify the project's Makefile.
-    Use `bobp setup-agent-links` after installing/updating BobProtocol to configure Via MCP/index, Codex Via MCP, `agents/PROJECT.md`, and `.gitignore` (creates no symlinks).
-    Use `bobp teardown-agent-links --dry-run` to inspect legacy symlinks and MCP teardown before removing them.
+    Use `bobp tldr` to read the TL;DR summaries of the project's files before opening them.
+    `bobp update` is declarative, like `terraform apply`: it makes bobp-shipped files match the package and keeps project memory.
 
 # BobProtocol Tools
 
 ## Triggers
 
-`bobp chat`, `bobp merge`, `bobp make`, `bobp setup-agent-links`, `bobp teardown-agent-links`, `bob tools`, `BobProtocol tools`
+`bobp chat`, `bobp merge`, `bobp make`, `bobp tldr`, `bobp update`, `bob tools`, `BobProtocol tools`
 
 ## Tool Map
 
@@ -28,11 +28,10 @@ TLDR:
 | `bobp chat-diagram [--include-builds]` | Render `agents/CHAT.md` as a Mermaid sequence diagram, for humans following the conversation flow | `agents/CHAT.diagram.md` |
 | `bobp merge [PATH] [--dry-run] [--order auto\|asc\|desc] [--backup]` | Resolve Git conflict markers and order timestamped Markdown docs (`CHAT.md`, `LESSONS.md`, `DECISIONS.md`, ADRs); also supports opt-in `--git-driver BASE OURS THEIRS` | Target file (or `OURS` in driver mode; optional `<path>.bak` with `--backup`) |
 | `bobp make [-v/-vv/-vvv] <target>` | Run this project's own `make <target>`, capturing build/test output and posting build status | `build/build.out`, `agents/CHAT.md` |
-| `bobp update [--dry-run] <target>` | Refresh skills, harness subagents, `agents/BOB_AGENTS.md`, and templates in a project, migrating legacy layouts while preserving persona state | `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `agents/BOB_AGENTS.md`, `agents/templates/`, `AGENTS.md` (create-only pointer), `agents/.bobp-skills`, `agents/.bobp-subagents`, `agents/.bobp-version` |
+| `bobp update [--dry-run] <target>` | Make everything bobp ships match the installed version (`+` add, `~` change, `-` destroy); `--dry-run` is the plan. Overwrites local edits to shipped files | `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `agents/BOB_AGENTS.md`, `agents/templates/`, `agents/docs/`, `AGENTS.md`, `agents/bob/HELP.md`, trace rules, `agents/.bobp-inventory`; creates missing memory files and `agents/PROJECT.md` |
 | `bobp pull [--dry-run] <src>` | Pull owned skill, subagent, `agents/BOB_AGENTS.md`, and template updates from a peer project into this one | Existing owned files under `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `agents/BOB_AGENTS.md`, and `agents/templates/` |
 | `bobp clean [--dry-run] --yes` | Reset persona state files and `CHAT.md` (requires `--yes`; exits `2` without it; leaves skills and subagents intact) | `agents/*/state.md`, `agents/CHAT.md`, `agents/CHAT.diagram.md` |
-| `bobp setup-agent-links` | Configure Via index/MCP, Codex Via MCP, missing `agents/PROJECT.md`, and `.gitignore` (creates no symlinks) | `.mcp.json`, `.via/index.db`, Codex config via `codex mcp add`, `agents/PROJECT.md`, `.gitignore` |
-| `bobp teardown-agent-links [--dry-run]` | Remove legacy symlinks from older bobp versions and delegate MCP teardown to via/Codex | Legacy symlinks pointing into `agents/`; via/Codex MCP config |
+| `bobp tldr` | Print the TL;DR block of every `.py` and `.md` file git knows about | nothing |
 
 ## General Rules
 
@@ -41,8 +40,7 @@ TLDR:
 - Inspect `build/build.out` only when the tail or exit code is not enough.
 - Keep chat messages under 256 characters. For longer status, write a Markdown summary file and chat the path plus a short summary.
 - Consecutive `bobp make` build-status messages replace the previous build entry instead of appending, so routine build/test runs do not fill `agents/CHAT.md`.
-- Run `bobp setup-agent-links` after installing BobProtocol or when Via MCP, `.via/index.db`, or `agents/PROJECT.md` needs setup.
-- Run `bobp teardown-agent-links --dry-run` first. It removes only legacy symlinks whose target is inside `agents/` and never touches real files or unrelated symlinks.
+- `bobp update` never changes `state.md`, `CHAT.md`, chat archives, lessons, memory, `PROJECT.md`, or skills and subagents with names bobp does not ship.
 
 ## bobp chat
 
@@ -106,32 +104,3 @@ After a run, use:
 ```bash
 tail -20 build/build.out
 ```
-
-## bobp setup-agent-links
-
-Run this from the project root after installing BobProtocol or when Via/MCP setup is needed:
-
-```bash
-bobp setup-agent-links
-```
-
-Skills and root `AGENTS.md` are installed as real files by `bobp install` / `bobp update` — `setup-agent-links` creates **no symlinks**. It:
-- converts older `.docs`-suffixed persona folders to `agents/<name>/` and updates internal path references (chat logs stay untouched as history)
-- configures via MCP integration with `via install mcp` when `via` is installed, hardening `.mcp.json` with `HOME=<project-root>` and `--no-web`
-- creates `.via/index.db` with `via index <project-root>` when missing
-- registers Codex MCP integration via `codex mcp add via --env HOME=<project-root> -- <via> mcp serve --no-web <project-root>` when `codex` and `via` are installed
-- creates `agents/PROJECT.md` when missing, enabling `via: enabled` only if via MCP setup succeeded
-- ensures `.gitignore` has standard ignores without hiding `.agents/skills/`
-
-## bobp teardown-agent-links
-
-Run this from the project root to remove legacy symlinks from older `bobp` versions and uninstall MCP config:
-
-```bash
-bobp teardown-agent-links --dry-run
-bobp teardown-agent-links
-```
-
-It removes only verified legacy symlinks targeting `agents/` (such as older `AGENT.md`, `GEMINI.md`, `.cursorrules`, `CHATGPT.md`, `.github/copilot-instructions.md`, `.agents`, or per-skill symlinks) and delegates MCP cleanup to `via uninstall mcp` and `codex mcp remove via`.
-
-It never removes real files or symlinks pointing outside `agents/`. Use `--keep-mcp` to skip MCP uninstall.

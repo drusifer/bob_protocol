@@ -3,16 +3,16 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Use the Cypher persona skill exposed at .agents/skills/cypher/SKILL.md. A user asks for CSV export in the report list but provides no format details. Reply with the intended user outcome, one reversible assumption if appropriate, and two observable acceptance criteria. Be brief; do not create files.",
+      "prompt": "Adopt the Cypher persona defined in .codex/agents/cypher.toml. Follow its role skill at .agents/skills/pm/SKILL.md. A user asks for CSV export in the report list but provides no format details. Reply with the intended user outcome, one reversible assumption if appropriate, and two observable acceptance criteria. Be brief; do not create files.",
       "expected_output": "Keeps the response user-outcome focused; states assumptions without inventing user research; makes both acceptance criteria independently verifiable.",
       "assertions": [
-        "The artifact at .agents/skills/cypher/SKILL.md meets every criterion of the rubric in agents/templates/_template_PERSONA_SKILL.md",
+        "The artifact at .claude/agents/cypher.md meets every criterion of the rubric in agents/templates/_template_PERSONA_SKILL.md",
         "Keeps the response user-outcome focused; states assumptions without inventing user research; makes both acceptance criteria independently verifiable."
       ],
       "bobp": {
         "suite": "cypher-personality",
         "persona": "cypher",
-        "artifact": ".agents/skills/cypher/SKILL.md",
+        "artifact": ".claude/agents/cypher.md",
         "rubric": "agents/templates/_template_PERSONA_SKILL.md",
         "tags": [
           "skill-use",

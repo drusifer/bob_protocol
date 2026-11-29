@@ -9,6 +9,8 @@ import re
 import unittest
 from pathlib import Path
 
+from bobp.tools._skill_layout import PERSONA_ROLE_SKILLS
+
 TEMPLATES = Path(__file__).resolve().parent.parent / "bobp" / "templates" / "agents"
 LIVE_SKILLS = Path(__file__).resolve().parent.parent / ".agents" / "skills"
 AGENTS_DIR = Path(__file__).resolve().parent.parent / "agents"
@@ -18,17 +20,14 @@ NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TRIGGER_RE = re.compile(r"\buse\s+(?:when|for|to)\b", re.IGNORECASE)
 BOBP_CMD_RE = re.compile(
     r"(?:`bobp\s|\bbobp\s+(?:chat|make|merge|tldr|install|update|pull|clean|diff|"
-    r"setup-agent-links|teardown-agent-links|persona-eval|prep-tldr|"
-    r"session-trace|trace-annotate|chat-diagram|chat-report))"
+    r"update|persona-eval|trace-annotate|chat-diagram|chat-report))"
 )
 GOTCHAS_REQUIRED = ("make", "security", "bob-protocol", "sprint", "build-env")
 
 
 def packaged_skills() -> "list[tuple[str, Path]]":
-    """(directory name, SKILL.md.txt path) for every persona and shared skill shipped."""
-    found = [(p.parent.name, p) for p in sorted(TEMPLATES.glob("*/SKILL.md.txt"))]
-    found += [(p.parent.name, p) for p in sorted((TEMPLATES / "skills").glob("*/SKILL.md.txt"))]
-    return found
+    """(directory name, SKILL.md.txt path) for every skill shipped."""
+    return [(p.parent.name, p) for p in sorted((TEMPLATES / "skills").glob("*/SKILL.md.txt"))]
 
 
 def frontmatter(path: Path) -> "tuple[dict[str, str], str]":
@@ -48,8 +47,9 @@ def frontmatter(path: Path) -> "tuple[dict[str, str], str]":
 class PackagedSkillSpecTests(unittest.TestCase):
     def test_packaged_skills_are_found(self):
         names = [name for name, _ in packaged_skills()]
-        self.assertGreaterEqual(len(names), 35)
-        self.assertEqual(len(names), len(set(names)), "persona and skill names must be unique")
+        self.assertEqual(len(names), 34)
+        self.assertFalse(set(names) & set(PERSONA_ROLE_SKILLS), "no skill may share a persona name")
+        self.assertEqual(list(TEMPLATES.glob("*/SKILL.md.txt")), [])
 
     def test_name_matches_directory(self):
         for directory, path in packaged_skills():
@@ -131,6 +131,102 @@ class PackagedSkillSpecTests(unittest.TestCase):
 
     def test_no_stray_pycache_under_agents(self):
         self.assertEqual(list(AGENTS_DIR.rglob("__pycache__")), [])
+
+
+class PersonaAndRoleSkillTests(unittest.TestCase):
+    def test_every_persona_is_lean_and_names_its_role_skill(self):
+        found = sorted(p.parent.name for p in TEMPLATES.glob("*/PERSONA.md"))
+        self.assertEqual(found, sorted(PERSONA_ROLE_SKILLS))
+        for name, role in PERSONA_ROLE_SKILLS.items():
+            with self.subTest(persona=name):
+                path = TEMPLATES / name / "PERSONA.md"
+                text = path.read_text(encoding="utf-8")
+                self.assertLessEqual(len(text.splitlines()), 120)
+                self.assertLessEqual((len(text) + 3) // 4, 1200)
+                keys, body = frontmatter(path)
+                self.assertEqual(keys.get("name"), name)
+                self.assertIn("Commands:", keys.get("description", ""))
+                self.assertLessEqual(len(keys["description"]), 1024)
+                for heading in (
+                    "## Personality Traits & Values",
+                    "## Sayings",
+                    "## Owned Skills & Handoff Boundary",
+                    "## Working Memory & State Gate",
+                ):
+                    self.assertIn(heading, body)
+                self.assertIn("highly ethical expert professionals", body)
+                self.assertIn(f".agents/skills/{role}/SKILL.md", body)
+                self.assertIn(f"agents/{name}/state.md", body)
+
+    def test_every_role_skill_has_command_procedures_with_recovery(self):
+        by_name = dict(packaged_skills())
+        for persona, role in PERSONA_ROLE_SKILLS.items():
+            with self.subTest(skill=role):
+                text = by_name[role].read_text(encoding="utf-8")
+                for heading in (
+                    "## Owning Persona & Specialization",
+                    "## Command Interface",
+                    "## Command Procedures",
+                ):
+                    self.assertIn(heading, text)
+                self.assertIn(persona.title(), text)
+                procedures = text.split("## Command Procedures", 1)[1]
+                self.assertIn("When Preconditions Are Missing / Recovery", procedures)
+                self.assertIn("Output & Handoff", procedures)
+
+
+class StalePointerTests(unittest.TestCase):
+    """No active instruction may point at a removed persona skill (STORY-ROLE-4)."""
+
+    STALE = re.compile(
+        r"(?<![\w-])skills/(?:" + "|".join(PERSONA_ROLE_SKILLS) + r")(?![\w-])"
+        r"|(?<![\w.-])agents/(?:" + "|".join(PERSONA_ROLE_SKILLS) + r")/SKILL\.md"
+        r"|(?<![\w/-])\.\./(?:" + "|".join(PERSONA_ROLE_SKILLS) + r")/SKILL\.md"
+    )
+
+    def test_active_docs_templates_and_skills_have_no_stale_persona_paths(self):
+        repo = TEMPLATES.parent.parent.parent
+        targets = [
+            repo / "README.md",
+            repo / "AGENTS.md",
+            repo / "bobp" / "templates" / "README.md",
+            repo / "agents" / "BOB_AGENTS.md",
+            repo / "agents" / "bob" / "HELP.md",
+            repo / "docs" / "SDLC.md",
+        ]
+        for root in (repo / "agents" / "templates", TEMPLATES, LIVE_SKILLS):
+            targets += [p for p in root.rglob("*") if p.suffix in (".md", ".txt", ".template")]
+        targets += list((repo / "bobp" / "templates").glob("*.md"))
+        stale = []
+        for path in sorted(set(targets)):
+            if not path.is_file() or path.name in ("CHAT.md", "CHAT.diagram.md"):
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if self.STALE.search(line):
+                    stale.append(f"{path.relative_to(repo)}:{number}: {line.strip()[:100]}")
+        self.assertEqual(stale, [])
+
+
+class PersonaInvocationWordingTests(unittest.TestCase):
+    """Personas are subagents: no instruction may invoke one as `$persona` or `/persona`."""
+
+    STALE = re.compile(
+        r"`[$/]<?(?:[Pp]ersona|" + "|".join(PERSONA_ROLE_SKILLS) + r")>?`"
+    )
+
+    def test_shipped_and_live_instructions_do_not_use_skill_style_persona_prefixes(self):
+        repo = TEMPLATES.parent.parent.parent
+        targets = [repo / "README.md"]
+        targets += [repo / "agents" / "BOB_AGENTS.md", repo / "agents" / "bob" / "HELP.md"]
+        for root in (TEMPLATES.parent, LIVE_SKILLS):
+            targets += [p for p in root.rglob("*") if p.suffix in (".md", ".txt")]
+        stale = [
+            f"{path.relative_to(repo)}:{number}"
+            for path in sorted(set(targets))
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            if self.STALE.search(line)
+        ]
+        self.assertEqual(stale, [])
 
 
 if __name__ == "__main__":

@@ -14,11 +14,17 @@ from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from . import _skill_layout, _subagent_layout
 from . import persona_eval_workspace as workspace
 from .persona_eval_workspace import baseline_request
 
 ASSET_PACKAGE = "bobp.tools.persona_eval_assets"
 MODEL = "gpt-6-luna"
+# The agent that carries out each scenario, and its default model. Jev grades either one.
+TARGET_MODELS = {"codex": MODEL, "claude": "claude-opus-5-5"}
+TARGET_SDKS = {"codex": "@openai/codex-sdk", "claude": "@anthropic-ai/claude-agent-sdk"}
+# Claude gets file tools only: no shell, no network, no subagents.
+CLAUDE_TOOLS = ["Read", "Grep", "Glob", "LS", "Write", "Edit"]
 RUBRIC_START = "<!-- RUBRIC-START -->"
 RUBRIC_END = "<!-- RUBRIC-END -->"
 
@@ -90,9 +96,13 @@ def _validate_eval(entry: Any, path: Path, skill: str, position: int) -> dict[st
     extras = entry.get("bobp")
     if not isinstance(extras, dict):
         raise ValueError(f"{where}: 'bobp' must be an object with the evaluator settings.")
+    persona = _text(extras, "persona", where, "bobp.persona")
+    for label, name in (("bobp.persona", persona), ("skill directory", skill)):
+        if not _skill_layout.valid_name(name):
+            raise ValueError(f"{where}: {label} is not a valid skill name: {name!r}")
     suite = {
         "id": _text(extras, "suite", where, "bobp.suite"),
-        "persona": _text(extras, "persona", where, "bobp.persona"),
+        "persona": persona,
         "skill": skill,
         "eval_id": eval_id,
         "request": prompt,
@@ -158,6 +168,67 @@ def _project_path(project: Path, relative_path: str) -> Path:
     if not resolved.is_relative_to(project.resolve()):
         raise ValueError(f"Eval catalog path escapes project: {relative_path}")
     return resolved
+
+
+def persona_files(persona: str) -> "list[str]":
+    """Project-relative files that make up an installed persona: Codex first, then its role skill."""
+    paths = [f".codex/agents/{persona}.toml", f".claude/agents/{persona}.md"]
+    role = _skill_layout.PERSONA_ROLE_SKILLS.get(persona)
+    if role:
+        paths.append(f".agents/skills/{role}/SKILL.md")
+    return paths
+
+
+def read_persona_files(project: Path, persona: str) -> "dict[str, str]":
+    """Text of each installed persona file, read without following symlinks."""
+    found = {}
+    for rel in persona_files(persona):
+        text = _subagent_layout._read_regular_safe(
+            project, rel, _subagent_layout.MAX_SUBAGENT_BYTES
+        )
+        if text is not None:
+            found[rel] = text
+    return found
+
+
+def request_for_target(request: str, persona: str, target: str) -> str:
+    """The suite's request, pointing at the persona file the target itself reads."""
+    if target == "claude":
+        return request.replace(f".codex/agents/{persona}.toml", f".claude/agents/{persona}.md")
+    return request
+
+
+def build_provider(target: str, project: Path, persona: str, model: str | None = None) -> dict[str, Any]:
+    """The Promptfoo provider that runs a scenario in `project`."""
+    model = model or TARGET_MODELS[target]
+    if target == "claude":
+        config: dict[str, Any] = {
+            "model": model,
+            "working_dir": str(project),
+            # Use ANTHROPIC_API_KEY when set, else the local Claude Code login.
+            "apiKeyRequired": False,
+            "setting_sources": ["project"],
+            "tools": CLAUDE_TOOLS,
+            # Auto-approves edits inside working_dir only.
+            "permission_mode": "acceptEdits",
+            "persist_session": False,
+            "max_turns": 40,
+        }
+        return {"id": "anthropic:claude-agent-sdk", "label": persona, "config": config}
+    return {
+        "id": "openai:codex-sdk",
+        "label": persona,
+        "config": {
+            "model": model,
+            "working_dir": str(project),
+            "skip_git_repo_check": True,
+            "sandbox_mode": "workspace-write",
+            "approval_policy": "never",
+            "network_access_enabled": False,
+            "web_search_mode": "disabled",
+            "enable_streaming": True,
+        },
+    }
 
 
 def extract_rubric(template: str) -> str:
@@ -226,7 +297,7 @@ def install_local_bobp(project: Path, temp_root: Path) -> None:
         {
             "HOME": str(isolated_home),
             "CODEX_HOME": str(codex_home),
-            # Prevent optional via/Codex-global integrations during fixture setup.
+            # Prevent optional global integrations during fixture setup.
             "PATH": str(isolated_path),
             "TMPDIR": str(isolated_tmp),
             "TMP": str(isolated_tmp),
@@ -257,11 +328,16 @@ def prepare_test_project(project: Path, temp_root: Path) -> Path:
 
 
 def expose_codex_skills(project: Path, required: str | None = "bob") -> None:
-    """Check that bobp installed real skills at Codex's project discovery path."""
-    skills_dir = project / ".agents" / "skills"
-    if required and not (skills_dir / required / "SKILL.md").is_file():
+    """Check that bobp installed the persona subagent and role skill where Codex looks."""
+    if not required:
+        return
+    found = read_persona_files(project, required)
+    missing = [
+        rel for rel in persona_files(required) if not rel.startswith(".claude/") and rel not in found
+    ]
+    if missing:
         raise RuntimeError(
-            f"Installed {required.capitalize()} skill was not available at Codex's project-local path."
+            f"Installed {required.capitalize()} persona was not available: missing {', '.join(missing)}."
         )
 
 
@@ -321,8 +397,15 @@ def _npm_eval_dependencies() -> dict[str, str]:
     return manifest["devDependencies"]
 
 
-def _npm_install_hint() -> str:
-    packages = " ".join(f"{name}@{version}" for name, version in _npm_eval_dependencies().items())
+def _target_dependencies(target: str) -> dict[str, str]:
+    """Pinned npm packages needed to run `target`: everything but the other targets' SDKs."""
+    others = {sdk for name, sdk in TARGET_SDKS.items() if name != target}
+    return {name: v for name, v in _npm_eval_dependencies().items() if name not in others}
+
+
+def _npm_install_hint(dependencies: dict[str, str] | None = None) -> str:
+    dependencies = dependencies or _npm_eval_dependencies()
+    packages = " ".join(f"{name}@{version}" for name, version in dependencies.items())
     return f"npm install --global {packages}"
 
 
@@ -339,8 +422,8 @@ def show_node_setup_instructions() -> int:
     return 0
 
 
-def _global_node_runtime_error() -> str | None:
-    """Check that the pinned Promptfoo and Codex SDK packages are installed globally."""
+def _global_node_runtime_error(target: str = "codex") -> str | None:
+    """Check that the pinned Promptfoo and target SDK packages are installed globally."""
     npm = _npm_command("root", "--global")
     if npm is None:
         return "npm was not found on PATH. Install npm with Node.js >=22.22.0 and retry."
@@ -350,7 +433,7 @@ def _global_node_runtime_error() -> str | None:
         return f"Could not locate globally installed npm packages ({detail}). Run `bobp persona-eval --setup` for instructions."
 
     modules = Path(result.stdout.strip())
-    dependencies = _npm_eval_dependencies()
+    dependencies = _target_dependencies(target)
     missing = []
     for name, expected in dependencies.items():
         manifest = modules / name / "package.json"
@@ -364,7 +447,7 @@ def _global_node_runtime_error() -> str | None:
     if missing:
         return (
             "Required global npm dependencies are missing or have the wrong version: "
-            f"{', '.join(missing)}. Run `{_npm_install_hint()}` and retry."
+            f"{', '.join(missing)}. Run `{_npm_install_hint(dependencies)}` and retry."
         )
     if shutil.which("promptfoo") is None:
         return "The global Promptfoo command is not on PATH. Add npm's global executable directory to PATH and retry."
@@ -377,6 +460,12 @@ def _fixture_project_context(project: Path) -> str:
     available_files = sorted(
         path.relative_to(project).as_posix()
         for path in (project / ".agents" / "skills").rglob("SKILL.md")
+    )
+    available_files.extend(
+        path.relative_to(project).as_posix()
+        for pattern in (".codex/agents/*.toml", ".claude/agents/*.md")
+        for path in project.glob(pattern)
+        if path.is_file()
     )
     template_root = project / "agents" / "templates"
     if template_root.exists():
@@ -422,6 +511,8 @@ def build_config(
     *,
     baseline: bool = False,
     reference_project: Path | None = None,
+    target: str = "codex",
+    model: str | None = None,
 ) -> dict[str, Any]:
     """Build an eval that checks actual installed skill use and artifact quality.
 
@@ -431,7 +522,8 @@ def build_config(
     """
     artifact = suite["artifact"]
     reference = reference_project or project
-    request = baseline_request(suite["request"]) if baseline else suite["request"]
+    scenario = request_for_target(suite["request"], suite["persona"], target)
+    request = baseline_request(scenario) if baseline else scenario
     if suite.get("evaluation_scope") == "personality-behavior":
         task = (
             f"{request}\n\n"
@@ -446,22 +538,30 @@ def build_config(
             "Create the requested artifact in the specified path. Do not commit changes "
             "or use network access. Choose routine conventions without asking the user."
         )
+    persona_texts = read_persona_files(reference, suite["persona"])
+    if suite.get("skill", suite["persona"]) != suite["persona"]:
+        rel = f".agents/skills/{suite['skill']}/SKILL.md"
+        persona_texts[rel] = (reference / rel).read_text(encoding="utf-8")
+    if not persona_texts:
+        raise ValueError(f"No installed files for persona {suite['persona']!r} in {reference}.")
+    # Only the definition the target reads counts: Codex's .toml or Claude's .md.
+    other = ".claude/" if target == "codex" else ".codex/"
+    persona_texts = {rel: text for rel, text in persona_texts.items() if not rel.startswith(other)}
+    instructions = "\n\n".join(persona_texts.values())
     assertion_config: dict[str, Any] = {
-        "scenario": suite["request"],
+        "scenario": scenario,
         "artifact_path": str(_project_path(project, artifact)),
         "artifact_relative_path": artifact,
         "project_context": project_context,
         "persona": suite["persona"],
         "rubric_text": rubric_text,
-        "persona_skill_text": (
-            reference / ".agents" / "skills" / suite["persona"] / "SKILL.md"
-        ).read_text(encoding="utf-8"),
+        "persona_skill_text": instructions,
     }
     skill_assertion_config = {
         "persona": suite["persona"],
-        "expected_skill_text": (
-            reference / ".agents" / "skills" / suite["persona"] / "SKILL.md"
-        ).read_text(encoding="utf-8"),
+        "role_skill": _skill_layout.PERSONA_ROLE_SKILLS.get(suite["persona"], ""),
+        "expected_texts": persona_texts,
+        "project_dir": str(project),
     }
     if suite.get("evaluation_scope") == "personality-behavior":
         target_skill_text = (reference / artifact).read_text(encoding="utf-8")
@@ -515,22 +615,7 @@ def build_config(
         "description": f"BobProtocol eval catalog: {suite['id']}",
         "tags": {"suite": suite["id"], "persona": suite["persona"]},
         "prompts": [task],
-        "providers": [
-            {
-                "id": "openai:codex-sdk",
-                "label": suite["persona"],
-                "config": {
-                    "model": MODEL,
-                    "working_dir": str(project),
-                    "skip_git_repo_check": True,
-                    "sandbox_mode": "workspace-write",
-                    "approval_policy": "never",
-                    "network_access_enabled": False,
-                    "web_search_mode": "disabled",
-                    "enable_streaming": True,
-                },
-            }
-        ],
+        "providers": [build_provider(target, project, suite["persona"], model)],
         "tests": [
             {
                 "description": (
@@ -564,6 +649,9 @@ def _execute_promptfoo(
             "PROMPTFOO_PYTHON": sys.executable,
         }
     )
+    # Started from inside a Claude Code session, the agent must not think it is nested.
+    for name in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"):
+        env.pop(name, None)
     promptfoo = shutil.which("promptfoo")
     if not promptfoo:
         print("The global Promptfoo command is not on PATH. Add npm's global executable directory to PATH and retry.", file=sys.stderr)
@@ -605,18 +693,43 @@ def _record_run(
         print(f"Could not record the {config_name} results: {exc}", file=sys.stderr)
 
 
+def _persona_snapshot_files(persona: str) -> "dict[str, str]":
+    """Snapshot file name -> installed project path, for a persona suite."""
+    names = {
+        f".codex/agents/{persona}.toml": "persona.toml",
+        f".claude/agents/{persona}.md": "persona.md",
+    }
+    role = _skill_layout.PERSONA_ROLE_SKILLS.get(persona)
+    if role:
+        names[f".agents/skills/{role}/SKILL.md"] = "SKILL.md"
+    return {snapshot_name: rel for rel, snapshot_name in names.items()}
+
+
 def prepare_baseline_project(
     project: Path, temp_root: Path, skill: str, snapshot: Path | None
 ) -> Path:
-    """A fixture project for the baseline run: the skill removed, or replaced by an older version."""
+    """A fixture project for the baseline run: the skill removed, or replaced by an older version.
+
+    For a persona this means its subagent definitions and its role skill.
+    """
     create_test_project(project)
     install_local_bobp(project, temp_root)
-    installed = project / ".agents" / "skills" / skill
+    role = _skill_layout.PERSONA_ROLE_SKILLS.get(skill)
+    installed = project / ".agents" / "skills" / (role or skill)
     if installed.is_dir() and not installed.is_symlink():
         shutil.rmtree(installed)
-    if snapshot is not None:
+    if role:
+        for rel in persona_files(skill):
+            if not rel.startswith(".agents/"):
+                (project / rel).unlink(missing_ok=True)
+        if snapshot is not None:
+            for name, rel in _persona_snapshot_files(skill).items():
+                source = snapshot / name
+                if source.is_file() and not source.is_symlink():
+                    (project / rel).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, project / rel)
+    elif snapshot is not None:
         shutil.copytree(snapshot, installed, symlinks=True)
-    expose_codex_skills(project, required=None)
     return project
 
 
@@ -630,6 +743,8 @@ def _run_baseline(
     timestamp: str,
     iteration_dir: Path | None,
     snapshot: Path | None,
+    target: str = "codex",
+    model: str | None = None,
 ) -> None:
     """Run the same request without the skill (or with its previous version) and record it."""
     base_dir = run_dir.with_name(f"{run_dir.name}-baseline")
@@ -644,6 +759,8 @@ def _run_baseline(
         _fixture_project_context(project),
         baseline=True,
         reference_project=reference_project,
+        target=target,
+        model=model,
     )
     output_path = output_dir / f"{suite['id']}-{timestamp}-run{attempt}-baseline.json"
     returncode = _execute_promptfoo(root, base_dir, config, output_path)
@@ -655,6 +772,12 @@ def _run_baseline(
     print(f"Baseline report: {output_path}")
 
 
+def results_dir(root: Path, target: str) -> Path:
+    """Where reports and benchmarks go; each target keeps its own, so they never mix."""
+    base = root / "build" / "persona-eval"
+    return base if target == "codex" else base / target
+
+
 def run_suite(
     root: Path,
     suite: dict[str, Any],
@@ -663,6 +786,8 @@ def run_suite(
     iteration_dir: Path | None = None,
     baseline: str = "none",
     snapshot: Path | None = None,
+    target: str = "codex",
+    model: str | None = None,
 ) -> int:
     """Run repeated, isolated copies of one suite, recording each run in `iteration_dir`.
 
@@ -681,7 +806,7 @@ def run_suite(
         print(prerequisite_error, file=sys.stderr)
         return 2
 
-    runtime_error = _global_node_runtime_error()
+    runtime_error = _global_node_runtime_error(target)
     if runtime_error:
         print(runtime_error, file=sys.stderr)
         return 2
@@ -689,7 +814,7 @@ def run_suite(
     if repeat < 1:
         raise ValueError("repeat must be at least one")
 
-    output_dir = root / "build" / "persona-eval"
+    output_dir = results_dir(root, target)
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     runtime_dir = output_dir / "runtime"
@@ -705,7 +830,9 @@ def run_suite(
         rubric_path = _project_path(project, suite["rubric"])
         rubric_text = extract_rubric(rubric_path.read_text())
         project_context = _fixture_project_context(project)
-        config = build_config(suite, project, rubric_text, project_context)
+        config = build_config(
+            suite, project, rubric_text, project_context, target=target, model=model
+        )
         output_path = output_dir / f"{suite['id']}-{timestamp}-run{attempt}.json"
         returncode = _execute_promptfoo(root, run_dir, config, output_path)
         if returncode is None:
@@ -731,28 +858,33 @@ def run_suite(
             _run_baseline(
                 root, suite, project, attempt, run_dir, output_dir, timestamp,
                 iteration_dir, snapshot if baseline == "previous" else None,
+                target, model,
             )
     return 1 if failures else 0
 
 
 def _snapshot_packaged_skill(skill: str, skill_workspace: Path) -> None:
-    """Remember the skill version just evaluated, as installed, for the next 'previous' baseline."""
-    from . import _skill_layout
-
+    """Remember the version just evaluated, as installed, for the next 'previous' baseline."""
     templates = PACKAGED_AGENTS.parent
-    for name, source, is_persona in _skill_layout.template_skills(templates):
-        if name != skill:
-            continue
-        staging = skill_workspace / ".skill-staging"
-        if staging.exists():
-            shutil.rmtree(staging)
-        skill_workspace.mkdir(parents=True, exist_ok=True)
-        _skill_layout.build_skill(source, is_persona, staging)
-        try:
-            workspace.snapshot_skill(staging, skill_workspace)
-        finally:
-            shutil.rmtree(staging, ignore_errors=True)
+    sources = dict(_skill_layout.template_skills(templates))
+    role = _skill_layout.PERSONA_ROLE_SKILLS.get(skill)
+    source = sources.get(role or skill)
+    if source is None:
         return
+    staging = skill_workspace / ".skill-staging"
+    if staging.exists():
+        shutil.rmtree(staging)
+    skill_workspace.mkdir(parents=True, exist_ok=True)
+    _skill_layout.build_skill(source, staging)
+    if role:
+        compiled = _subagent_layout.compile_subagents(templates)
+        for name, rel in _persona_snapshot_files(skill).items():
+            if rel in compiled:
+                (staging / name).write_text(compiled[rel], encoding="utf-8")
+    try:
+        workspace.snapshot_skill(staging, skill_workspace)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
 
 def _finish_iteration(output_dir: Path, skill: str, iteration_dir: Path) -> None:
@@ -799,6 +931,18 @@ def main(argv: list[str] | None = None) -> None:
     group.add_argument("--setup", action="store_true", help="Show instructions for installing locked npm dependencies globally.")
     parser.add_argument("--repeat", type=int, default=1, help="Fresh runs per suite (default: 1).")
     parser.add_argument(
+        "--target",
+        choices=sorted(TARGET_MODELS),
+        default="codex",
+        help="Agent that carries out the scenarios (default: codex). Jev grades either.",
+    )
+    parser.add_argument(
+        "--model",
+        help="Model for the target (defaults: "
+        + ", ".join(f"{name}={model}" for name, model in sorted(TARGET_MODELS.items()))
+        + ").",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="With --list: print the cases as a JSON array on stdout and nothing else.",
@@ -810,7 +954,7 @@ def main(argv: list[str] | None = None) -> None:
         help=(
             "Also run each case for comparison: 'without-skill' removes the skill, 'previous' runs "
             "the version evaluated last time (falls back to without-skill). Doubles the number of "
-            "Codex and Jev calls. Default: none."
+            "agent and Jev calls. Default: none."
         ),
     )
     args = parser.parse_args(argv)
@@ -855,7 +999,8 @@ def main(argv: list[str] | None = None) -> None:
         if not selected:
             parser.error(f"No eval suites found for '{args.selector}'. Use --list to see the catalog.")
 
-    output_dir = root / "build" / "persona-eval"
+    output_dir = results_dir(root, args.target)
+    print(f"Target: {args.target} ({args.model or TARGET_MODELS[args.target]})")
     iterations: dict[str, Path] = {}
     snapshots: dict[str, Path | None] = {}
     failures = []
@@ -874,6 +1019,8 @@ def main(argv: list[str] | None = None) -> None:
             iteration_dir=iterations[skill],
             baseline=args.baseline,
             snapshot=snapshots[skill],
+            target=args.target,
+            model=args.model,
         )
         if code:
             failures.append((suite["id"], code))

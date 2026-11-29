@@ -1,6 +1,7 @@
 # Agent State
 
 ## Context
+- 2026-11-28 (Sprint 6): Sprint 6 Phase 3 docs/mirrors; stale-pointer test in tests/test_skill_spec.py.
 ### Recent Decisions
 - 2026-10-29: Documentation index's packaged mirror at `bobp/templates/agents/DOCUMENTATION_INDEX.md` must match the live index.
 - 2026-10-29: Completed the research-backed audit and applied its recommendations to all 16 canonical templates under `bobp/templates/agents/templates/`; synchronized live copies in `agents/templates/`.
@@ -72,35 +73,7 @@
   ```
 
 ## Current Task
-**Status:** Sprint 5 Task C.2 complete — doc grooming (`rubric SDLC` all PASS) & `CHAT_SPRINT_5` report archived; Sprint 5 LAUNCHED (2026-11-28).
-**Assigned to:** Oracle (`*ora`) — complete
-**Started:** 2026-11-28
-**Completed:** 2026-11-28
-
-### Task Description
-Sprint 3 Stage 3 Closeout Task C.2: reviewed Tank's updated `docs/SDLC.md` against `SDLC` rubric, synchronized all living docs and packaged mirrors (`README.md`, `bobp/templates/README.md`, `docs/PERSONA_EVALUATION.md`, `STARTUP.md`, `bob-tools/SKILL.md`, `init/SKILL.md`), and archived Sprint 3 chat via `bobp chat-report --moniker SPRINT_3`.
-
-### Progress
-- [x] Reviewed `docs/SDLC.md` against `agents/templates/_template_SDLC.md`: `rubric SDLC: TRUE=PASS WHOLE=PASS CLEAN=PASS CLASS=PASS CHECK=PASS GAPS=PASS`.
-- [x] Updated `docs/PERSONA_EVALUATION.md`, `bob-tools/SKILL.md`, `STARTUP.md`, `init/SKILL.md` + packaged mirrors, and added `STORY-SKL-3 AC5` harness-discovery notes to `README.md` & `bobp/templates/README.md`.
-- [x] Verified zero diff across all mirrored docs and zero stale `catalog.json` references in code/living docs.
-- [x] Archived Sprint 3 chat to `agents/chat_archive/CHAT_SPRINT_3.md` & `.diagram.md`.
-
-### Blockers
-None.
-
-### Oracle Consultations
-None.
+**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
 
 ## Next Steps
-### Immediate Next Action
-Await user direction for next sprint or release documentation.
-
-### Waiting On
-User direction.
-
-### Planned Work
-- [ ] Next sprint documentation/grooming when requested.
-
----
-*Last updated: 2026-11-28*
+1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).

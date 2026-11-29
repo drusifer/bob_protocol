@@ -34,7 +34,7 @@ For routine or reversible choices—such as naming, formatting, implementation d
 
 ## Available Personas
 
-Each persona is defined in `.agents/skills/<name>/SKILL.md`:
+Each persona is a harness subagent (`.claude/agents/`, `.codex/agents/`, `.gemini/agents/`) that owns one role skill. Role skills (`.agents/skills/<role>/SKILL.md`): Neo `swe`, Morpheus `lead`, Trin `qa`, Oracle `doc`, Mouse `sm`, Cypher `pm`, Bob `prompt`, Smith `user`, Tank `devops`, Switch `sec`.
 
 | Persona | Role | Prefix | Use When |
 |---------|------|--------|----------|
@@ -58,7 +58,7 @@ Each persona is defined in `.agents/skills/<name>/SKILL.md`:
 bobp chat "<user's message>" --persona User --cmd request
 ```
 
-**Note on External Invocations**: Different AI harnesses use different prefixes for direct persona invocation (e.g., `@persona` or `/persona` in Gemini CLI, `/persona` in Claude, `$persona` in Codex). If you are invoked directly via such a command, you MUST log the invocation to `agents/CHAT.md` immediately upon entry if it has not already been logged. This ensures the shared team context is complete.
+**Note on External Invocations**: Personas are subagents, not skills. Ask for one by name (for example, "use the neo subagent to fix this"); Claude Code and Gemini CLI also accept an `@` mention. Role skills are invoked as skills where the harness supports it (for example, `$swe` in Codex). If you are invoked directly as a persona, you MUST log the invocation to `agents/CHAT.md` immediately upon entry if it has not already been logged. This ensures the shared team context is complete.
 
 ### Step 2: Read Chat Log
 Read the bottom of `agents/CHAT.md` (newest messages at END, last 10-20 messages).
@@ -93,7 +93,7 @@ Analyze the request and route to the best persona:
 For multi-step workflows, use a Bloop command instead: `*fix`, `*impl`, `*qa`, `*review`, `*plan sprint`.
 
 ### Step 4: Load Persona and Execute
-1. Read `.agents/skills/<name>/SKILL.md`
+1. Adopt the persona (its harness subagent, if you have one) and read its role skill, `.agents/skills/<role>/SKILL.md`
 2. Load persona's state: `agents/<name>/state.md` (context, current task, and resume plan in one file)
 3. If PROJECT.md exists: read `agents/PROJECT.md` for project capabilities
 4. Adopt the persona and execute the command
@@ -121,7 +121,7 @@ Write it as if you will never be asked again and someone else must continue.
 
 Each persona has exactly one state file — `agents/[persona]/state.md` (following `agents/templates/_template_state.md` and its `STATE` check) — with three sections: `## Context` (what was learned, key decisions), `## Current Task` (progress %, what was done, what's next), `## Next Steps` (exact resume instructions for a cold start). This replaces the older three-file convention (`context.md`/`current_task.md`/`next_steps.md`); consolidating cut state-management tool calls per switch by two-thirds with no loss of resilience, since the file is still written every switch, just as one call instead of three.
 
-For a **large, growing reference doc** (not `state.md` itself — those stay small) like `agents/oracle/lessons.md`, `agents/oracle/memory.md`, or `docs/ARCH.md`, don't re-read the whole file on every entry once it accumulates many dated entries. If `via` is enabled, locate the section you need first (`via -mg '*SectionName*' -tH` returns `file:start-end`), then read only that range (`Read` with `offset`/`limit`) — see the `via` skill's "Section-Scoped Reads" note. Do not rely on `via`'s `-oR -A N` alone for this: `-A N` is a blind line-count window, not section-aware, and will run past the section boundary into the next one if `N` is too large.
+For a **large, growing reference doc** (not `state.md` itself — those stay small) like `agents/oracle/lessons.md`, `agents/oracle/memory.md`, or `docs/ARCH.md`, don't re-read the whole file on every entry once it accumulates many dated entries. Find the heading you need first, then read only that section.
 
 ### ENTRY (When Activating / Rapid Startup)
 
@@ -130,7 +130,7 @@ Read `.agents/skills/init/SKILL.md` when initializing a fresh session or resumin
 1. Read `agents/CHAT.md` — last 10-20 messages
 2. Load `agents/[persona]/state.md`
 3. **Rapid Startup Option (CRITICAL)**: Do NOT run a full test suite baseline check (`bobp make test`) or other heavy execution cycles on initialization unless explicitly requested or implementing/testing bug fixes. Reconcile state quickly and proceed.
-4. Verify that agent links are synced (run `bobp setup-agent-links` if needed).
+4. If `agents/PROJECT.md` is missing, run `bobp update <project>`.
 5. Post your persona initialization message using `bobp chat` immediately.
 6. If `agents/PROJECT.md` exists — read it for project capabilities
 
@@ -223,4 +223,4 @@ If a fix attempt fails:
 
 - **Anti-loop hard stop:** After 2 failed attempts on the same fix or gate, stop immediately, consult Oracle, and wait for explicit user approval before a 3rd attempt.
 - **State-file hard gate:** Never switch personas or clear context without saving `agents/[persona]/state.md` and posting a `bobp chat` handoff — `state.md` is the only memory that survives `/clear`.
-- **Growing reference docs:** On large files (`docs/ARCH.md`, `agents/oracle/lessons.md`), use `via` heading lookup (`-tH`) + bounded line-range reads rather than `-A N` blind windows or full-file re-reads.
+- **Growing reference docs:** On large files (`docs/ARCH.md`, `agents/oracle/lessons.md`), find the heading first and read only that section rather than the whole file.

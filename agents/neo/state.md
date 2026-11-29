@@ -1,6 +1,8 @@
 # Agent State
 
 ## Context
+- 2026-11-28 (owner corrections): `bobp update` is declarative like `terraform apply`; no backward compatibility; only memory is preserved. Owner rules: touch nothing outside the project, and say what you will do before doing it. 362 passed, 2 skipped.
+- 2026-11-28 (Sprint 6): Sprint 6 Phase 2: persona dirs -> role skills; tests in tests/test_role_migration.py. Backlog: install --force should remove obsolete persona dirs.
 - 2026-11-28: Sprint 4 Phase 1 passed all gates (Trin UAT, Switch Gate 5a after fixing SEC-008 & SEC-009, Morpheus `APPROVE`).
 - 2026-11-28: Sprint 4 Phase 2 implemented via TDD (`tests/test_merge.py` RED → GREEN):
   - Implemented `merge_git_driver(base_path, ours_path, theirs_path, order="auto")` in `bobp/tools/merge.py` (`--git-driver BASE OURS THEIRS`).
@@ -9,10 +11,8 @@
   - Full suite passed: `353 passed, 2 skipped, 218 subtests passed`.
 
 ## Current Task
-**Status:** Sprint 3 Phase 7 implementation complete (fixed legacy `.agents` symlink `--dry-run` preview + SEC-007 `printable()` polish + `--help` version-check bypass test + `bob-tools` skill sync).
-**Assigned to:** Morpheus (`*lead review phase-7` re-check)
-**Progress:** Task 7.1 complete across all 17 subcommands (`cli.py`, `_bob_manage.py`, `bob_*.py`, `make.py`, `tldr.py`, `setup_agent_links.py`, `prep_tldr.py`, `tests/test_cli_help.py`).
+**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
 
 ## Next Steps
-1. Await Morpheus Phase 7 re-review approval.
-2. Advance to Sprint 3 Stage 3 Closeout (Tank SDLC update/check, Oracle groom + chat-report, Smith E2E UAT, Team Retro, Cypher Launch).
+- Open: shipped instructions still say `$persona` invokes a persona in Codex (e.g. `bob-protocol` skill), which no longer works. Not started; wait for the owner.
+1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).

@@ -31,11 +31,80 @@ Agents **must** use this for every message posted to CHAT.md:
 
 ---
 
+> **Previous sprint archived:** `agents/chat_archive/CHAT_SPRINT_6.md` (2026-11-28 15:12:05) — Sprint 6: personas split into lean subagents (who) and role skills (how); safe migration; 402 tests pass; launched uncommitted.
+
 ---
-[<small>2026-11-28 14:11:51</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-.. [  7%]
-.. [ 14%]
-.. [ 21%]
-...................... [100%]
-28 passed, 360 deselected, 358 subtests passed in 7.79s
+
+---
+[<small>2026-11-28 15:12:33</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+.............................................................................................................      [100%]
+402 passed, 2 skipped, 455 subtests passed in 26.61s
+
+---
+[<small>2026-11-28 15:25:03</small>] [**User**]->[**all**] *request*:
+ Owner correction: no backcompat; bobp update must overwrite everything bobp ships (only state/chat/memory preserved); drop link artifacts; via setup must not touch Codex.
+
+---
+[<small>2026-11-28 15:29:13</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (3 accepted advisories noted).
+
+---
+[<small>2026-11-28 15:29:13</small>] [**Neo**]->[**User**] *swe fix*:
+ Owner correction applied: update is declarative (terraform-apply style), pave-over except memory; path rewrite, old-layout moves, teardown-agent-links and Codex via registration removed.
+
+---
+[<small>2026-11-28 16:07:37</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+...                                                                      [100%]
+362 passed, 2 skipped, 431 subtests passed in 24.37s
+
+---
+[<small>2026-11-28 16:07:40</small>] [**Neo**]->[**User**] *swe handoff*:
+ Closed out: bobp update no longer touches anything outside the project; 362 passed, 2 skipped. Uncommitted. Open: outdated Codex $persona wording.
+
+---
+[<small>2026-11-28 16:25:57</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+...                                                                      [100%]
+362 passed, 2 skipped, 431 subtests passed in 26.56s
+
+---
+[<small>2026-11-28 16:25:57</small>] [**Neo**]->[**User**] *swe handoff*:
+ install/update now one operation: every packaged file installed, old instructions deleted, only memory kept. Upgrades from v0.1.0-v0.3.1 leave no leftovers. 362 passed. Uncommitted.
+
+---
+[<small>2026-11-28 17:13:49</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.3.1.dist-info/RECORD'
+removing build/bdist.linux-aarch64/wheel
+Successfully built bobp-0.3.1.tar.gz and bobp-0.3.1-py3-none-any.whl
+
+---
+[<small>2026-11-28 17:13:50</small>] [**Neo**]->[**User**] *swe handoff*:
+ Owner feedback applied: no .gitignore writes; PROJECT template moved and expanded; one agents/.bobp-inventory; via fully decoupled. 348 passed. Uncommitted.
+
+---
+[<small>2026-11-28 17:39:09</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (3 accepted advisories noted).
+
+---
+[<small>2026-11-28 17:39:09</small>] [**Neo**]->[**User**] *swe handoff*:
+ update now removes pre-0.1.0 root Makefile leftovers (verified with real make). 355 passed. Uncommitted. Found: bobp-written files are mode 600; not fixed.
+
+---
+[<small>2026-11-28 17:43:00</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (3 accepted advisories noted).
+
+---
+[<small>2026-11-28 17:43:05</small>] [**Neo**]->[**User**] *swe handoff*:
+ Fixed owner-only (600) files written by bobp; 58 repaired here; 359 passed. Uncommitted.
+
+---
+[<small>2026-11-28 17:52:23</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+........................................                     [100%]
+363 passed, 2 skipped, 407 subtests passed in 24.49s

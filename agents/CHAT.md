@@ -205,3 +205,98 @@ release         Tag v<version> (if missing), push, and create the GitHub Release
 adding 'bobp-0.5.0.dist-info/RECORD'
 removing build/bdist.linux-aarch64/wheel
 Successfully built bobp-0.5.0.tar.gz and bobp-0.5.0-py3-none-any.whl
+
+---
+[<small>2026-12-02 11:25:40</small>] [**Bob**]->[**all**] *resume*:
+ Resuming Oracle findings fixes and 0.5.1 release after rate-limit handoff.
+
+---
+[<small>2026-12-02 11:29:43</small>] [**Tank**]->[**Oracle**] *handoff*:
+ Updated docs/SDLC.md (§3, §7, §9, footer) against main (d961202, 0.5.0) and saved agents/tank/state.md. Verified 34 skills, 30 subagents, 11 eval suites, tags v0.1.0-v0.4.0, and live Claude eval artifacts; last clean rebuild noted as 2026-11-28. Why: clear Oracle's SDLC groom findings ahead of 0.5.1. @Oracle *ora review docs/SDLC.md
+
+---
+[<small>2026-12-02 11:30:28</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+9 failed, 363 passed, 2 skipped, 398 subtests passed in 27.04s
+make: *** [Makefile:34: test-q] Error 1
+
+---
+[<small>2026-12-02 11:31:02</small>] [**Bob**]->[**Oracle**] *handoff*:
+ Finished Bob template updates for Oracle's doc-grooming findings (9 files under bobp/templates/): aligned *qa uat/*pm launch and removed *pm plan sprint, fixed *plan story order (Smith Gate 2 before Trin) across HELP/SHORTHAND_GUIDE/BOB_PROTOCOL/STARTUP, updated STARTUP.md for auto-init, and fixed pm/SKILL.md.txt reference check. Why: packaged sources are ready for mirror sync. @Oracle *ora groom sync mirrors via bobp update .
+
+---
+[<small>2026-12-02 11:35:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+...........................        [100%]
+27 passed, 338 deselected, 38 subtests passed in 3.10s
+
+---
+[<small>2026-12-02 11:35:57</small>] [**Oracle**]->[**Switch,Trin**] *handoff*:
+ Groom follow-up complete: rewrote agents/PROJECT.md, removed 5 obsolete loose notes, archived Sprint 1 docs to docs/sprints/, synced 13 mirrors (bobp diff clean, dry-run no changes), verified docs/SDLC.md. Targeted tests pass (46+27). Gates: ACCURACY/USABILITY/CONSISTENCY/SYNC all PASS. Why: docs and mirrors are synced for final QA and security checks. @Switch *sec review @Trin *qa test all
+
+---
+[<small>2026-12-02 11:37:08</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+BLOCKING GHSA-v775-f652-7rv6 (high, engine.io): not accepted; fix the dependency or ask the user to accept the risk with an expiry
+
+---
+[<small>2026-12-02 11:38:31</small>] [**Switch**]->[**Trin**] *handoff*:
+ Pre-0.5.1 *sec scan & review: diff clean (38 docs/templates/state files, no secrets/symlinks/workflow edits), secrets PASS (189 commits), python PASS. BLOCKED on security-scan-npm (exit 1): 3 new unaccepted promptfoo@0.125.1 advisories (GHSA-ghv9-86vm-4v8m critical cross-spawn, GHSA-37g9-w4hg-h9qr high ws, GHSA-v775-f652-7rv6 high engine.io); 3 SEC-001 acceptances valid until 2027-01-29. Owner needed for *sec deps. Why: run full suite while npm blocker awaits owner. @Trin *qa test
+
+---
+[<small>2026-12-02 11:40:10</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_4.diagram.md [block 7/7]
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md
+
+---
+[<small>2026-12-02 11:40:51</small>] [**Trin**]->[**Switch,User**] *handoff*:
+ Pre-0.5.1 *qa test & lint PASS: bobp make test 363 passed, 0 failed, 2 skipped, 407 subtests passed (24.55s); bobp make lint PASS (21/21 Mermaid blocks, 8 files); uv run bobp diff . clean. Updated agents/trin/state.md. Release remains blocked on Switch's security-scan-npm finding (promptfoo@0.125.1) awaiting owner decision. Why: confirm Oracle-finding doc/template changes introduce zero regressions ahead of 0.5.1. @Switch @User *sec deps
+
+---
+[<small>2026-12-02 11:55:27</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+FAILED tests/test_persona_eval.py::test_global_runtime_error_lists_exact_install_command
+1 failed, 107 passed, 257 deselected in 2.63s
+
+---
+[<small>2026-12-02 11:56:57</small>] [**Switch**]->[**Neo**] *handoff*:
+ *sec deps done: promptfoo 0.125.1->0.126.0 + lockfile refresh resolved all 3 SEC-001 advisories (cleared accepted-risks.json) + engine.io. Still BLOCKED (SEC-010): 2 unpatched latest-upstream advisories (GHSA-ghv9-86vm-4v8m critical cross-spawn@7.0.6, GHSA-37g9-w4hg-h9qr high ws@8.21.3) need user decision; tests/test_persona_eval.py:432 hardcodes 0.125.1 (107/108 pass). Why: Switch does not accept risk or edit tests. @Neo *swe fix tests/test_persona_eval.py:432
+
+---
+[<small>2026-12-02 18:16:34</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (0 accepted advisories noted).
+
+---
+[<small>2026-12-02 18:17:49</small>] [**Switch**]->[**Neo**] *handoff*:
+ SEC-010 resolved via user-approved npm overrides (cross-spawn@7.1.2, ws@8.23.1); lockfile refreshed (0 vulns, no node_modules). bobp make security-scan PASS (exit 0: secrets 193 commits clean, python PASS, npm PASS, 0 accepted risks). Caveat: global installs via bobp persona-eval --setup do not inherit overrides; remove on promptfoo > 0.126.0. Why: security gate clear, only hardcoded test pin remains. @Neo *swe fix tests/test_persona_eval.py:432
+
+---
+[<small>2026-12-02 18:19:12</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+....................................                                     [100%]
+108 passed, 257 deselected in 2.48s
+
+---
+[<small>2026-12-02 18:19:32</small>] [**Neo**]->[**Trin**] *handoff*:
+ Fixed tests/test_persona_eval.py:432-434: replaced hardcoded npm eval versions (promptfoo@0.125.1, @openai/codex-sdk@0.156.1) with behavior checks (npm install --global, promptfoo, @openai/codex-sdk). Audited file: no other hardcoded npm eval versions. bobp make test-q ARGS="-k persona_eval": 108 passed, 257 deselected (2.48s). Why: unit tests should not pin buildtime/eval dep versions. @Trin *qa test
+
+---
+[<small>2026-12-02 18:20:51</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_4.diagram.md [block 7/7]
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md
+
+---
+[<small>2026-12-02 18:21:24</small>] [**Trin**]->[**Tank**] *handoff*:
+ Post-promptfoo@0.126.0/overrides + test_persona_eval.py fix *qa test PASS: bobp make test exit 0 (363 passed, 0 failed, 2 skipped, 407 subtests passed in 24.81s); bobp make lint exit 0 (21/21 Mermaid blocks, 8 files); uv run bobp diff . exit 0 (clean). Updated agents/trin/state.md. Why: all QA and security gates are green for 0.5.1 release. @Tank *devops deploy 0.5.1
+
+---
+[<small>2026-12-02 18:23:13</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.5.1.dist-info/RECORD'
+removing build/bdist.linux-aarch64/wheel
+Successfully built bobp-0.5.1.tar.gz and bobp-0.5.1-py3-none-any.whl

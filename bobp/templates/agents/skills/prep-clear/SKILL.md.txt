@@ -26,7 +26,7 @@ TLDR:
 
 In LLM-driven development, context windows are ephemeral. Commands like `/clear`, `/compact`, session timeouts, or crashes completely wipe conversational memory.
 
-The `prep-clear` skill provides a standardized, zero-loss checkpoint routine. It guarantees that all working memory, in-flight decisions, and resume instructions are safely persisted to disk before context is cleared, enabling seamless resumption via the `init` skill (`*resume` or `/init`).
+The `prep-clear` skill provides a standardized, zero-loss checkpoint routine. It guarantees that all working memory, in-flight decisions, and resume instructions are safely persisted to disk before context is cleared, enabling seamless resumption via the `init` skill (`*resume` or `*init`).
 
 ---
 
@@ -51,7 +51,7 @@ flowchart TD
     Step3 --> Sub3c["Next Steps: Step-by-step cold-start resume plan"]
     Sub3c --> Step4["4. Check Working Tree Status (git status)"]
     Step4 --> Step5["5. Post Checkpoint to agents/CHAT.md"]
-    Step5 --> Step6["6. Signal User: Safe to /clear; resume with *resume or /init"]
+    Step5 --> Step6["6. Signal User: Safe to /clear; resume with *resume or *init"]
 ```
 
 ---
@@ -95,7 +95,7 @@ Inspect git status:
 ### 4. Post Checkpoint to `agents/CHAT.md`
 Post a concise checkpoint message (under 512 chars) with the reason why:
 ```bash
-bobp chat "Checkpoint saved in agents/<persona>/state.md. Next: <action>. Ready for context clear. Resume with *resume or /init." --persona <Persona> --cmd checkpoint
+bobp chat "Checkpoint saved in agents/<persona>/state.md. Next: <action>. Ready for context clear. Resume with *resume or *init." --persona <Persona> --cmd checkpoint
 ```
 
 ### 5. Confirm to User
@@ -104,7 +104,7 @@ Provide clear, actionable confirmation in the terminal/chat UI:
 2. Confirm that `agents/CHAT.md` has recorded the checkpoint.
 3. Explicitly inform the user:
    > **State secured.** You can now safely execute `/clear` or `/compact`.
-   > To resume after clearing, run `/init` or `*resume`.
+   > To resume after clearing, run `*init` or `*resume`.
 
 ---
 

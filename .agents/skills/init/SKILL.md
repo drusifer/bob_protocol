@@ -1,13 +1,13 @@
 ---
 name: init
-description: Initialize or resume a BobProtocol session. Use when starting a fresh session (*init) or recovering from a context clear (*resume) to verify setup, read team chat and capabilities, and post readiness.
+description: Initialize or resume a BobProtocol session. Use when starting a fresh session (*init) or recovering from a context clear (*resume) to verify setup, read team chat and project facts, and post readiness.
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 Formalizes the initialization and session resume procedure across all supported AI harnesses.
 
 TLDR:
-    Invoked via `*init`, `/init`, `/bob-protocol init`, `*startup`, or `*resume`.
+    Invoked via `*init`, `/bob-protocol init`, `*startup`, or `*resume`.
     Fresh session: read CHAT.md & PROJECT.md, post ready status as Bob, post a start-of-day greeting and have every persona share the favorite part of their job, display quick reference, wait for user direction.
     Cold start recovery: locate last active handoff in CHAT.md (prepared via `prep-clear`), load persona state.md, post resume message, resume from `## Next Steps`.
     Hard rule: Rapid Startup — NEVER run full test suites on init. Never auto-execute tasks without user direction.
@@ -20,7 +20,7 @@ TLDR:
 
 ## Overview
 
-The `init` skill governs the entry lifecycle for any AI agent entering a BobProtocol workspace. It guarantees that working memory, project setup (`.agents/skills/` and root `AGENTS.md`), team chat context, and project capability declarations are reconciled consistently across supported Agent Skills harnesses.
+The `init` skill governs the entry lifecycle for any AI agent entering a BobProtocol workspace. It guarantees that working memory, project setup (`.agents/skills/` and root `AGENTS.md`), team chat context, and project facts are reconciled consistently across supported Agent Skills harnesses.
 
 ---
 
@@ -28,7 +28,7 @@ The `init` skill governs the entry lifecycle for any AI agent entering a BobProt
 
 | Trigger / Command | Context | Primary Handler |
 | :--- | :--- | :--- |
-| `/init`, `*init`, `/bob-protocol init` | Explicit session startup command | **Bob** (`*prompt`) |
+| `*init`, `/bob-protocol init` | Explicit session startup command | **Bob** (`*prompt`) |
 | `*startup`, `*chat init` | Natural or chat-directed start | **Bob** (`*prompt`) |
 | `*resume` | Explicit context-clear or session restart | Last active persona |
 | `@<Persona>`, or a request for the persona subagent by name | Direct persona invocation | Target persona |
@@ -97,7 +97,7 @@ When starting a new session or after a sprint/task has completed:
    ```
    Post the replies in one shell call (one `bobp chat` per persona). This step only posts chat messages; it does no project work.
 5. **Present the Quick Reference Card** (see below).
-6. **HALT and WAIT**: Do NOT auto-execute tasks. Wait for explicit user instruction.
+6. **HALT and WAIT**: Do NOT auto-execute tasks. Wait for explicit user instruction. If init ran automatically at session start and the user's first message already asks for work, continue with that request instead.
 
 #### Mode B — Cold Start Recovery (Resuming Mid-Task)
 When resuming after context clear (prepared via `.agents/skills/prep-clear/SKILL.md`), crash, or session restart mid-task:
@@ -128,7 +128,7 @@ When resuming after context clear (prepared via `.agents/skills/prep-clear/SKILL
 *impl <feature>      → Neo impl → Trin UAT → Switch security review → Morpheus review
 *qa <thing>          → Trin test → Morpheus review
 *review <thing>      → Morpheus review → Trin (if needed)
-*plan sprint         → Cypher → Smith gate → Morpheus → Smith gate → Mouse
+*plan sprint         → Cypher → Smith gate → Morpheus → Smith gate → Switch → Mouse
 ```
 
 ### Team Routing & Personas

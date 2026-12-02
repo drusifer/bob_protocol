@@ -1,18 +1,37 @@
 # Agent State
 
 ## Context
-- 2026-11-28 (owner corrections): `bobp update` is declarative like `terraform apply`; no backward compatibility; only memory is preserved. Owner rules: touch nothing outside the project, and say what you will do before doing it. 362 passed, 2 skipped.
-- 2026-11-28 (Sprint 6): Sprint 6 Phase 2: persona dirs -> role skills; tests in tests/test_role_migration.py. Backlog: install --force should remove obsolete persona dirs.
-- 2026-11-28: Sprint 4 Phase 1 passed all gates (Trin UAT, Switch Gate 5a after fixing SEC-008 & SEC-009, Morpheus `APPROVE`).
-- 2026-11-28: Sprint 4 Phase 2 implemented via TDD (`tests/test_merge.py` RED → GREEN):
-  - Implemented `merge_git_driver(base_path, ours_path, theirs_path, order="auto")` in `bobp/tools/merge.py` (`--git-driver BASE OURS THEIRS`).
-  - 3-way preamble merge, 3-way entry merge keyed by entry identity with duplicate-key fallback, direction fallback (`ours -> theirs -> base -> asc`), conflict markers (`<<<<<<< ours` / `=======` / `>>>>>>> theirs`) + exit `1` on preamble/same-entry/delete-vs-modify conflicts, SEC-005 regular-file I/O on all 3 paths, writes strictly to `OURS`, never creates `.bak`.
-  - Added unit, SEC-005 hostile-input, and isolated real-`git` E2E merge tests (`GIT_CONFIG_GLOBAL=/dev/null`, `shell=False`) across `CHAT.md`, `LESSONS.md`, and `DECISIONS.md`.
-  - Full suite passed: `353 passed, 2 skipped, 218 subtests passed`.
+- **Owner rules:**
+  - Say what you will do before doing it; wait for approval on changes.
+  - Touch nothing outside the project. Do not raise the owner's global Codex config.
+  - No backward compatibility. `bobp update` behaves like a package install; only memory is preserved.
+  - No copies; keep it DRY. Keep answers plain and not overcomplicated.
+  - Do not rerun tests or scans already run. Do not hand-search for secrets; gitleaks (pre-commit hook, `bobp make security-scan`) does that.
+  - No CI. The owner does not care about old Pythons or branch protection here.
+- **Released:** `bobp 0.4.0` is on PyPI (release workflow run 46301972032 succeeded) and on GitHub. Commits `5ec06d7` (sprint 6 + installer + Claude eval target), `8cca6dd` (CI removed), `71de4d3` (bump). Released without rerunning tests, at the owner's direction.
+- **Persona eval:** `--target claude` (2026-11-29): 10 of 11 passed; `bob-persona-authoring` failed one criterion Jev flagged for manual review. Codex target not run on this layout (usage limit). Reports in `build/persona-eval/claude/`.
+- **Layout complaint (unresolved):** the owner says harness-specific entries should be symbolic references, not copies ("keep it dry... You've created a monster"; "I want one layout and only one"). Rejected: untracking installed files in this repo; then, after research, "No, don't do any of that" to personas-as-skills with `.claude/skills` links. Do not re-propose either.
+- **Facts:** git tracks no symlinks. Up to 0.2.0 one real copy lived under `agents/` with harness symlinks; 0.3.0 switched to copies. This repo tracks installed output, so skills, templates and docs are in git twice, plus 30 generated persona files.
+- **Standards research (official docs):** `.agents/skills/` is a convention read by Codex, Gemini CLI, Cursor, Copilot. Claude Code reads only `.claude/skills/` (follows symlinks) and reads `AGENTS.md` only without a `CLAUDE.md`. No standard exists for subagents/personas (`.claude/agents/*.md`, `.codex/agents/*.toml`, `.gemini/agents/*.md`).
+- **Personas:** no special cases. Minor differences: `bob/` ships `HELP.md` (protocol-wide help); `oracle/` seeds `lessons.md`, `memory.md`; Switch has four sayings; Bob has no personality eval, Morpheus has two suites.
 
 ## Current Task
-**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
+- **Status:** Waiting
+- **Assigned to:** Neo
+- **Started:** 2026-11-29
+- **Description:** Decide the skill/persona layout with the owner.
+- **Progress:** Release finished. Layout discussion open; nothing changed for it.
+- **Blockers:** Owner has not said what layout they want.
+- **Consultations:** None.
 
 ## Next Steps
-- Open: shipped instructions still say `$persona` invokes a persona in Codex (e.g. `bob-protocol` skill), which no longer works. Not started; wait for the owner.
-1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).
+- **Immediate next action:** Wait for the owner's direction on the layout; ask what they want rather than proposing a rejected option again.
+- **Waiting on:** Owner.
+- **Planned work:** Only if asked:
+  - Uncommitted: this file, `agents/CHAT.md`, `agents/CHAT.diagram.md` (checkpoint).
+  - `agents/PROJECT.md` is still the old format with a `via` section.
+  - Shipped instructions still say `$persona` invokes a persona in Codex, which no longer works.
+  - Old loose notes in `agents/<persona>/`, e.g. `agents/neo/via_mcp_fix_Summary_2026-04-12T12-56.md`.
+
+---
+*Last updated: 2026-11-29*

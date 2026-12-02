@@ -77,9 +77,9 @@ Think `terraform apply`: `bobp update <project>` makes everything bobp ships mat
 
 - **`bobp/tools/`** — the actual implementation: posting to `CHAT.md`,
   rendering the Mermaid chat diagram, conflict-safe merging of timestamped
-  Markdown logs (`bobp merge`, plus opt-in Git merge driver), installing real
-  skills in `.agents/skills/` and configuring Via MCP/capabilities, the `make`
-  output filter, TL;DR tooling, session tracing, and persona evaluation.
+  Markdown logs (`bobp merge`, plus opt-in Git merge driver), installing skills
+  and persona subagents, the `make` output filter, TL;DR tooling, session
+  tracing, and persona evaluation.
 - **`bobp/templates/`** — the redistributable Bob Protocol scaffolding
   (persona `PERSONA.md` files, role and shared skills, document templates) that
   `bobp install` copies into a target project. See

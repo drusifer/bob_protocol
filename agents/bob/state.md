@@ -32,7 +32,8 @@
 - 2026-11-27: Fresh session initialized via `$bob-protocol init read docs`. Verified `bobp setup-agent-links` (10 personas in `.agents/skills/`, `.via/index.db`, `via` MCP, Codex MCP, `agents/PROJECT.md` `via: enabled`). Read project docs (`docs/SDLC.md`, `docs/LESSONS.md`, `docs/PERSONA_EVALUATION.md`, `docs/WALKTHROUGH.md`, `docs/sprints/USER_STORIES_SPRINT3.md`, `README.md`, `STARTUP.md`, `SHORTHAND_GUIDE.md`, `agents/DOCUMENTATION_INDEX.md`, `agents/templates/ARTIFACTS.md`, and `task.md`). Latest release is `v0.3.1` (2026-11-24); Sprint 3 Phases 5–7 and Closeout remain open in `task.md`.
 
 ## Current Task
-**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
+**Status:** 2026-12-02 `init verify` done (100%): `bobp diff .` clean, `update --dry-run` no changes, `via` answers, bobp 0.4.0. Tests not run. Owner also asked to groom docs; handed to Oracle.
 
 ## Next Steps
-1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).
+1. Grooming result relayed; await the owner's answers to Oracle's three questions and proposals (agents/oracle/state.md).
+2. Still open: skill/persona layout (see agents/neo/state.md). All changes uncommitted, including a "run init at session start" edit that appeared during grooming.

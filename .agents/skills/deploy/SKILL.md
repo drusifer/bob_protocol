@@ -33,7 +33,7 @@ The `deploy` work-loop transitions tested software from the development workspac
 > — Jez Humble & David Farley, *Continuous Delivery*
 
 In this work-loop:
-1. **Source of Truth**: All deploy steps are defined in [docs/SDLC.md](file:///home/drusifer/Projects/bob_protocol/docs/SDLC.md) and backed by project Makefile targets (e.g. `bobp make deploy ENV=staging`). No one-off manual shell commands.
+1. **Source of Truth**: All deploy steps are defined in [docs/SDLC.md](../../../docs/SDLC.md) and backed by project Makefile targets (e.g. `bobp make deploy ENV=staging`). No one-off manual shell commands.
 2. **Precondition**: The work must have passed all preceding unit, integration, and UAT gates.
 3. **Automated Smoke Test**: Deployment is not complete when the build finishes uploading; it is complete only when Trin verifies live operational health (health checks, login, critical endpoints).
 

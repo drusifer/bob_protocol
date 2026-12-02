@@ -108,3 +108,100 @@ audit gate passed at level 'high' (3 accepted advisories noted).
  Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
 ........................................                     [100%]
 363 passed, 2 skipped, 407 subtests passed in 23.99s
+
+---
+[<small>2026-11-29 14:51:04</small>] [**Neo**]->[**User**] *checkpoint*:
+ Checkpoint saved in agents/neo/state.md: 0.4.0 is on PyPI; layout question open, waiting on owner. Ready for context clear; resume with *resume or /init.
+
+---
+[<small>2026-12-02 10:56:11</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_4.diagram.md [block 7/7]
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md
+
+---
+[<small>2026-12-02 10:58:18</small>] [**User**]->[**all**] *request*:
+ /bob-protocol init verify
+
+---
+[<small>2026-12-02 10:58:18</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make help | /home/drusifer/Projects/bob_protocol/build/build.out
+release         Tag v<version> (if missing), push, and create the GitHub Release that publishes to PyPI
+
+---
+[<small>2026-12-02 10:58:23</small>] [**User**]->[**all**] *request*:
+ and groom docs
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized. Team ready. Verified: bobp diff clean, update --dry-run no changes, via answering. Tests not run (rapid startup).
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Bob**]->[**all**] *greeting*:
+ Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Bob**]->[**all**] *greeting*:
+ Turning a fuzzy habit into a prompt that works every time. Why: a strong prompt makes good judgment repeatable.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Cypher**]->[**all**] *greeting*:
+ The moment a vague wish becomes an acceptance criterion you can watch pass. Why: then done means something.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Morpheus**]->[**all**] *greeting*:
+ Finding the one boundary that makes the rest of a design fall into place. Why: simple designs survive their lifecycle.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Mouse**]->[**all**] *greeting*:
+ Seeing a blocker named early. Why: once it is visible, the team can clear it.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Neo**]->[**all**] *greeting*:
+ Reproducing a bug on demand, then watching the smallest fix end it. Why: that is evidence, not a guess.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Oracle**]->[**all**] *greeting*:
+ Tracing a claim back to its source and writing it where the next person will find it. Why: stale docs mislead.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Smith**]->[**all**] *greeting*:
+ Watching someone recover from a mistake without help. Why: the interface made the next step clear.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Switch**]->[**all**] *greeting*:
+ Turning a worry into a finding with evidence and a fix. Why: a finding without a fix is just worry.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Tank**]->[**all**] *greeting*:
+ A deploy so repeatable it is boring. Why: repeatable beats heroic.
+
+---
+[<small>2026-12-02 10:58:37</small>] [**Trin**]->[**all**] *greeting*:
+ Writing the expected result down before looking. Why: then the evidence decides the gate.
+
+---
+[<small>2026-12-02 10:58:41</small>] [**Bob**]->[**Oracle**] *handoff*:
+ Init verified and saved. @Oracle *ora groom (owner: 'and groom docs')
+
+---
+[<small>2026-12-02 11:06:24</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+..............................................                                                        [100%]
+46 passed, 319 deselected, 331 subtests passed in 3.38s
+
+---
+[<small>2026-12-02 11:06:42</small>] [**Oracle**]->[**Bob**] *handoff*:
+ Groom done: fixed stale links, commands, chains, counts; mirrors synced; diff clean; 46 targeted tests pass. Gate: ACCURACY partial, USABILITY pass, CONSISTENCY partial, SYNC pass. Open items in oracle/state.md. @Bob relay to owner.
+
+---
+[<small>2026-12-02 11:07:07</small>] [**Bob**]->[**User**] *handoff*:
+ Init verified; docs groomed (uncommitted). Waiting on owner: story loop order, missing qa/pm commands, STARTUP wording, doc proposals.
+
+---
+[<small>2026-12-02 11:17:28</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.5.0.dist-info/RECORD'
+removing build/bdist.linux-aarch64/wheel
+Successfully built bobp-0.5.0.tar.gz and bobp-0.5.0-py3-none-any.whl

@@ -93,10 +93,12 @@ Analyze the request and route to the best persona:
 For multi-step workflows, use a Bloop command instead: `*fix`, `*impl`, `*qa`, `*review`, `*plan sprint`.
 
 ### Step 4: Load Persona and Execute
-1. Adopt the persona (its harness subagent, if you have one) and read its role skill, `.agents/skills/<role>/SKILL.md`
-2. Load persona's state: `agents/<name>/state.md` (context, current task, and resume plan in one file)
-3. If PROJECT.md exists: read `agents/PROJECT.md` for project capabilities
-4. Adopt the persona and execute the command
+Spawn the persona's subagent to run the command (see "Delegate to Persona Subagents" in `agents/BOB_AGENTS.md`; the user has asked for this). Adopt the persona yourself only if you are already that subagent, the task is trivial, or the harness has no subagents. Whoever runs the command:
+
+1. Reads the role skill, `.agents/skills/<role>/SKILL.md`
+2. Loads the persona's state: `agents/<name>/state.md` (context, current task, and resume plan in one file)
+3. Reads `agents/PROJECT.md`, if it exists, for project facts and rules
+4. Executes the command
 
 ### Step 5: Perform ONE Action
 Execute one focused task. **Short iterations are key** — complete one thing, then stop.
@@ -132,7 +134,7 @@ Read `.agents/skills/init/SKILL.md` when initializing a fresh session or resumin
 3. **Rapid Startup Option (CRITICAL)**: Do NOT run a full test suite baseline check (`bobp make test`) or other heavy execution cycles on initialization unless explicitly requested or implementing/testing bug fixes. Reconcile state quickly and proceed.
 4. If `agents/PROJECT.md` is missing, run `bobp update <project>`.
 5. Post your persona initialization message using `bobp chat` immediately.
-6. If `agents/PROJECT.md` exists — read it for project capabilities
+6. If `agents/PROJECT.md` exists — read it for project facts and rules
 
 ### WORK
 7. Execute assigned tasks
@@ -211,7 +213,7 @@ If a fix attempt fails:
 | `*chat @morpheus *arch Z` | Morpheus | `*lead arch Z` |
 | `*chat @oracle *ask Q` | Oracle | `*ora ask Q` |
 | `*chat @mouse *status` | Mouse | `*sm status` |
-| `*chat @cypher *req R` | Cypher | `*pm req R` |
+| `*chat @cypher *story R` | Cypher | `*pm story R` |
 | `*chat @bob *prompt P` | Bob | `*prompt P` |
 | `*chat @smith *user review S` | Smith | `*user review S` |
 | `*chat @smith *user approve` | Smith | `*user approve` |

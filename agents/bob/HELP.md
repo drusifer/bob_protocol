@@ -18,9 +18,9 @@ Formalized in `.agents/skills/init/SKILL.md` & `.agents/skills/prep-clear/SKILL.
 
 | Command / Trigger | Action | Primary Handler |
 |-------------------|--------|-----------------|
-| `*init`, `/init`, `*startup` | Read chat/state, check links, post initialization, display quick reference | Bob (`*prompt`) |
+| `*init`, `*startup` | Read chat/state, verify project setup, post initialization, display quick reference | Bob (`*prompt`) |
 | `*resume` | Cold-start recovery from last CHAT.md handoff | Last active persona |
-| `*prep-clear`, `/prep-clear`, `*checkpoint` | Reconcile state, write resume plan, prepare for `/clear` | Active persona |
+| `*prep-clear`, `*checkpoint` | Reconcile state, write resume plan, prepare for `/clear` | Active persona |
 
 ---
 
@@ -33,12 +33,12 @@ Multi-persona autonomous workflows decomposed into two tiers:
 |---------|-------------------------|----------------------|
 | `*plan epic <name>` | Cypher → Smith gate → Morpheus domain → (Spikes) | `VISION.md`, appetite, `docs/DOMAIN.md` |
 | `*plan story <slice>` | Cypher → Smith gate 1 → Morpheus → Trin → Smith gate 2 | Vertical slices, `ARCH.md` ADRs, `TEST_STRATEGY.md` |
-| `*plan sprint [tier1\|tier2]` | Cypher → Smith gate → Morpheus → Smith gate → Mouse | Sprint commitment, `task.md` with typed Work Loops |
+| `*plan sprint [tier1\|tier2]` | Cypher → Smith gate → Morpheus → Smith gate → Switch → Mouse | Sprint commitment, `task.md` with typed Work Loops |
 
 ### Work Loops (Tactical Execution Chains)
 | Command | Chain | Invariant / Focus |
 |---------|-------|-------------------|
-| `*impl <task>` | Neo TDD → Trin UAT → Morpheus review | **Test-First**: failing test required before production code |
+| `*impl <task>` | Neo TDD → Trin UAT → Switch security review → Morpheus review | **Test-First**: failing test required before production code |
 | `*fix <bug>` | Neo diagnose → User confirm → Neo fix → Trin → Morpheus | **Reproduce First**: diagnose & confirm before code edits |
 | `*refactor <target>` | Morpheus plan → Trin baseline → Neo → Trin parity → Morpheus | **Two Hats**: zero behavioral change, 100% green before/after |
 | `*spike <topic>` | Oracle survey → Neo prototype → Morpheus decision | **Disposable**: timeboxed, zero prod code, `FINDING.md` / ADR |
@@ -62,6 +62,7 @@ Role skill `.agents/skills/prompt/SKILL.md` · prefix: `*prompt` (create) / `*re
 | `*reprompt <instructions>` | Update existing agents |
 | `*learn <lesson>` | Broadcast lesson to all agents |
 | `*help` | Show this reference |
+| `*bob review [target]` | Review agent interactions and prompts |
 
 ### Cypher — Product Manager
 Role skill `.agents/skills/pm/SKILL.md` · prefix: `*pm`
@@ -69,9 +70,8 @@ Role skill `.agents/skills/pm/SKILL.md` · prefix: `*pm`
 | Command | Action |
 |---------|--------|
 | `*pm story <request>` | Write user stories |
-| `*pm req <feature>` | Define requirements and acceptance criteria |
 | `*pm prioritize` | Prioritize the backlog |
-| `*pm update` | Post product status update |
+| `*pm update <artifact>` | Update product docs or stories after a scope change |
 | `*pm assess <topic>` | Assess scope and value |
 | `*pm review [target]` | Review product artifacts |
 | `*pm doc <topic>` | Create a PRD or product document |
@@ -113,6 +113,7 @@ Role skill `.agents/skills/doc/SKILL.md` · prefix: `*ora`
 | `*ora tldr` | Write/update TLDR blocks in all files |
 | `*ora archive` | Archive old CHAT.md messages |
 | `*ora report <moniker>` | Archive the full sprint chat and reset the current log |
+| `*ora review <target>` | Review docs and templates |
 
 ### Trin — QA Guardian
 Role skill `.agents/skills/qa/SKILL.md` · prefix: `*qa`
@@ -195,11 +196,12 @@ Role skill `.agents/skills/sec/SKILL.md` · prefix: `*sec`
   └─ [Smith *user approve]         ← Gate 1 (STORIES Rubric)
   └─ Morpheus *lead arch sprint
   └─ [Smith *user approve]         ← Gate 2 (ARCH Rubric)
+  └─ Switch *sec threat <sprint>   ← Design security gate
   └─ Mouse *sm plan sprint (task.md with typed Work Loops)
   └─ Morpheus *lead review sprint plan
 
 Per task / phase (execute typed Work Loops):
-  └─ *impl <task>          (Neo TDD → Trin verify → Morpheus review)
+  └─ *impl <task>          (Neo TDD → Trin verify → Switch → Morpheus review)
   └─ *fix <defect>         (Neo diagnose/fix → Trin test → Morpheus review)
   └─ *refactor <target>    (Neo restructure → Trin parity → Morpheus review)
   └─ *spike <unknown>      (Neo prototype → Morpheus decision / ADR)

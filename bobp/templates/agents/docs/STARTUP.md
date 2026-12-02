@@ -38,12 +38,12 @@ If `CHAT.md` has no clear handoff, ask the user: *"I'm resuming — what should 
 ```
 *plan epic <name>    → Cypher shape → Smith gate → Morpheus domain → (Spikes)
 *plan story <slice>  → Cypher story → Smith gate 1 → Morpheus arch → Trin test → Smith gate 2
-*plan sprint         → Cypher → Smith gate → Morpheus → Smith gate → Mouse task board
+*plan sprint         → Cypher → Smith gate → Morpheus → Smith gate → Switch → Mouse task board
 ```
 
 ### Work Loops (Tactical Execution Chains)
 ```
-*impl <task>         → Neo TDD (red-green-refactor) → Trin verify → Morpheus review
+*impl <task>         → Neo TDD (red-green-refactor) → Trin verify → Switch → Morpheus review
 *fix <bug>           → Neo repro/diagnose → confirm → surgical fix → Trin regression → Morpheus review
 *refactor <target>   → Morpheus plan → Trin baseline → Neo restructure → Trin parity → Morpheus review
 *spike <topic>       → Oracle prior art → Neo prototype → Morpheus decision/ADR

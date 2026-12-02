@@ -1,6 +1,6 @@
 ---
 name: pm
-description: "Product Management role skill (owned by Cypher). Use for PRDs (*pm doc), feasibility assessments (*pm assess), prioritization (*pm prioritize), doc updates (*pm update), sprint user stories (*pm story), and product/launch reviews (*pm review)."
+description: "Product Management role skill (owned by Cypher). Use for PRDs (*pm doc), feasibility assessments (*pm assess), prioritization (*pm prioritize), doc updates (*pm update), sprint user stories (*pm story), product reviews (*pm review), and sprint launch (*pm launch)."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
@@ -22,7 +22,8 @@ Detailed execution procedures for all `*pm` commands.
 | `*pm prioritize <SCOPE>` | Rank backlog items by user value, risk, and dependency | Ordered backlog with explicit rationale |
 | `*pm update <ARTIFACT>` | Update product docs or sprint stories after scope change | Updated artifact + `CHAT.md` change summary |
 | `*pm story <SPRINT/FEATURE>` | Author testable user stories & AC for a sprint or feature | `docs/sprints/USER_STORIES_SPRINT<N>.md` → `@Smith *user review` |
-| `*pm review [TARGET]` | Review delivered increment against AC and decide launch readiness | Acceptance / `*pm launch <SPRINT>` verdict in `CHAT.md` |
+| `*pm review [TARGET]` | Review delivered increment against AC and decide launch readiness | Launch-ready or `*pm hold` verdict in `CHAT.md` |
+| `*pm launch <SPRINT>` | Launch a launch-ready sprint and close it out | Launch post in `CHAT.md` → `@Oracle *ora report <SPRINT>` |
 
 ## Pre-Flight Checklist (Every `*pm` Command)
 1. **SDLC Gate (Hard Blocker):** Check `docs/SDLC.md` before starting sprint stories or feature scoping. If missing, stop immediately and hand off to `@Tank *devops sdlc` ("No SDLC, no sprint").
@@ -85,6 +86,16 @@ Read `.agents/skills/story/SKILL.md` and `.agents/skills/sprint/SKILL.md` for fu
 - **Steps:**
   1. Verify every story's Acceptance Criteria in `docs/sprints/USER_STORIES_SPRINT<N>.md` against actual test/UAT evidence and Smith's `*user test` verdict.
   2. Confirm no deferred P0 defects or unresolved High/Critical security findings remain.
-  3. Issue final product verdict: either `*pm launch <SPRINT>` (all criteria met; note that git commits, version bumps, tags, and pushes remain the owner's decision per `docs/SDLC.md` §6/§7) or `*pm hold` with concrete gaps.
-- **Output & Handoff:** Post verdict in `CHAT.md` (`--persona Cypher --cmd "pm review"` or `"pm launch"`), update `agents/cypher/state.md`, and notify `@Oracle *ora report <MONIKER>` if launching a sprint.
+  3. Issue final product verdict: either launch-ready (all criteria met; proceed to `*pm launch <SPRINT>`) or `*pm hold` with concrete gaps.
+- **Output & Handoff:** Post verdict in `CHAT.md` (`--persona Cypher --cmd "pm review"`) and update `agents/cypher/state.md`.
 - **When Preconditions Are Missing / Recovery:** Smith `*user approve`, Switch security gate, or Tank SDLC check is missing → block launch and route back to the missing gate owner.
+
+### `*pm launch <SPRINT>`
+Read `.agents/skills/sprint/SKILL.md` when closing a sprint for its Stage 3 closeout flow (Step 10).
+- **Inputs / Preconditions:** A launch-ready `*pm review` verdict for `<SPRINT>` and the team retro posted. With no current verdict, execute the `*pm review` procedure above first.
+- **Steps:**
+  1. Announce the release.
+  2. Add retro feedback to the backlog.
+  3. Update the changelog and close the sprint. Git commits, version bumps, tags, and pushes remain the owner's decision per `docs/SDLC.md` §6/§7.
+- **Output & Handoff:** Post the launch to all (`--persona Cypher --cmd "pm launch" --to all`), update `agents/cypher/state.md`, and notify `@Oracle *ora report <SPRINT>`.
+- **When Preconditions Are Missing / Recovery:** Verdict is `*pm hold` or a required gate is missing → do not launch; route back to the gap's owner.

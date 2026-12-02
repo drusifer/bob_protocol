@@ -1,6 +1,6 @@
 ---
 name: qa
-description: "QA and SDET role skill (owned by Trin). Use for running test suites (*qa test), writing artifact-based verification and UAT plans (*qa verify), reporting test health (*qa report), reviewing code testability (*qa review), or creating minimal bug reproductions (*qa repro)."
+description: "QA and SDET role skill (owned by Trin). Use for running test suites (*qa test), writing artifact-based verification and UAT plans (*qa verify), executing phase acceptance verification (*qa uat), reporting test health (*qa report), reviewing code testability (*qa review), or creating minimal bug reproductions (*qa repro)."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
@@ -19,6 +19,7 @@ Detailed execution procedures for all `*qa` commands.
 |---|---|---|
 | `*qa test <SCOPE>` | Execute focused or full test suite & verify zero regressions | Pass/fail evidence → `@Switch *sec review` or `@Neo *swe fix` |
 | `*qa verify <FEATURE>` | Artifact-based verification & sprint UAT plan authoring | `UAT_PLAN_SPRINT<N>.md` (`UAT` rubric) → `@Switch` / `@Smith` |
+| `*qa uat <PHASE>` | Execute acceptance verification for a phase (or a loop's fix/UAT scope) | PASS/FAIL evidence → next gate in the calling loop, or `@Neo *swe fix` |
 | `*qa report` | Summarize test health, lint status, coverage, and open risks | Concise health summary in `agents/trin/state.md` & `CHAT.md` |
 | `*qa review <CHANGE>` | Review code/diff for testability, smells, and spec alignment | Review findings with file:line citations |
 | `*qa repro <ISSUE>` | Create a minimal, deterministic failing test reproducing a bug | Reproducer test → `@Neo *swe fix` |
@@ -58,6 +59,15 @@ Read `.agents/skills/uat/SKILL.md` when executing a full UAT work-loop.
   5. Self-check against the **UAT rubric** (`COVER`, `STEPS`, `FAIL`, `DATA`, `EVID`).
 - **Output & Handoff:** PASS → `@Switch *sec review <phase>` (during phases) or `@Smith *user test <sprint>` (at Stage 3 closeout); FAIL → `@Neo *swe fix`.
 - **When Preconditions Are Missing / Recovery:** Ambiguous or missing AC → stop and ask `@Cypher *pm` to clarify before marking PASS or FAIL.
+
+### `*qa uat <PHASE>`
+- **Inputs / Preconditions:** A phase in `task.md`, or the fix or scope named by the calling work-loop, plus Neo's completed change. For a fix, the acceptance criteria are the confirmed expected behavior and its reproduction test.
+- **Steps:**
+  1. Resolve the scope and its acceptance criteria.
+  2. Execute the `*qa verify` procedure above (steps and recovery) against those criteria only.
+  3. Run `bobp make test` to confirm zero regressions.
+- **Output & Handoff:** Record verdict and evidence in `agents/trin/state.md`. PASS depends on the caller: `impl` or `sprint` phase → `@Switch *sec review <phase>`; `fix` → `@Morpheus *lead review <thing>`; `uat` → `@Smith *user test <scope>`. FAIL → `@Neo *swe fix` with the exact failure evidence (inside a work-loop, through `*fix`); never edit the code yourself.
+- **When Preconditions Are Missing / Recovery:** Phase, fix scope, or acceptance criteria missing → stop and ask `@Mouse` or `@Cypher *pm` to clarify scope before running verification.
 
 ### `*qa report`
 - **Inputs / Preconditions:** Current repo checkout.

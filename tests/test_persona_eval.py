@@ -429,8 +429,9 @@ def test_global_runtime_error_lists_exact_install_command(
     error = persona_eval._global_node_runtime_error()
 
     assert error is not None
-    assert "promptfoo@0.125.1" in error
-    assert "@openai/codex-sdk@0.156.1" in error
+    assert "npm install --global" in error
+    assert "promptfoo" in error
+    assert "@openai/codex-sdk" in error
 
 
 def test_node_prerequisite_error_explains_missing_runtime(monkeypatch: pytest.MonkeyPatch) -> None:

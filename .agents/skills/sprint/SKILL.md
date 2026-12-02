@@ -78,7 +78,7 @@ If the SDLC is silent on source control, do not commit; ask the user.
 
 ### Step 1 — Cypher: Stories + Acceptance Criteria
 ```
-Cypher *pm plan sprint
+Cypher *pm story <sprint>
 ```
 - Write the stories from `agents/templates/_template_USER_STORIES.md` (delete its rubric block)
 - Define user stories with clear acceptance criteria
@@ -281,7 +281,7 @@ Read [sprint close](references/sprint-close.md) when all phases have passed revi
 | Step | Persona | Command | Gate |
 |------|---------|---------|------|
 | 0 | (starter) | check `docs/SDLC.md` exists | Missing → `@Tank *devops sdlc`, blocked until written |
-| 1 | Cypher | `*pm plan sprint` | → Smith `*user review` |
+| 1 | Cypher | `*pm story <sprint>` | → Smith `*user review` |
 | 1a | Smith | `*user approve` / `*user reject` | Must approve to proceed |
 | 2 | Morpheus | `*lead arch sprint` | → Smith `*user feedback` |
 | 2a | Smith | `*user approve` / `*user reject` | Must approve to proceed |

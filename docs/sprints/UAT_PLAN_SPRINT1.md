@@ -1,6 +1,6 @@
 # SPRINT_1 UAT — Chat Archive & Report
 
-Verified against `agents/cypher/sprint_SPRINT_1_stories.md`.
+Verified against `docs/sprints/USER_STORIES_SPRINT1.md`.
 
 - **S1** (archive): unit tests + a live CLI smoke test (isolated temp dir, not the
   real `agents/CHAT.md`) confirm archive + reset + pointer header work end to end.

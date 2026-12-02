@@ -1,31 +1,57 @@
----
-# PROJECT.md — Project Capability Declarations
-#
-# Created by `bobp install` when missing; no later command overwrites it.
-# All personas read this file on cold start to adapt their workflow to available tools.
----
-
 # Project: bob_protocol
 
-## Description
-BobProtocol-enabled project.
+## What this is
+`bobp` is the CLI front-end and packaged distribution for the Bob Protocol multi-persona AI development framework (Claude Code, OpenAI Codex, and Gemini CLI). This repository hosts the `bobp` Python package, its packaged templates/skills/subagents, and dogfoods the installed protocol directly.
 
-## Capabilities
+## Stack and layout
+- **Languages and runtimes:** Python 3.15 development (`.python-version`, managed via `uv` and `.venv/`; package supports `>=3.10,<4`, runtime deps `Jinja2>=3.1` and `typesafe-sdk>=0.7.5` for Jev rubric grading, dev deps `pytest` and `build`); Node.js `>=22.22.0` and npm for Promptfoo persona evaluation (`bobp/tools/persona_eval_assets/`) and Mermaid validation (`tools/mermaid_validate/`); security scans via `gitleaks`, `pip-audit` (via `uvx`), and `npm audit` through `tools/audit_gate.py`.
+- **Entry points:** `bobp = "bobp.cli:main"` (`bobp/cli.py`); project `Makefile` (invoked through `bobp make <target>`).
+- **Where things live:**
+  - `bobp/` — Python CLI and tool modules (`bobp/tools/`)
+  - `bobp/templates/` — Authoritative packaged sources for skills (`bobp/templates/agents/skills/*/SKILL.md.txt`), personas (`bobp/templates/agents/<persona>/PERSONA.md`), `BOB_AGENTS.md`, `agents/docs/`, `agents/templates/`, and `agents/bob/HELP.md`
+  - `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `AGENTS.md`, `agents/BOB_AGENTS.md`, `agents/docs/`, `agents/templates/`, `agents/bob/HELP.md` — installed dogfooding copies synced by `uv run bobp update .`
+  - `agents/<persona>/state.md`, `agents/CHAT.md`, `agents/chat_archive/`, `agents/PROJECT.md` — live project memory preserved across `bobp update`
+  - `docs/` — `docs/SDLC.md`, `docs/LESSONS.md`, and sprint archives under `docs/sprints/`
+  - `tests/` — `pytest` test suite; `tools/` — Mermaid validator and security `audit_gate.py`
 
-### via
-```
-via: enabled
-```
-- When `enabled`: all personas use `via` for code navigation before falling back to Grep/Glob/Read.
-- When `disabled`: personas use standard file and shell tools.
+## Commands
+Run through `bobp make <target>` where a Makefile target exists; `docs/SDLC.md` is authoritative.
 
-## Project Standards
-Follow the repository instructions in `AGENTS.md` and persona state files.
+| Task | Command |
+|---|---|
+| Set up | `bobp make install` (`uv sync --python 3.15 --locked --extra dev`) |
+| Test (full) | `bobp make test` |
+| Test (focused) | `bobp make test-q ARGS="-k <expr>"` |
+| Lint (Mermaid) | `bobp make lint` |
+| Security scan | `bobp make security-scan` |
+| Build | `bobp make build` |
+| Release (PyPI) | `bobp make release` (owner-authorized, clean `main` matching `origin/main`) |
+| Sync mirrors | `uv run bobp update .` |
+| Check mirror drift | `uv run bobp diff .` (and `uv run bobp update . --dry-run`) |
+| Persona evals | `uv run bobp persona-eval --list` (`--setup` for prerequisites) |
 
-## Key Artifacts
-- `agents/CHAT.md` — Team communication log
-- `AGENTS.md` — Shared agent instructions
-- `agents/*/` — Persona state and instructions
+## Key documents
+- `docs/SDLC.md`: authoritative toolchain, targets, quality gates, change management, and release procedure (owned by Tank)
+- `docs/LESSONS.md`: recorded engineering and security lessons
+- `agents/BOB_AGENTS.md`: shared persona operating rules, delegation policy, and role skill index
+- `agents/templates/ARTIFACTS.md`: artifact template catalog and binary review checks
+- `task.md`: current sprint board (archived under `docs/sprints/` at sprint close)
 
-## Notes
-Update this file when project capabilities change.
+## Working rules
+- Edit packaged sources under `bobp/templates/` first, then run `uv run bobp update .` to sync `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `AGENTS.md`, `agents/BOB_AGENTS.md`, `agents/docs/`, `agents/templates/`, and `agents/bob/HELP.md`. Confirm clean parity with `uv run bobp diff .`.
+- Use `via` (`via: enabled`) for code navigation when available before falling back to Grep/Glob/Read.
+- Follow `docs/SDLC.md` for toolchain, dependencies, Make targets, quality gates, and releases.
+- Keep scratch files, pytest basetemp, and persona-eval reports/workspaces under `build/`, never `/tmp`.
+- Change nothing outside the project directory (no home-directory or global tool configuration edits).
+- Commit, bump version, tag, or push only when explicitly directed by the user.
+
+## Do not touch
+- Generated installed files (`.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `AGENTS.md`, `agents/BOB_AGENTS.md`, `agents/docs/`, `agents/templates/`, `agents/bob/HELP.md`) without updating `bobp/templates/` and running `uv run bobp update .` — `bobp update` overwrites hand-edits.
+- `agents/.bobp-inventory` — managed by `bobp install`/`update`; never edit by hand.
+- `.venv/`, `node_modules/`, `build/`, `dist/`, and credentials — never commit.
+- `bobp/__init__.py` (`__version__`) and PyPI releases — require explicit user authorization.
+
+## Known traps
+- `bobp make distclean` removes `build/`, causing the `bobp make` wrapper to raise `FileNotFoundError` for `build/build.out` after cleaning finishes; run `distclean` and `install` as separate commands (`docs/SDLC.md` §9).
+- Packaged skill mirrors under `bobp/templates/agents/skills/` use `SKILL.md.txt` and relative links resolve at their installed locations, not inside `bobp/templates/`.
+- HTML rubric check blocks (`RUBRIC-START` / `RUBRIC-END`) belong only in `agents/templates/` (and their `bobp/templates/` mirrors), never in live `docs/` or `task.md`.

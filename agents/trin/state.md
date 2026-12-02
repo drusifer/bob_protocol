@@ -1,16 +1,17 @@
 # Agent State
 
 ## Context
-- 2026-11-28 (Sprint 6): Sprint 6 UAT 10/10 (docs/sprints/UAT_PLAN_SPRINT6.md). Live persona-eval pending owner approval.
-- The Bob persona-authoring suite passed after the grader was grounded in the installed fixture's `agents/PROJECT.md`.
-- Morpheus `*advise` was added to the live and packaged persona skills and covered by `morpheus-design-advice`, which installs this checkout into a disposable project and produces an ADR.
-- First Morpheus run exposed a rubric ambiguity, not an ADR defect: the template makes Related optional, but DECISION's STATE criterion did not say omission is valid when no earlier ADR exists. Canonical and packaged rubrics now explicitly allow omission or `None` in that case.
-- Corrected report: `build/persona-eval/morpheus-design-advice-20261030T132734Z-run1.json`; retained ADR: `build/persona-eval/runtime/morpheus-design-advice-20261030T132734Z-run1/project/docs/decisions/ADR-0001-refund-lifecycle.md`.
-- The retained ADR models Payments/Payment/Refund ownership and invariants, gives behavior scenarios, compares three options, and explains KISS/DRY. The report confirms `skill-used: morpheus` and all applicable DECISION rubric criteria pass.
-- Full tests: 88 passed, 7 skipped, 9 subtests passed. Mermaid lint passed; Node v24.13 emitted a transitive dependency engine warning, recorded in `docs/SDLC.md`. All pytest/eval scratch and reports are in `build/`.
+- 2026-12-02 (post-`promptfoo@0.126.0` + npm overrides + `tests/test_persona_eval.py` fix, pre-`bobp 0.5.1` release):
+  - **QA Verdict: PASS** (Switch's `security-scan` gate is now clear with 0 vulns / 0 accepted risks, and Neo's fix in `tests/test_persona_eval.py:432-434` passes).
+  - `bobp make test` (exit 0): **363 passed, 0 failed, 2 skipped, 407 subtests passed** in 24.81s (`uv run --python 3.15 --locked --extra dev pytest --basetemp=build/pytest tests/ -q`).
+  - `bobp make lint` (exit 0): **21/21 Mermaid blocks PASS** across 8 diagram files (`CHAT_FULL`, `CHAT_SPRINT_1`..`6`, `agents/CHAT.diagram.md`), 0 failed.
+  - `uv run bobp diff .` (exit 0): clean, zero mirror drift between packaged `bobp/templates/` and installed dogfooding copies.
+  - Note: Earlier pre-0.5.1 run (prior to Switch's `promptfoo@0.126.0` upgrade & Neo's test fix) also passed 363/0/2 (407 subtests) in 24.55s; live paid `bobp persona-eval` runs remain gated on explicit owner approval per `docs/SDLC.md` §5.
+- 2026-11-28 (Sprint 6): Sprint 6 UAT 10/10 (`docs/sprints/UAT_PLAN_SPRINT6.md`). Earlier Bob persona-authoring and Morpheus `*advise` evals passed (`build/persona-eval/morpheus-design-advice-20261030T132734Z-run1.json`).
 
 ## Current Task
-**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
+**Status:** Pre-0.5.1 `*qa test`, `bobp make lint`, and `uv run bobp diff .` verification PASS (2026-12-02); handed off to `@Tank *devops deploy 0.5.1`. No version bump, commit, or push performed.
 
 ## Next Steps
-1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).
+1. Hand off to `@Tank *devops deploy 0.5.1` for owner-authorized version bump, build, commit, and release steps per `docs/SDLC.md`.
+2. Re-run `bobp make test` / `bobp make lint` only if any further code, template, or dependency changes occur before release.

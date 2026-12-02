@@ -32,7 +32,7 @@ Multi-persona autonomous workflows decomposed into two tiers:
 | Command | Primary Handler & Gates | Output / Deliverable |
 |---------|-------------------------|----------------------|
 | `*plan epic <name>` | Cypher → Smith gate → Morpheus domain → (Spikes) | `VISION.md`, appetite, `docs/DOMAIN.md` |
-| `*plan story <slice>` | Cypher → Smith gate 1 → Morpheus → Trin → Smith gate 2 | Vertical slices, `ARCH.md` ADRs, `TEST_STRATEGY.md` |
+| `*plan story <slice>` | Cypher → Smith gate 1 → Morpheus → Smith gate 2 → Trin | Vertical slices, `ARCH.md` ADRs, `TEST_STRATEGY.md` |
 | `*plan sprint [tier1\|tier2]` | Cypher → Smith gate → Morpheus → Smith gate → Switch → Mouse | Sprint commitment, `task.md` with typed Work Loops |
 
 ### Work Loops (Tactical Execution Chains)
@@ -74,6 +74,7 @@ Role skill `.agents/skills/pm/SKILL.md` · prefix: `*pm`
 | `*pm update <artifact>` | Update product docs or stories after a scope change |
 | `*pm assess <topic>` | Assess scope and value |
 | `*pm review [target]` | Review product artifacts |
+| `*pm launch <sprint>` | Launch and close a sprint |
 | `*pm doc <topic>` | Create a PRD or product document |
 
 ### Morpheus — Tech Lead
@@ -122,6 +123,7 @@ Role skill `.agents/skills/qa/SKILL.md` · prefix: `*qa`
 |---------|--------|
 | `*qa test <scope>` | Run tests (`all`, `unit`, `integration`, or specific) |
 | `*qa verify <feature>` | Verify acceptance criteria |
+| `*qa uat <phase>` | Acceptance verification for a phase |
 | `*qa review <change>` | Code review |
 | `*qa report` | Summarise codebase health |
 | `*qa repro <issue>` | Reproduce a bug |
@@ -192,7 +194,7 @@ Role skill `.agents/skills/sec/SKILL.md` · prefix: `*sec`
 ```
 *plan sprint (or *plan epic / *plan story)
   └─ Stage 0: SDLC Gate (docs/SDLC.md verified by Tank)
-  └─ Cypher *pm plan sprint
+  └─ Cypher *pm story <sprint>
   └─ [Smith *user approve]         ← Gate 1 (STORIES Rubric)
   └─ Morpheus *lead arch sprint
   └─ [Smith *user approve]         ← Gate 2 (ARCH Rubric)

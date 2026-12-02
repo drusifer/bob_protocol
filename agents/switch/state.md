@@ -1,21 +1,27 @@
 # Agent State
 
 ## Context
-- 2026-11-28 (Sprint 6): Sprint 6 design and phase gates: no blocking findings. SEC-001 acceptances expire 2027-01-29.
+- 2026-12-02 (`*sec deps` authorized by user ahead of `bobp 0.5.1`):
+  - Upgraded `bobp/tools/persona_eval_assets/package.json` + `package-lock.json`: `promptfoo` `0.125.1` → `0.126.0` (`--save-dev --save-exact --package-lock-only`) + non-breaking `npm audit fix --package-lock-only` (no `--force`, no `node_modules/` created).
+  - With explicit user approval, added `"overrides": { "cross-spawn": "7.1.2", "ws": "8.23.1" }` in `bobp/tools/persona_eval_assets/package.json` (keeping `"devDependencies"` exact pins untouched: `@anthropic-ai/claude-agent-sdk: "0.3.296"`, `@openai/codex-sdk: "0.156.1"`, `promptfoo: "0.126.0"`) and refreshed `package-lock.json` via `npm install --prefix bobp/tools/persona_eval_assets --package-lock-only` (`audited 568 packages`, `0 vulnerabilities`, `cross-spawn` → `7.1.2`, `ws` → `8.23.1`, no `node_modules/` created).
+  - **Resolved:** All 3 SEC-001 advisories (`basic-ftp` `GHSA-c475-qrg2-pj4r`, `glob` `GHSA-3g3m-2fjr-6pw4`, `minimatch` `GHSA-g3hv-75wg-m249` — cleared from `agents/switch/accepted-risks.json`, now `[]`), `engine.io` (`GHSA-v775-f652-7rv6`), and both SEC-010 transitives (`GHSA-ghv9-86vm-4v8m` `cross-spawn`, `GHSA-37g9-w4hg-h9qr` `ws`).
+  - **Security scan PASS:** `bobp make -vv security-scan` exited `0` — `security-scan-secrets` PASS (`193 commits scanned`, `no leaks found`), `security-scan-python` PASS (`0 accepted advisories noted`), `security-scan-npm` PASS (`0 accepted advisories noted`).
+  - **Remaining non-security blocker:** `tests/test_persona_eval.py:432` hardcodes `"promptfoo@0.125.1"` (code now emits `"promptfoo@0.126.0"`). Handed off to `@Neo *swe fix`.
+  - Diff review (earlier 2026-12-02): PASS — gitleaks `8.26.0` + `.githooks/pre-commit` + `core.hooksPath=.githooks` verified; zero credentials, symlinks, or unsafe workflow/script edits.
 - Switch (Security Engineer, `*sec`) created 2026-10-31. Authority: runs scans and fixes vulnerable dependencies (upgrade/swap/remove); proposes patches for application source (Neo applies); Tank owns Makefile mechanism/SDLC and gitleaks standards; only the user accepts risk.
-- Shared skill: `agents/skills/security/SKILL.md`. Make targets: `security-scan`, `security-scan-secrets`, `security-scan-python`, `security-scan-npm`.
-
-- Gitleaks: `.githooks/pre-commit` + `install-hooks` target added and enabled (core.hooksPath); verified it blocks a staged fake key. Switch re-verifies this on every review.
+- Shared skill: `.agents/skills/security/SKILL.md`. Make targets: `security-scan`, `security-scan-secrets`, `security-scan-python`, `security-scan-npm`.
 - Templates: `_template_SECURITY_FINDING.md` (SEC-NNN) and `_template_SECURITY_REVIEW.md`; reviews go in `reviews/`, findings in `findings/`.
 
 ## Current Task
-**Status:** Sprint 6 complete & launched (2026-11-28), uncommitted.
+**Status:** Pre-`bobp 0.5.1` security gate **PASS** (`bobp make security-scan` exit `0`, 0 blocking advisories, 0 accepted risks). Handed off `tests/test_persona_eval.py:432` to `@Neo *swe fix`.
 
 ### Open findings / accepted risks
+- **RESOLVED 2026-12-02 (`SEC-010`, `findings/2026-12-02-promptfoo-0.126-transitive-vulns.md`):** Resolved in `package-lock.json` via user-approved npm `overrides` (`"cross-spawn": "7.1.2"`, `"ws": "8.23.1"`). Honest caveat documented: global installs via `bobp persona-eval --setup` do not inherit `package.json` `overrides`. Re-check and remove overrides when `promptfoo > 0.126.0` updates `@opencode-ai/sdk` / `engine.io-client` upstream.
+- **RESOLVED 2026-12-02 (`SEC-001`):** `basic-ftp` (`GHSA-c475-qrg2-pj4r`), `glob` (`GHSA-3g3m-2fjr-6pw4`), `minimatch` (`GHSA-g3hv-75wg-m249`), and `engine.io` (`GHSA-v775-f652-7rv6`) all resolved by `promptfoo@0.126.0` + lockfile refresh. `agents/switch/accepted-risks.json` is empty (`[]`).
 - FIXED 2026-10-31: SEC-002 (workflows pinned, least privilege, Dependabot), SEC-003 (recap Markdown escaped + test), SEC-004 (CI gitleaks job). SEC-002/004 need confirmation from the first CI run after push.
 - Review: `reviews/2026-10-31-v0.2.0-release-review.md` — verdict No blocking findings.
-- ACCEPTED (user, 2026-10-31, EXPIRES 2027-01-29 — renew or fix by then; warn from 2027-01-15): SEC-001 promptfoo transitive vulns (3 advisories), recorded in `accepted-risks.json`; gate `tools/audit_gate.py` notes them and blocks new ones. Re-check when promptfoo > 0.125.1.
-
 
 ## Next Steps
-1. Await owner direction (commit/release, live persona-eval, backlog in agents/mouse/sprint_log.md).
+1. `@Neo *swe fix tests/test_persona_eval.py:432` (update hardcoded `"promptfoo@0.125.1"` assertion to `"promptfoo@0.126.0"`).
+2. `@Trin *qa test` full suite verification ahead of `bobp 0.5.1`.
+3. On future `promptfoo > 0.126.0` release: re-check `@opencode-ai/sdk` and `engine.io-client` transitive pins and remove temporary `"overrides"` from `bobp/tools/persona_eval_assets/package.json`.

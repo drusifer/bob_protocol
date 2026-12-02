@@ -15,23 +15,23 @@
 - **Standards research (official docs):** `.agents/skills/` is a convention read by Codex, Gemini CLI, Cursor, Copilot. Claude Code reads only `.claude/skills/` (follows symlinks) and reads `AGENTS.md` only without a `CLAUDE.md`. No standard exists for subagents/personas (`.claude/agents/*.md`, `.codex/agents/*.toml`, `.gemini/agents/*.md`).
 - **Personas:** no special cases. Minor differences: `bob/` ships `HELP.md` (protocol-wide help); `oracle/` seeds `lessons.md`, `memory.md`; Switch has four sayings; Bob has no personality eval, Morpheus has two suites.
 
+- **Recent fix (2026-12-02):** Removed brittle hardcoded npm eval package version assertions (`promptfoo@0.125.1`, `@openai/codex-sdk@0.156.1`) from `tests/test_persona_eval.py::test_global_runtime_error_lists_exact_install_command`; now asserts `npm install --global`, `promptfoo`, and `@openai/codex-sdk` without pinned version strings. Audited the rest of `tests/test_persona_eval.py` — no other hardcoded npm eval package versions found. `bobp make test-q ARGS="-k persona_eval"` passed (108 passed, 257 deselected in 2.48s). Uncommitted.
+
 ## Current Task
-- **Status:** Waiting
+- **Status:** Handed off to Trin
 - **Assigned to:** Neo
-- **Started:** 2026-11-29
-- **Description:** Decide the skill/persona layout with the owner.
-- **Progress:** Release finished. Layout discussion open; nothing changed for it.
-- **Blockers:** Owner has not said what layout they want.
+- **Started:** 2026-12-02
+- **Description:** `*swe fix` on `tests/test_persona_eval.py` to remove hardcoded npm eval package version pins after `promptfoo` 0.125.1 → 0.126.0 upgrade.
+- **Progress:** 100% — reproduced failure, applied surgical fix, verified 108/108 persona_eval tests pass, handed off to `@Trin *qa test`.
+- **Blockers:** None (layout discussion from 2026-11-29 remains open separately, waiting on owner).
 - **Consultations:** None.
 
 ## Next Steps
-- **Immediate next action:** Wait for the owner's direction on the layout; ask what they want rather than proposing a rejected option again.
-- **Waiting on:** Owner.
+- **Immediate next action:** Await `@Trin *qa test` verification results and owner direction on commit/release.
+- **Waiting on:** Trin (`*qa test`), Owner (commit/version bump/layout).
 - **Planned work:** Only if asked:
-  - Uncommitted: this file, `agents/CHAT.md`, `agents/CHAT.diagram.md` (checkpoint).
-  - `agents/PROJECT.md` is still the old format with a `via` section.
+  - Uncommitted: `tests/test_persona_eval.py`, `agents/neo/state.md`, `agents/CHAT.md`, plus prior uncommitted doc/security changes.
   - Shipped instructions still say `$persona` invokes a persona in Codex, which no longer works.
-  - Old loose notes in `agents/<persona>/`, e.g. `agents/neo/via_mcp_fix_Summary_2026-04-12T12-56.md`.
 
 ---
-*Last updated: 2026-11-29*
+*Last updated: 2026-12-02*

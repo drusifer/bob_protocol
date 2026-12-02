@@ -2,8 +2,9 @@
 
 ## SPRINT_1 — Chat Archive & Report
 
-Stories: `agents/cypher/sprint_SPRINT_1_stories.md`
-Architecture: `agents/morpheus/sprint_SPRINT_1_arch.md`
+Stories: `docs/sprints/USER_STORIES_SPRINT1.md`
+Architecture: `docs/sprints/ARCH_SPRINT1.md`
+UAT: `docs/sprints/UAT_PLAN_SPRINT1.md`
 
 | Phase | Scope | Owner |
 |-------|-------|-------|

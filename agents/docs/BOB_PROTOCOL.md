@@ -60,7 +60,7 @@ Bob Protocol organizes autonomous workflows into hierarchical loops and supporti
 ```bash
 # Strategic Planning Loops
 *plan epic <name>        # Cypher framing → Smith gate → Morpheus domain → (Spikes)
-*plan story <slice>      # Cypher story → Smith gate 1 → Morpheus arch → Trin test → Smith gate 2
+*plan story <slice>      # Cypher story → Smith gate 1 → Morpheus arch → Smith gate 2 → Trin test
 *plan sprint             # Cypher → Smith gate → Morpheus → Smith gate → Switch → Mouse task board
 
 # Tactical Work Loops

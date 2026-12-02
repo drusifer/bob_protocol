@@ -1,18 +1,24 @@
 # Agent State
 
 ## Context
-- 2026-12-02: `*ora groom` over the whole project docs after 0.4.0. Verified and fixed: links in `agents/BOB_AGENTS.md` and `bloop`; machine-specific `file:///home/...` links in shipped skills; commands not defined by any role skill (`*pm req`, `*ora search`, `*sm block`, `*qa strategy`); chains missing Switch or in the wrong order; `/init` (a built-in in Claude Code); stale counts, 0.1.0 note, `.bobp-subagents`, `setup-agent-links`, Via config claim; `_template_PROJECT.md` missing from ARTIFACTS.
-- `$persona` in Codex: no longer present in shipped text; `PersonaInvocationWordingTests` guards it. Neo's state note is out of date.
-- Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`). A link checker reports dead links on packaged copies because they resolve only at the installed path.
-- `docs/SDLC.md` is Tank's; report findings, do not edit.
-- 2026-11-28 (Sprint 6): Phase 3 docs/mirrors; stale-pointer test in `tests/test_skill_spec.py`.
-
-### Open conflicts (preserved, not rewritten)
-- Story loop order: `story/SKILL.md` puts Smith Gate 2 before Trin; README-linked docs and HELP put Trin before Gate 2.
-- `*qa uat` (impl, fix, uat, sprint skills) is not in the `qa` role skill; `*pm plan sprint` and `*pm launch` are not rows in the `pm` command interface.
+- 2026-12-02 (groom follow-up): Completed all remaining doc-grooming proposals and mirror sync after Bob's and Tank's updates:
+  - Rewrote `agents/PROJECT.md` from `agents/templates/_template_PROJECT.md` with source-backed facts (`pyproject.toml`, `Makefile`, `docs/SDLC.md`, `bobp/cli.py`).
+  - Removed 5 obsolete loose notes via `git rm`: `agents/neo/via_mcp_fix_Summary_2026-04-12T12-56.md`, `agents/smith/bugs/sprint9_bug_001_schema_migration.md` (stray `via` bug; `agents/smith/bugs/` removed), `agents/oracle/template_audit_2026-10-29.md`, `agents/bob/persona_eval_2026-10-30.md`, `agents/bob/persona_sayings_eval_2026-10-30.md`.
+  - Archived Sprint 1 artifacts via `git mv` into `docs/sprints/` (`USER_STORIES_SPRINT1.md`, `ARCH_SPRINT1.md`, `UAT_PLAN_SPRINT1.md`) and updated active references in `agents/mouse/sprint_log.md` and `docs/sprints/UAT_PLAN_SPRINT1.md`.
+  - Synced live mirrors via `uv run bobp update .` (13 files changed: `pm`/`qa`/`sprint` skills, `cypher`/`trin` subagents across Claude/Codex/Gemini, `HELP.md`, `BOB_PROTOCOL.md`, `SHORTHAND_GUIDE.md`, `STARTUP.md`).
+  - Verified `uv run bobp diff .` clean, `uv run bobp update . --dry-run` no changes, rubric hygiene clean, and `docs/SDLC.md` passes all 6 SDLC rubric criteria (`TRUE`, `WHOLE`, `CLEAN`, `CLASS`, `CHECK`, `GAPS`).
+  - Targeted tests green: `test_skill_spec or test_skill_layout or test_role_migration` (46 passed, 331 subtests) and `test_subagent_layout or test_bob_manage` (27 passed, 38 subtests).
+  - Previously open conflicts (`*plan story` order, `*qa uat`, `*pm launch`, `*pm plan sprint`, `STARTUP.md` auto-init wording) are all resolved and synced.
+- 2026-12-02 (initial groom): Fixed broken links, machine-specific `file:///home/...` links, undefined commands, missing Switch chains, `/init`, stale counts, and `_template_PROJECT.md` in `ARTIFACTS.md`.
+- Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`). `docs/SDLC.md` is owned by Tank.
 
 ## Current Task
-**Status:** 2026-12-02 groom done (100%). Uncommitted. `bobp diff .` clean, `update --dry-run` no changes, 46 targeted tests passed. The owner's uncommitted edits (subagent delegation, run-init-at-start) are intact.
+**Status:** 2026-12-02 `*ora groom` follow-up complete (100%, uncommitted).
+**Grooming Gate Verdict:** `ACCURACY: PASS`, `USABILITY: PASS`, `CONSISTENCY: PASS`, `SYNC: PASS`.
 
 ## Next Steps
-1. Await the owner's decisions on the conflicts above and the proposals in the groom report (STARTUP wording vs run-init-at-start, `agents/PROJECT.md` format, SDLC items for Tank, loose notes in `agents/<persona>/`).
+1. Hand off to `@Switch *sec review` / `bobp make security-scan` and `@Trin *qa test all` ahead of any owner-authorized version bump, commit, or release.
+2. Do not bump version, commit, or push until explicitly directed by the owner.
+
+---
+*Last updated: 2026-12-02*

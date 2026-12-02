@@ -26,7 +26,7 @@ Multi-persona automated workflow loops decomposed into two hierarchical tiers: *
 | Command / Loop | Skill | Sequence | Primary Deliverables / Gates | Literature |
 |----------------|-------|----------|------------------------------|------------|
 | `*plan epic <name>` | `skills/epic` | Cypher → Smith → Morpheus → (Spikes) | Problem framing, appetite, `DOMAIN.md`, de-risking spikes | *Shape Up* (Singer) / *Inspired* (Cagan) |
-| `*plan story <slice>` | `skills/story` | Cypher → [Smith Gate 1] → Morpheus → Trin → [Smith Gate 2] | Vertical slice, INVEST criteria, `ARCH.md` ADRs, `TEST_STRATEGY.md` | *User Story Mapping* (Patton) / *Agile Estimating* (Cohn) |
+| `*plan story <slice>` | `skills/story` | Cypher → [Smith Gate 1] → Morpheus → [Smith Gate 2] → Trin | Vertical slice, INVEST criteria, `ARCH.md` ADRs, `TEST_STRATEGY.md` | *User Story Mapping* (Patton) / *Agile Estimating* (Cohn) |
 | `*plan sprint [tier1\|tier2]` | `skills/sprint` | Cypher → Smith → Morpheus → Smith → Switch → Mouse → Morpheus | Sprint goal, scoped stories, prioritized `task.md` with Work Loops | *The Scrum Guide* (Schwaber & Sutherland) |
 
 ### Work Loops (Tactical Execution & Verification)
@@ -95,8 +95,7 @@ Invoke a persona directly — bypasses `*chat` routing.
 ### Cypher — Product Manager
 | Trigger | Action |
 |---------|--------|
-| `*pm plan sprint` | Define sprint stories and acceptance criteria |
-| `*pm story <request>` | Write user stories from a feature request |
+| `*pm story <sprint or request>` | Write user stories and acceptance criteria for a sprint or feature |
 | `*pm doc <topic>` | Create or update a PRD or product document |
 | `*pm assess <topic>` | Assess value, feasibility and tradeoffs |
 | `*pm prioritize` | Prioritize the backlog |
@@ -197,7 +196,7 @@ Personas are subagents, not skills. Ask for one by name (for example, "use the n
 
 ```
 *plan sprint (or *plan epic / *plan story)
-  → Cypher *pm plan sprint
+  → Cypher *pm story <sprint>
   → [Smith *user approve]         ← gate
   → Morpheus *lead arch sprint
   → [Smith *user approve]         ← gate

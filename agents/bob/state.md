@@ -32,8 +32,12 @@
 - 2026-11-27: Fresh session initialized via `$bob-protocol init read docs`. Verified `bobp setup-agent-links` (10 personas in `.agents/skills/`, `.via/index.db`, `via` MCP, Codex MCP, `agents/PROJECT.md` `via: enabled`). Read project docs (`docs/SDLC.md`, `docs/LESSONS.md`, `docs/PERSONA_EVALUATION.md`, `docs/WALKTHROUGH.md`, `docs/sprints/USER_STORIES_SPRINT3.md`, `README.md`, `STARTUP.md`, `SHORTHAND_GUIDE.md`, `agents/DOCUMENTATION_INDEX.md`, `agents/templates/ARTIFACTS.md`, and `task.md`). Latest release is `v0.3.1` (2026-11-24); Sprint 3 Phases 5–7 and Closeout remain open in `task.md`.
 
 ## Current Task
-**Status:** 2026-12-02 `init verify` done (100%): `bobp diff .` clean, `update --dry-run` no changes, `via` answers, bobp 0.4.0. Tests not run. Owner also asked to groom docs; handed to Oracle.
+**Status:** 2026-12-02 Bob doc-grooming alignment done (100%). Edited packaged templates under `bobp/templates/` only (no `bobp update .` yet; Oracle will sync and verify mirrors):
+- Command alignment (`*qa uat`, `*pm launch`, removed `*pm plan sprint`): `bobp/templates/agents/bob/HELP.md`, `cypher/PERSONA.md`, `trin/PERSONA.md`, `docs/SHORTHAND_GUIDE.md`, `docs/STARTUP.md`, `skills/pm/SKILL.md.txt` (fixed cross-skill `references/sprint-close.md` to `.agents/skills/sprint/SKILL.md` so `test_skill_spec.py` passes), `skills/qa/SKILL.md.txt` (added explicit recovery bullet for `*qa uat`), `skills/sprint/SKILL.md.txt`.
+- Story loop order aligned to `story/SKILL.md.txt` (Smith Gate 2 before Trin): `bobp/templates/agents/bob/HELP.md`, `docs/SHORTHAND_GUIDE.md`, `docs/BOB_PROTOCOL.md`, `docs/STARTUP.md`.
+- Startup wording aligned with auto-init rule (`AGENTS.md` / `init/SKILL.md.txt`): `bobp/templates/agents/docs/STARTUP.md`.
+- Verification: `bobp make test-q` ran 372 tests — 363 passed, 2 skipped, 398 subtests passed; the only 9 failures are the expected unsynced live mirrors (3 skills + 6 subagents) awaiting `bobp update .`.
 
 ## Next Steps
-1. Grooming result relayed; await the owner's answers to Oracle's three questions and proposals (agents/oracle/state.md).
-2. Still open: skill/persona layout (see agents/neo/state.md). All changes uncommitted, including a "run init at session start" edit that appeared during grooming.
+1. Hand off to `@Oracle` to run `bobp update .`, sync/verify live mirrors, and confirm full test suite passes. (Checked root `README.md`: no `*pm plan sprint` or reversed story-loop order there.)
+2. Still open: skill/persona layout (see `agents/neo/state.md`). All changes remain uncommitted.

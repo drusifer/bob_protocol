@@ -95,4 +95,6 @@ sequenceDiagram
     Note right of Neo: "Fixed tests/test_persona<br/>_eval.py:432-434:<br/>replaced hardcoded npm<br/>eval versions<br/>(promptfoo@0.125.1,<br/>@openai/codex-<br/>sdk@0.156.1) with<br/>behavior…"
     Trin->>Tank: "handoff"
     Note right of Trin: "Post-promptfoo@0.126.0/o<br/>verrides +<br/>test_persona_eval.py fix<br/>*qa test PASS: bobp make<br/>test exit 0 (363 passed,<br/>0 failed, 2 skipped, 407<br/>subt…"
+    Tank->>All: "devops deploy"
+    Note right of Tank: "Released bobp 0.5.1<br/>(commits 67ec4fe,<br/>2896be5 on origin/main,<br/>tag v0.5.1). Build PASS<br/>(dist/bobp-<br/>0.5.1.{tar.gz,whl}),<br/>release tests PASS (3…"
 ```

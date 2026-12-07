@@ -126,6 +126,26 @@ class MermaidSyntaxE2ETests(unittest.TestCase):
         ok, output = _validate(rendered)
         self.assertTrue(ok, f"generator produced unparseable Mermaid:\n{output}")
 
+    def test_multi_date_mixed_case_participants_produce_valid_mermaid(self):
+        chat_text = "\n".join([
+            "[<small>2026-04-12 09:00:00</small>] [**neo**]->[**morpheus,all**] *swe handoff*:",
+            " Day one work by lowercase neo.",
+            "",
+            "---",
+            "[<small>2026-04-12 09:30:00</small>] [**Neo**]->[**ci,mybot**] *swe test*:",
+            " Sent to ci and mybot.",
+            "",
+            "---",
+            "[<small>2026-04-13 10:00:00</small>] [**CI**]->[**myBot,Bob**] *notify*:",
+            " Day two status; custom and canonical participants.",
+            "",
+        ])
+        rendered = chat_diagram.render(chat_text)
+        self.assertEqual(rendered.count("```mermaid"), 2)
+        self.assertNotIn("participant neo\n", rendered)
+        ok, output = _validate(rendered)
+        self.assertTrue(ok, f"generator produced unparseable Mermaid:\n{output}")
+
 
 if __name__ == "__main__":
     unittest.main()

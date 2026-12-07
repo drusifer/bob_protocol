@@ -74,6 +74,9 @@ def _summary_heading(moniker: str, summary: str) -> str:
     return f"# CHAT_{moniker} — Sprint Archive\n\n## Summary\n\n{summary.strip()}\n"
 
 
+_FENCE_RE = re.compile(r"```mermaid\n(.*?)```", re.DOTALL)
+
+
 def _extract_mermaid_source(diagram_body: str) -> str | None:
     """Pull the raw text between the ```mermaid fence markers out of a
     rendered diagram_body (as produced by chat_diagram.render()/archive())."""
@@ -85,6 +88,53 @@ def _extract_mermaid_source(diagram_body: str) -> str | None:
     if end == -1:
         return None
     return diagram_body[start:end].strip("\n")
+
+
+def _strip_diagram_header(diagram_text: str) -> str:
+    """Strip chat_diagram.FILE_HEADER while keeping any leading date/section headings."""
+    prefix = chat_diagram.FILE_HEADER + "\n\n"
+    if diagram_text.startswith(prefix):
+        return diagram_text[len(prefix):]
+    fence_at = diagram_text.find(FENCE_MARKER)
+    return diagram_text[fence_at:] if fence_at != -1 else diagram_text
+
+
+def _diagram_date_label(mermaid_source: str, index: int) -> str:
+    m = re.search(r"Note over [^:]+:\s*(?:\U0001F4C5\s*)?(\d{4}-\d{2}-\d{2})", mermaid_source)
+    return m.group(1) if m else f"part-{index}"
+
+
+def _replace_fences_with_svg(diagram_body: str, archive_dir: Path,
+                             stem_prefix: str, alt_prefix: str) -> str:
+    """Render each ```mermaid fence in diagram_body to its own SVG file."""
+    matches = list(_FENCE_RE.finditer(diagram_body))
+    if not matches:
+        return diagram_body
+    total = len(matches)
+    seen_stems: dict[str, int] = {}
+    out: list[str] = []
+    pos = 0
+    for idx, m in enumerate(matches, start=1):
+        out.append(diagram_body[pos:m.start()])
+        pos = m.end()
+        mermaid_source = m.group(1).strip("\n")
+        if total == 1:
+            stem = stem_prefix
+            alt = f"{alt_prefix} diagram"
+        else:
+            label = _diagram_date_label(mermaid_source, idx)
+            base_stem = f"{stem_prefix}.{label}"
+            count = seen_stems.get(base_stem, 0) + 1
+            seen_stems[base_stem] = count
+            stem = base_stem if count == 1 else f"{base_stem}-{count}"
+            alt = f"{alt_prefix} ({label}) diagram"
+        svg_path = archive_dir / f"{stem}.svg"
+        if render_svg(mermaid_source, svg_path):
+            out.append(f"![{alt}]({svg_path.name})")
+        else:
+            out.append(m.group(0))
+    out.append(diagram_body[pos:])
+    return "".join(out)
 
 
 def _phase_title(label: str) -> str:
@@ -128,9 +178,14 @@ def _slug(title: str) -> str:
 
 
 def _diagram_fence(blocks: list[str]) -> str:
-    """Render just these blocks to a ```mermaid fenced diagram (no file header)."""
-    rendered = chat_diagram.render(BLOCK_SEP.join(blocks))
-    return rendered[rendered.find(FENCE_MARKER):]
+    """Render just these blocks to mermaid-fenced diagram markdown (no file header)."""
+    entries = chat_diagram.parse_entries(BLOCK_SEP.join(blocks))
+    rendered_blocks = chat_diagram.build_blocks(entries, date_heading_level=3)
+    parts = [
+        f"```mermaid\n{body}\n```" if kind == "diagram" else body
+        for kind, body in rendered_blocks
+    ]
+    return "\n\n".join(parts) + "\n"
 
 
 def render_phase_report(heading: str, sections: list[tuple[str, str, list[str]]],
@@ -146,10 +201,11 @@ def render_phase_report(heading: str, sections: list[tuple[str, str, list[str]]]
             continue
         body = _diagram_fence(blocks)
         if svg:
-            mermaid_source = _extract_mermaid_source(body)
-            phase_svg = archive_dir / f"CHAT_{moniker}.{_slug(title)}.svg"
-            if mermaid_source is not None and render_svg(mermaid_source, phase_svg):
-                body = f"![CHAT_{moniker} {title} diagram]({phase_svg.name})\n"
+            body = _replace_fences_with_svg(
+                body, archive_dir,
+                stem_prefix=f"CHAT_{moniker}.{_slug(title)}",
+                alt_prefix=f"CHAT_{moniker} {title}",
+            )
         parts.append("\n" + body)
     return "".join(parts)
 
@@ -223,16 +279,15 @@ def archive(chat_file: Path, diagram_file: Path, archive_dir: Path,
     if sections is not None:
         archive_diagram.write_text(render_phase_report(heading, sections, archive_dir, moniker, svg))
     else:
-        diagram_text = diagram_file.read_text() if diagram_file.exists() else chat_diagram.render(text)
-        fence_at = diagram_text.find(FENCE_MARKER)
-        diagram_body = diagram_text[fence_at:] if fence_at != -1 else diagram_text
+        diagram_text = chat_diagram.render(text)
+        diagram_body = _strip_diagram_header(diagram_text)
 
         if svg:
-            mermaid_source = _extract_mermaid_source(diagram_body)
-            if mermaid_source is not None:
-                archive_svg = archive_dir / f"CHAT_{moniker}.svg"
-                if render_svg(mermaid_source, archive_svg):
-                    diagram_body = f"![CHAT_{moniker} diagram]({archive_svg.name})\n"
+            diagram_body = _replace_fences_with_svg(
+                diagram_body, archive_dir,
+                stem_prefix=f"CHAT_{moniker}",
+                alt_prefix=f"CHAT_{moniker}",
+            )
 
         archive_diagram.write_text(heading + "\n" + diagram_body)
 

@@ -5,13 +5,14 @@ Render agents/CHAT.md as a Mermaid sequence diagram.
 TLDR:
     Parses the `[<small>TS</small>] [**Persona**]->[**To**] *cmd*:` entries written
     by chat.py and renders them as a Mermaid sequenceDiagram (one arrow per
-    persona -> recipient message), grouped with a date Note whenever the day
-    changes. The diagram is split at phase, sprint, and epic boundaries: each
-    boundary closes the diagram, adds a markdown close-out/next-phase section,
-    and starts a new diagram. Writes agents/CHAT.diagram.md by default; `--print` writes to
-    stdout instead. Build-status entries (persona "make") are skipped unless
-    --include-builds is passed, since they're noise for following the
-    persona-to-persona conversation.
+    persona -> recipient message). The diagram is split at date changes as well
+    as phase, sprint, and epic boundaries: each boundary closes the diagram,
+    adds a markdown date or close-out/next-phase section, and starts a new
+    diagram so no single diagram spans multiple days. Writes
+    agents/CHAT.diagram.md by default; `--print` writes to stdout instead.
+    Build-status entries (persona "make") are skipped unless --include-builds
+    is passed, since they're noise for following the persona-to-persona
+    conversation.
     Called automatically by chat.py after every post; also runnable standalone
     (`bobp chat-diagram`) to regenerate on demand without posting a message.
 """
@@ -62,6 +63,23 @@ def parse_entries(text):
     return entries
 
 
+CANONICAL_PARTICIPANTS = {
+    "all": "All",
+    "make": "make",
+    "user": "User",
+    "bob": "Bob",
+    "cypher": "Cypher",
+    "morpheus": "Morpheus",
+    "mouse": "Mouse",
+    "neo": "Neo",
+    "oracle": "Oracle",
+    "smith": "Smith",
+    "switch": "Switch",
+    "tank": "Tank",
+    "trin": "Trin",
+}
+
+
 def _is_build_status(entry):
     return entry.persona.lower() == "make"
 
@@ -74,7 +92,47 @@ def _sanitize_id(name):
 
 
 def _display_name(name):
-    return "All" if name.lower() == "all" else name
+    cleaned = name.strip()
+    return CANONICAL_PARTICIPANTS.get(cleaned.casefold(), cleaned)
+
+
+def _casing_rank(name):
+    has_upper = any(c.isupper() for c in name)
+    has_lower = any(c.islower() for c in name)
+    if has_upper and has_lower:
+        return 2
+    if has_upper:
+        return 1
+    return 0
+
+
+def _resolve_canonical_names(entries):
+    """Map casefolded participant names to one canonical display name across `entries`."""
+    chosen = {}
+    for e in entries:
+        for raw in [e.persona] + [r.strip() for r in e.to.split(",")]:
+            name = raw.strip()
+            if not name:
+                continue
+            key = name.casefold()
+            if key in CANONICAL_PARTICIPANTS:
+                chosen[key] = CANONICAL_PARTICIPANTS[key]
+            elif key not in chosen or _casing_rank(name) > _casing_rank(chosen[key]):
+                chosen[key] = name
+    return chosen
+
+
+def _entry_date(entry):
+    ts = entry.ts.strip()
+    m = re.search(r"(\d{4}-\d{2}-\d{2})", ts)
+    if m:
+        return m.group(1)
+    parts = ts.split()
+    return parts[0] if parts else ""
+
+
+def _date_heading(date, level=2):
+    return f"{'#' * level} \U0001F4C5 {date}"
 
 
 def _first_line(body):
@@ -124,7 +182,7 @@ def _md_escape(text):
     return re.sub(r"([\\`*_\[\]!])", r"\\\1", text)
 
 
-def _recap_details(entries):
+def _recap_details(entries, canonical_names=None):
     """Deterministic recap lines (`**Persona**: message`) for a loop boundary.
 
     Chat is intentionally not sent to an external summarizer. Prefer explicit
@@ -137,16 +195,23 @@ def _recap_details(entries):
                      _first_line(e.body), re.IGNORECASE)
     ]
     selected = (outcomes or entries)[-3:]
+
+    def _canon(name):
+        key = name.strip().casefold()
+        if canonical_names and key in canonical_names:
+            return canonical_names[key]
+        return _display_name(name)
+
     return [
-        f"- **{_md_escape(e.persona)}**: {_md_escape(_clean_message(_first_line(e.body)))}"
+        f"- **{_md_escape(_canon(e.persona))}**: {_md_escape(_clean_message(_first_line(e.body)))}"
         for e in selected
         if _first_line(e.body)
     ]
 
 
-def _recap_section(title, entries):
+def _recap_section(title, entries, canonical_names=None):
     """A markdown section recapping `entries`, or None when there is nothing to say."""
-    details = _recap_details(entries) if entries else []
+    details = _recap_details(entries, canonical_names=canonical_names) if entries else []
     if not details:
         return None
     return "\n".join([f"## {title}", ""] + details)
@@ -190,39 +255,66 @@ INIT_DIRECTIVE = (
     "}}}%%"
 )
 
+FILE_HEADER = (
+    "# CHAT.md — Conversation Flow\n\n"
+    "Auto-generated from `agents/CHAT.md` by `bobp chat-diagram`. "
+    "Do not edit by hand — regenerate with `bobp chat-diagram` "
+    "(or it regenerates automatically on every `bobp chat`)."
+)
 
-def _segment_diagram(entries):
+
+def _segment_diagram(entries, canonical_names=None):
     """One Mermaid sequenceDiagram covering `entries`, declaring only its own participants."""
+    canonical = canonical_names if canonical_names is not None else _resolve_canonical_names(entries)
     participant_ids = {}
+    used_pids = set()
     order = []
     for e in entries:
-        for name in [e.persona] + [r.strip() for r in e.to.split(",")]:
-            display = _display_name(name)
-            if display not in participant_ids:
-                participant_ids[display] = _sanitize_id(display)
-                order.append(display)
+        for raw in [e.persona] + [r.strip() for r in e.to.split(",")]:
+            name = raw.strip()
+            if not name:
+                continue
+            key = name.casefold()
+            if key not in participant_ids:
+                display = canonical.get(key, _display_name(name))
+                base_pid = _sanitize_id(display)
+                pid = base_pid
+                suffix = 2
+                while pid in used_pids:
+                    pid = f"{base_pid}_{suffix}"
+                    suffix += 1
+                used_pids.add(pid)
+                participant_ids[key] = (pid, display)
+                order.append(key)
 
     lines = [INIT_DIRECTIVE, "sequenceDiagram", "    autonumber"]
-    for display in order:
-        pid = participant_ids[display]
+    if not order:
+        lines.append("    Note over Team: No conversation entries yet.")
+        return "\n".join(lines)
+
+    for key in order:
+        pid, display = participant_ids[key]
         if pid == display:
             lines.append(f"    participant {pid}")
         else:
             lines.append(f'    participant {pid} as "{display}"')
 
-    left, right = participant_ids[order[0]], participant_ids[order[-1]]
+    left = participant_ids[order[0]][0]
+    right = participant_ids[order[-1]][0]
     last_date = None
     for e in entries:
-        date = e.ts.split(" ")[0]
-        if date != last_date:
+        date = _entry_date(e)
+        if date and date != last_date:
             lines.append(f"    Note over {left},{right}: \U0001F4C5 {date}")
             last_date = date
 
-        from_id = participant_ids[_display_name(e.persona)]
+        from_id = participant_ids[e.persona.strip().casefold()][0]
         cmd_label = _quote_label(e.cmd)
         note_text = _note_text_for(e)
         for recipient in (r.strip() for r in e.to.split(",")):
-            to_id = participant_ids[_display_name(recipient)]
+            if not recipient:
+                continue
+            to_id = participant_ids[recipient.casefold()][0]
             # Keep the arrow label short (just the command) — it's rendered
             # right against the thin arrow line with little room. The full
             # message snippet goes in a Note underneath instead, which gets
@@ -243,29 +335,42 @@ def _segment_diagram(entries):
     return "\n".join(lines)
 
 
-def build_blocks(entries, include_builds=False):
+def build_blocks(entries, include_builds=False, date_heading_level=None):
     """Split the log into ordered ("diagram", mermaid) and ("text", markdown) blocks.
 
-    The diagram closes at each phase boundary, sprint close, and epic close.
-    A markdown section recaps the close-out and announces the next phase,
-    and the following entries start a fresh sequenceDiagram.
+    The diagram closes at each date change, phase boundary, sprint close, and
+    epic close. A markdown section recaps the close-out and announces the next
+    phase or date, and the following entries start a fresh sequenceDiagram.
     """
     filtered = [e for e in entries if include_builds or not _is_build_status(e)]
 
     if not filtered:
         return [("diagram", f"{INIT_DIRECTIVE}\nsequenceDiagram\n    Note over Team: No conversation entries yet.")]
 
+    canonical_names = _resolve_canonical_names(filtered)
     blocks = []
     segment = []
+    segment_date = None
+    run_first_diagram_idx = None
+    run_has_date_heading = False
 
     def flush():
+        nonlocal run_first_diagram_idx, segment_date
         if segment:
-            blocks.append(("diagram", _segment_diagram(segment)))
+            if run_first_diagram_idx is None:
+                run_first_diagram_idx = len(blocks)
+            blocks.append(("diagram", _segment_diagram(segment, canonical_names=canonical_names)))
             segment.clear()
+            segment_date = None
 
     def text(markdown):
         if markdown:
             blocks.append(("text", markdown))
+
+    def reset_run():
+        nonlocal run_first_diagram_idx, run_has_date_heading
+        run_first_diagram_idx = None
+        run_has_date_heading = False
 
     phase_entries = []
     phase_label = None
@@ -273,13 +378,14 @@ def build_blocks(entries, include_builds=False):
     for e in filtered:
         if epic_entries is not None and re.match(r"^plan\s+story\b", e.cmd.strip(), re.IGNORECASE):
             flush()
-            text(_recap_section("Epic close-out", epic_entries))
+            text(_recap_section("Epic close-out", epic_entries, canonical_names=canonical_names))
             epic_entries = None
+            reset_run()
 
         if _is_phase_marker(e):
             flush()
             if phase_entries and phase_label:
-                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries))
+                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries, canonical_names=canonical_names))
             phase_label = re.sub(r"^phase\s+", "", e.cmd, flags=re.IGNORECASE).strip()
             phase_entries = []
             start = [f"## Phase {_md_escape(phase_label)} starts"]
@@ -287,8 +393,21 @@ def build_blocks(entries, include_builds=False):
             if goal:
                 start += ["", goal]
             text("\n".join(start))
+            reset_run()
+
+        entry_date = _entry_date(e)
+        if segment and entry_date and segment_date and entry_date != segment_date:
+            first_date = segment_date
+            level = date_heading_level if date_heading_level is not None else (3 if phase_label is not None else 2)
+            flush()
+            if not run_has_date_heading:
+                blocks.insert(run_first_diagram_idx, ("text", _date_heading(first_date, level)))
+                run_has_date_heading = True
+            text(_date_heading(entry_date, level))
 
         segment.append(e)
+        if not segment_date:
+            segment_date = entry_date
         if not _is_phase_marker(e):
             phase_entries.append(e)
         close_kind = _loop_close_kind(e)
@@ -299,28 +418,24 @@ def build_blocks(entries, include_builds=False):
         if close_kind:
             flush()
             if close_kind == "Sprint" and phase_entries and phase_label:
-                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries[:-1]))
+                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries[:-1], canonical_names=canonical_names))
                 phase_entries = []
                 phase_label = None
             summary_entries = (epic_entries or [e]) if close_kind == "Epic" else [e]
-            text(_recap_section(f"{close_kind} close-out", summary_entries))
+            text(_recap_section(f"{close_kind} close-out", summary_entries, canonical_names=canonical_names))
             if close_kind == "Epic":
                 epic_entries = None
+            reset_run()
 
     flush()
     if phase_entries and phase_label:
-        text(_recap_section(f"Phase {_md_escape(phase_label)} so far", phase_entries))
+        text(_recap_section(f"Phase {_md_escape(phase_label)} so far", phase_entries, canonical_names=canonical_names))
     return blocks
 
 
 def render(chat_text, include_builds=False):
     """Render a full CHAT.diagram.md file (header, fenced mermaid blocks, phase recap sections) from CHAT.md text."""
-    parts = [
-        "# CHAT.md — Conversation Flow\n\n"
-        "Auto-generated from `agents/CHAT.md` by `bobp chat-diagram`. "
-        "Do not edit by hand — regenerate with `bobp chat-diagram` "
-        "(or it regenerates automatically on every `bobp chat`)."
-    ]
+    parts = [FILE_HEADER]
     for kind, body in build_blocks(parse_entries(chat_text), include_builds=include_builds):
         parts.append(f"```mermaid\n{body}\n```" if kind == "diagram" else body)
     return "\n\n".join(parts) + "\n"

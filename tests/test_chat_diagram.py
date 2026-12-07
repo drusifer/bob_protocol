@@ -262,6 +262,147 @@ class BuildDiagramTests(unittest.TestCase):
         # both entity escapes landed rather than the exact unwrapped substring
         self.assertEqual(diagram.count("#quot;"), 2)
 
+    def test_date_change_splits_into_separate_diagrams_with_headings(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 10:00:00", "Neo", "Oracle", "swe fix", "Day 1 work."),
+            chat_diagram.Entry("2026-04-12 11:00:00", "Oracle", "Neo", "ora handoff", "Day 1 docs."),
+            chat_diagram.Entry("2026-04-13 09:00:00", "Trin", "Morpheus", "qa test", "Day 2 checks."),
+        ]
+        blocks = chat_diagram.build_blocks(entries)
+        self.assertEqual([k for k, _ in blocks], ["text", "diagram", "text", "diagram"])
+        self.assertEqual(blocks[0][1], "## 📅 2026-04-12")
+        self.assertEqual(blocks[2][1], "## 📅 2026-04-13")
+        self.assertIn("participant Neo", blocks[1][1])
+        self.assertNotIn("participant Trin", blocks[1][1])
+        self.assertIn("participant Trin", blocks[3][1])
+        self.assertNotIn("participant Neo", blocks[3][1])
+
+    def test_single_date_log_does_not_emit_extra_date_heading(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 10:00:00", "Neo", "Trin", "swe fix", "First."),
+            chat_diagram.Entry("2026-04-12 11:00:00", "Trin", "Neo", "qa test", "Second."),
+        ]
+        blocks = chat_diagram.build_blocks(entries)
+        self.assertEqual([k for k, _ in blocks], ["diagram"])
+
+    def test_multi_date_phase_uses_subheadings_and_preserves_phase_recap(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 09:00:00", "Mouse", "all", "phase 1", "Core parser"),
+            chat_diagram.Entry("2026-04-12 10:00:00", "Neo", "Trin", "swe handoff", "Day 1 parser."),
+            chat_diagram.Entry("2026-04-13 10:00:00", "Trin", "Morpheus", "qa handoff", "UAT phase 1 passed."),
+            chat_diagram.Entry("2026-04-14 09:00:00", "Mouse", "all", "phase 2", "CLI wiring"),
+            chat_diagram.Entry("2026-04-14 10:00:00", "Neo", "Trin", "swe handoff", "Phase 2 work."),
+        ]
+        blocks = chat_diagram.build_blocks(entries)
+        self.assertEqual(
+            [k for k, _ in blocks],
+            ["text", "text", "diagram", "text", "diagram", "text", "text", "diagram", "text"],
+        )
+        self.assertIn("## Phase 1 starts", blocks[0][1])
+        self.assertEqual(blocks[1][1], "### 📅 2026-04-12")
+        self.assertEqual(blocks[3][1], "### 📅 2026-04-13")
+        self.assertIn("## Phase 1 close-out", blocks[5][1])
+        self.assertIn("UAT phase 1 passed", blocks[5][1])
+        self.assertIn("## Phase 2 starts", blocks[6][1])
+        # Single-date Phase 2 has no extra date subheading
+        self.assertIn('Mouse->>All: "phase 2"', blocks[7][1])
+        self.assertIn("## Phase 2 so far", blocks[8][1])
+
+    def test_date_change_on_pm_launch_splits_before_launch(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 10:00:00", "Mouse", "all", "phase 1", "Work"),
+            chat_diagram.Entry("2026-04-12 11:00:00", "Trin", "Morpheus", "qa handoff", "UAT passed."),
+            chat_diagram.Entry("2026-04-13 09:00:00", "Cypher", "all", "pm launch", "Sprint complete."),
+        ]
+        blocks = chat_diagram.build_blocks(entries)
+        self.assertEqual(
+            [k for k, _ in blocks],
+            ["text", "text", "diagram", "text", "diagram", "text", "text"],
+        )
+        self.assertEqual(blocks[1][1], "### 📅 2026-04-12")
+        self.assertEqual(blocks[3][1], "### 📅 2026-04-13")
+        self.assertIn('Cypher->>All: "pm launch"', blocks[4][1])
+        self.assertIn("## Phase 1 close-out", blocks[5][1])
+        self.assertIn("## Sprint close-out", blocks[6][1])
+
+    def test_skipped_build_entries_on_intermediate_date_do_not_create_empty_date_block(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 10:00:00", "Neo", "Trin", "swe fix", "Day 1."),
+            chat_diagram.Entry("2026-04-13 10:00:00", "make", "all", "build", "Build PASSED"),
+            chat_diagram.Entry("2026-04-12 12:00:00", "Trin", "Neo", "qa test", "Same day 1."),
+        ]
+        blocks = chat_diagram.build_blocks(entries, include_builds=False)
+        self.assertEqual([k for k, _ in blocks], ["diagram"])
+        blocks_with_builds = chat_diagram.build_blocks(entries, include_builds=True)
+        self.assertEqual([k for k, _ in blocks_with_builds], ["text", "diagram", "text", "diagram", "text", "diagram"])
+
+    def test_deduplicates_mixed_case_personas_into_single_canonical_lanes(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 09:00:00", "neo", "morpheus", "swe handoff", "Lowercase first."),
+            chat_diagram.Entry("2026-04-12 09:05:00", "Morpheus", "Neo", "lead review", "Titlecase reply."),
+            chat_diagram.Entry("2026-04-12 09:10:00", "bob", "all", "prompt", "Lowercase bob."),
+            chat_diagram.Entry("2026-04-12 09:15:00", "Bob", "trin,oracle,cypher,smith", "handoff", "Mixed all."),
+            chat_diagram.Entry("2026-04-12 09:20:00", "Trin", "Oracle,Cypher,Smith", "qa test", "Canonical check."),
+        ]
+        diagram = _diagram(entries)
+        participant_lines = [l.strip() for l in diagram.splitlines() if l.strip().startswith("participant ")]
+        self.assertEqual(
+            participant_lines,
+            [
+                "participant Neo",
+                "participant Morpheus",
+                "participant Bob",
+                "participant All",
+                "participant Trin",
+                "participant Oracle",
+                "participant Cypher",
+                "participant Smith",
+            ],
+        )
+        self.assertIn("Neo->>Morpheus:", diagram)
+        self.assertIn("Morpheus->>Neo:", diagram)
+        self.assertIn("Bob->>All:", diagram)
+
+    def test_custom_participant_names_preserve_casing_without_splitting_lanes(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 09:00:00", "ci", "api", "notify", "Lowercase first."),
+            chat_diagram.Entry("2026-04-12 09:05:00", "CI", "API", "notify", "Acronyms."),
+            chat_diagram.Entry("2026-04-12 09:10:00", "mybot", "alice", "ping", "Bot lower."),
+            chat_diagram.Entry("2026-04-12 09:15:00", "myBot", "Alice", "pong", "Mixed case."),
+        ]
+        diagram = _diagram(entries)
+        participant_lines = [l.strip() for l in diagram.splitlines() if l.strip().startswith("participant ")]
+        self.assertEqual(
+            participant_lines,
+            [
+                "participant CI",
+                "participant API",
+                "participant myBot",
+                "participant Alice",
+            ],
+        )
+        self.assertIn("CI->>API:", diagram)
+        self.assertIn("myBot->>Alice:", diagram)
+
+    def test_recap_section_uses_canonical_persona_casing(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 09:00:00", "neo", "trin", "swe handoff", "Phase 1 passed."),
+            chat_diagram.Entry("2026-04-12 09:10:00", "cypher", "all", "pm launch", "Sprint complete."),
+        ]
+        text = "\n".join(b for k, b in chat_diagram.build_blocks(entries) if k == "text")
+        self.assertIn("**Cypher**", text)
+        self.assertNotIn("**cypher**", text)
+
+    def test_distinct_names_with_colliding_sanitized_ids_stay_separate_lanes(self):
+        entries = [
+            chat_diagram.Entry("2026-04-12 09:00:00", "A-B", "A B", "ping", "Distinct lanes."),
+        ]
+        diagram = _diagram(entries)
+        self.assertIn('participant A_B as "A-B"', diagram)
+        self.assertIn('participant A_B_2 as "A B"', diagram)
+        self.assertIn("A_B->>A_B_2:", diagram)
+
+
 
 class RenderTests(unittest.TestCase):
     def test_render_wraps_diagram_in_mermaid_fence(self):

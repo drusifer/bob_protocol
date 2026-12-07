@@ -272,6 +272,118 @@ class CombineTests(unittest.TestCase):
             self.assertEqual(first, second)
 
 
+class MultiDateReportTests(unittest.TestCase):
+    MULTI_DATE_UNPHASED = """# Chat Message Template:
+
+---
+[<small>2026-04-12 10:00:00</small>] [**Neo**]->[**Oracle**] *swe fix*:
+ Day one fix.
+
+---
+[<small>2026-04-13 11:00:00</small>] [**bob**]->[**all**] *prompt*:
+ Day two note.
+"""
+
+    MULTI_DATE_PHASED = """# Chat Message Template:
+
+---
+[<small>2026-04-12 10:00:00</small>] [**Cypher**]->[**Smith**] *pm handoff*:
+ Day one planning.
+
+---
+[<small>2026-04-13 11:00:00</small>] [**Smith**]->[**Mouse**] *user approve*:
+ Day two planning approval.
+
+---
+[<small>2026-04-14 09:00:00</small>] [**Mouse**]->[**all**] *phase 1*:
+ Build phase 1.
+
+---
+[<small>2026-04-14 10:00:00</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Phase 1 done.
+"""
+
+    def test_unphased_multi_date_archive_preserves_all_date_headings_and_diagrams(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            chat_file, diagram_file, archive_dir = _write_phased_project(tmp, self.MULTI_DATE_UNPHASED)
+            _, archive_diagram = chat_report.archive(
+                chat_file, diagram_file, archive_dir, "SPRINT_2", "Multi-day unphased.",
+            )
+            text = archive_diagram.read_text()
+
+        self.assertIn("## 📅 2026-04-12", text)
+        self.assertIn("## 📅 2026-04-13", text)
+        self.assertEqual(text.count("```mermaid"), 2)
+        self.assertNotIn("participant bob\n", text)
+        self.assertIn("participant Bob", text)
+
+    def test_unphased_archive_ignores_stale_diagram_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            chat_file, diagram_file, archive_dir = _write_phased_project(tmp, self.MULTI_DATE_UNPHASED)
+            diagram_file.write_text("# stale\n```mermaid\nsequenceDiagram\n    Neo->>bob: old\n```\n")
+            _, archive_diagram = chat_report.archive(
+                chat_file, diagram_file, archive_dir, "SPRINT_STALE", "Multi-day unphased.",
+            )
+            text = archive_diagram.read_text()
+
+        self.assertIn("## 📅 2026-04-12", text)
+        self.assertIn("## 📅 2026-04-13", text)
+        self.assertEqual(text.count("```mermaid"), 2)
+
+    def test_phased_multi_date_planning_uses_subheadings_and_keeps_top_level_headings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            chat_file, diagram_file, archive_dir = _write_phased_project(tmp, self.MULTI_DATE_PHASED)
+            _, archive_diagram = chat_report.archive(
+                chat_file, diagram_file, archive_dir, "SPRINT_3", "Multi-day planning.",
+            )
+            text = archive_diagram.read_text()
+
+        top_headings = [line for line in text.splitlines() if line.startswith("## ")]
+        self.assertEqual(top_headings, ["## Summary", "## Planning", "## Phase 1"])
+        planning = text.split("\n## ")[2]
+        self.assertIn("### 📅 2026-04-12", planning)
+        self.assertIn("### 📅 2026-04-13", planning)
+        self.assertEqual(planning.count("```mermaid"), 2)
+        phase1 = text.split("\n## ")[3]
+        self.assertEqual(phase1.count("```mermaid"), 1)
+        self.assertNotIn("### 📅", phase1)
+
+    def test_svg_renders_every_date_diagram_in_phased_and_unphased_archives(self):
+        def fake_render_svg(src, out_svg):
+            out_svg.write_text(f"<svg><!-- {src.splitlines()[3]} --></svg>")
+            return True
+
+        with tempfile.TemporaryDirectory() as tmp:
+            chat_file, diagram_file, archive_dir = _write_phased_project(tmp, self.MULTI_DATE_PHASED)
+            with patch("bobp.tools.chat_report.render_svg", side_effect=fake_render_svg):
+                _, archive_diagram = chat_report.archive(
+                    chat_file, diagram_file, archive_dir, "SPRINT_3", "SVG phased.", svg=True,
+                )
+            text = archive_diagram.read_text()
+            self.assertNotIn("```mermaid", text)
+            self.assertTrue((archive_dir / "CHAT_SPRINT_3.planning.2026-04-12.svg").exists())
+            self.assertTrue((archive_dir / "CHAT_SPRINT_3.planning.2026-04-13.svg").exists())
+            self.assertTrue((archive_dir / "CHAT_SPRINT_3.phase-1.svg").exists())
+            self.assertIn("### 📅 2026-04-12", text)
+            self.assertIn("### 📅 2026-04-13", text)
+            self.assertIn("(CHAT_SPRINT_3.planning.2026-04-12.svg)", text)
+            self.assertIn("(CHAT_SPRINT_3.planning.2026-04-13.svg)", text)
+            self.assertIn("(CHAT_SPRINT_3.phase-1.svg)", text)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            chat_file, diagram_file, archive_dir = _write_phased_project(tmp, self.MULTI_DATE_UNPHASED)
+            with patch("bobp.tools.chat_report.render_svg", side_effect=fake_render_svg):
+                _, archive_diagram = chat_report.archive(
+                    chat_file, diagram_file, archive_dir, "SPRINT_2", "SVG unphased.", svg=True,
+                )
+            text = archive_diagram.read_text()
+            self.assertNotIn("```mermaid", text)
+            self.assertTrue((archive_dir / "CHAT_SPRINT_2.2026-04-12.svg").exists())
+            self.assertTrue((archive_dir / "CHAT_SPRINT_2.2026-04-13.svg").exists())
+            self.assertIn("## 📅 2026-04-12", text)
+            self.assertIn("## 📅 2026-04-13", text)
+
+
 class SvgFallbackTests(unittest.TestCase):
     """These must pass with or without Node installed — svg=True is meant to
     degrade gracefully, never break the archive operation."""

@@ -2,6 +2,8 @@
 
 Auto-generated from `agents/CHAT.md` by `bobp chat-diagram`. Do not edit by hand — regenerate with `bobp chat-diagram` (or it regenerates automatically on every `bobp chat`).
 
+## 📅 2026-11-28
+
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
 sequenceDiagram
@@ -9,16 +11,7 @@ sequenceDiagram
     participant User
     participant All
     participant Neo
-    participant Bob
-    participant Cypher
-    participant Morpheus
-    participant Mouse
-    participant Oracle
-    participant Smith
-    participant Switch
-    participant Tank
-    participant Trin
-    Note over User,Trin: 📅 2026-11-28
+    Note over User,Neo: 📅 2026-11-28
     User->>All: "request"
     Note right of User: "Owner correction: no<br/>backcompat, bobp update<br/>must overwrite<br/>everything bobp ships<br/>(only state/chat/memory<br/>preserved), drop link<br/>artifacts,…"
     Neo->>User: "swe fix"
@@ -33,9 +26,39 @@ sequenceDiagram
     Note right of Neo: "update now removes<br/>pre-0.1.0 root Makefile<br/>leftovers (verified with<br/>real make). 355 passed.<br/>Uncommitted. Found:<br/>bobp-written files are<br/>mode…"
     Neo->>User: "swe handoff"
     Note right of Neo: "Fixed owner-only (600)<br/>files written by bobp,<br/>58 repaired here, 359<br/>passed. Uncommitted."
-    Note over User,Trin: 📅 2026-11-29
+```
+
+## 📅 2026-11-29
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Neo
+    participant User
+    Note over Neo,User: 📅 2026-11-29
     Neo->>User: "checkpoint"
     Note right of Neo: "Checkpoint saved in<br/>agents/neo/state.md:<br/>0.4.0 is on PyPI, layout<br/>question open, waiting<br/>on owner. Ready for<br/>context clear, resume<br/>with *re…"
+```
+
+## 📅 2026-12-02
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant User
+    participant All
+    participant Bob
+    participant Cypher
+    participant Morpheus
+    participant Mouse
+    participant Neo
+    participant Oracle
+    participant Smith
+    participant Switch
+    participant Tank
+    participant Trin
     Note over User,Trin: 📅 2026-12-02
     User->>All: "request"
     Note right of User: "/bob-protocol init<br/>verify"

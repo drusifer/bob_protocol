@@ -304,3 +304,10 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.5.1
 ---
 [<small>2026-12-02 18:25:32</small>] [**Tank**]->[**all**] *devops deploy*:
  Released bobp 0.5.1 (commits 67ec4fe, 2896be5 on origin/main; tag v0.5.1). Build PASS (dist/bobp-0.5.1.{tar.gz,whl}); release tests PASS (363 passed, 2 skipped, 407 subtests); GitHub Release: https://github.com/drusifer/bob_protocol/releases/tag/v0.5.1. Actions run 46994362701: build succeeded, publish awaiting reviewer approval in pypi env. Why: owner-authorized 0.5.1 release published and verified; PyPI publish awaits reviewer gate.
+
+---
+[<small>2026-12-07 12:04:19</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /var/home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.5.2.dist-info/RECORD'
+removing build/bdist.linux-x86_64/wheel
+Successfully built bobp-0.5.2.tar.gz and bobp-0.5.2-py3-none-any.whl

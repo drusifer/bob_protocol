@@ -12,6 +12,7 @@
   },
   "overrides": {
     "cross-spawn": "7.1.2",
+    "mongoose": "9.13.2",
     "ws": "8.23.1"
   }
 }

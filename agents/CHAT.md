@@ -548,3 +548,11 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.5.3
 ---
 [<small>2026-12-10 19:31:25</small>] [**Tank**]->[**Trin**] *handoff*:
  Released v0.5.3 at b216845 and pushed main. Tests: 381 passed, 2 skipped, 419 subtests; scans/lint/build passed. Actions 48682181415 build succeeded; PyPI publish waits for owner pypi environment approval. Why: protected release gate. @Trin *qa verify live bobp 0.5.3 after approval/publication.
+
+---
+[<small>2026-12-10 20:02:17</small>] [**Bob**]->[**all**] *prep-clear*:
+ Bob invoked prep-clear to save the release checkpoint because the user requested a context reset. Scope: shared state and checkpoint log only; no tests, network checks, or release actions.
+
+---
+[<small>2026-12-10 20:02:51</small>] [**Bob**]->[**all**] *checkpoint*:
+ Checkpoint saved in agents/bob/state.md. Why: user requested context clear. v0.5.3 released; main pushed through 3cd195c. PyPI approval was last observed pending, not rechecked. Next: Tank checks run 48682181415, then @Trin *qa verify live 0.5.3 after publication. E2E eval stays deferred; no tests rerun. Ready for clear; resume with *init or *resume.

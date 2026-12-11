@@ -1,6 +1,7 @@
 # Agent State
 
 ## Context
+- 2026-12-10: User authorized version bump, commit, main push and release. Preparing patch 0.5.3 from baseline ab58abb; include Mouse's EVAL-E2E deferral documentation. Version and inventory synchronized; `uv run bobp diff .` clean. `bobp make security-scan`, `lint`, and `build` passed; no accepted dependency advisories. Wheel and sdist built for 0.5.3. Release target will run its mandatory full suite. No live persona evals authorized; Switch behavior eval remains unrun.
 - 2026-12-02 (`*devops deploy` `0.5.1`, user-authorized):
   - Pre-release gates confirmed green: Switch `bobp make security-scan` PASS (0 vulnerabilities, 0 accepted risks after `promptfoo@0.126.0` + npm overrides), Trin `bobp make test` PASS (`363 passed, 2 skipped`, 407 subtests) + `bobp make lint` PASS (`21/21` Mermaid blocks across 8 files) + `uv run bobp diff .` clean.
   - Bumped `bobp/__init__.py` `__version__` from `0.5.0` → `0.5.1`, updated `docs/SDLC.md` §7 and footer for `0.5.1`, ran `uv run bobp update .` (`agents/.bobp-inventory` updated to `version: 0.5.1`), verified `uv run bobp diff .` clean and `uv run bobp update . --dry-run` no changes.
@@ -14,8 +15,8 @@
 - Ownership: Tank owns `docs/SDLC.md`, build tooling, CI/release pipelines, and eval runner; Trin owns gate assertions/sign-off; Switch owns security scans/audits; Morpheus owns architecture; Bob owns personas.
 
 ## Current Task
-**Status:** `*devops deploy` for `bobp 0.5.1` complete (2026-12-02). Tag `v0.5.1` and GitHub Release published; GitHub Actions `build` job succeeded and `publish` job awaits owner approval in the `pypi` environment.
+**Status:** 0.5.3 release in progress (2026-12-10): pre-release scans/lint/build passed; committing version and authorized backlog changes before push and release.
 
 ## Next Steps
-1. Owner approves pending `publish` deployment in GitHub's `pypi` environment (`https://github.com/drusifer/bob_protocol/actions/runs/46994362701`) to publish `bobp 0.5.1` to PyPI via trusted publishing.
-2. After PyPI publish completes, run live install smoke verification (`pip install bobp==0.5.1` / `bobp --version`) via `@Trin *qa` if desired.
+1. Push main, run `bobp make release`, inspect the v0.5.3 GitHub Actions run and record its result.
+2. If the pypi environment awaits reviewer approval, report the run URL; after publication hand off to Trin for live package smoke verification.

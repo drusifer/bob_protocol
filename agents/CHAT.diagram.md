@@ -218,4 +218,12 @@ sequenceDiagram
     Note right of User: "Codex resumes planning.<br/>User rejects the<br/>60-minute eval as too<br/>costly. Why: need a<br/>minimal end-to-end test,<br/>revise the plan only,<br/>with Trin…"
     Bob->>All: "checkpoint"
     Note right of Bob: "Baseline checkpoint<br/>authorized. Why:<br/>preserve latest changes<br/>and existing<br/>verification (381<br/>passed, 2 skipped), no<br/>rerun. Sprint-eval<br/>draft…"
+    Mouse->>All: "sm tasks"
+    Note right of Mouse: "Mouse invoked to backlog<br/>the end-to-end<br/>sprint/performance eval<br/>because the user wants<br/>more time to consider<br/>it. Existing persona-<br/>level eva…"
+    Mouse->>Bob: "handoff"
+    Note right of Mouse: "Backlogged EVAL-E2E in<br/>task.md and marked<br/>PLAN_SPRINT_EVAL.md<br/>deferred because the<br/>user wants more time to<br/>consider it. Persona-<br/>level evals…"
+    Tank->>All: "devops deploy"
+    Note right of Tank: "Tank preparing<br/>authorized patch release<br/>0.5.3: version bump,<br/>gates, main push and<br/>release. Why: user<br/>requested publication,<br/>E2E eval remain…"
+    Tank->>All: "checkpoint"
+    Note right of Tank: "0.5.3 preflight passed:<br/>security-scan (0<br/>accepted advisories),<br/>lint, build, mirror<br/>parity. Why: release<br/>gates required before<br/>publication.…"
 ```

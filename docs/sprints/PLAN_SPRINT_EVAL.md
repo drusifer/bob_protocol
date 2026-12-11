@@ -1,6 +1,6 @@
 # Plan: minimal end-to-end sprint test
 
-Status: superseded draft awaiting revision (2026-12-10). User rejected the runtime/token cost; nothing built or run. The design below is retained for reference, not approved for implementation.
+Status: deferred / backlogged by user decision (2026-12-10). The user wants more time to consider end-to-end sprint/performance evaluation and will keep existing persona-level evaluations as the current approach. Nothing built or run; no E2E implementation or live runs are authorized. The proposal below is retained for future consideration, including its unresolved runtime/token cost concerns; revision resumes only when the user reopens it. See the backlog in `task.md`.
 
 ## Baseline checkpoint
 The user requested committing the current implementation as the baseline. Existing verification: 381 passed, 2 skipped, 419 subtests passed (recorded in `agents/CHAT.md`); no test rerun for this checkpoint. The Switch behavioral eval has not been run live.

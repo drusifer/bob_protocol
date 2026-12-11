@@ -48,3 +48,9 @@
 - [x] **Task C.3:** Author `docs/sprints/UAT_PLAN_SPRINT6.md` (Trin) and run Smith end-to-end UX & UAT acceptance (`rubric UAT` + live CLI probes). (*Owner: Smith | Level: L2 | Trace: STORY-ROLE-1..4 | Verification: Smith `APPROVE` in `agents/CHAT.md`*)
 - [x] **Task C.4:** Sprint 6 retrospective and backlog grooming (`agents/mouse/sprint_log.md`). (*Owner: Mouse | Level: L1 | Trace: N/A — closeout | Verification: retros posted in `agents/CHAT.md`*)
 - [x] **Task C.5:** Cypher `*pm launch SPRINT_6` (commits/version bump/release remain owner's decision per `docs/SDLC.md` §6/§7). (*Owner: Cypher | Level: L1 | Trace: N/A — release decision | Verification: launch posted in `agents/CHAT.md`*)
+
+---
+
+## Backlog (outside completed Sprint 6)
+
+- [ ] **EVAL-E2E — Deferred (2026-12-10):** Reconsider end-to-end sprint/performance evaluation when the user reopens it. Preserve the proposal in `docs/sprints/PLAN_SPRINT_EVAL.md`, including runtime/token cost concerns and baseline measurement ideas. Existing persona-level evaluations remain the current approach. No E2E implementation or live runs are authorized. (*Owner: Mouse — tracking | Resume condition: explicit user direction; no active sprint assignment*)

@@ -24,7 +24,6 @@ version: 0.5.2
 .agents/skills/refactor
 .agents/skills/render
 .agents/skills/sec
-.agents/skills/security
 .agents/skills/sm
 .agents/skills/spike
 .agents/skills/sprint

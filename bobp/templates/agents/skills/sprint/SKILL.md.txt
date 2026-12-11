@@ -233,21 +233,27 @@ bobp chat "UAT phase N FAILED. @Neo *swe fix <issues>" --persona Trin --cmd "qa 
 Switch *sec review <phase N>
 ```
 - Review the phase's diff (`git diff` for the phase) against the design gate's threat model and the area checklist in `agents/templates/_template_SECURITY_REVIEW.md`. Confirm the gitleaks setup first, as the Switch skill requires.
-- Run `bobp make security-scan` when the phase touched dependencies, manifests, workflows, or secrets handling; otherwise the secrets scan is enough.
+- Run `bobp make security-scan` and post the `SAST:` line.
 - Switch fixes vulnerable dependencies itself (tests and scan must pass afterward) and proposes patches for application source for Neo to apply.
 - **Depth scales with risk.** A phase with no security-relevant change gets a one-line quick pass that states what was checked. Never skip the post.
-- Post the verdict line `security gate (phase N): No blocking findings` or `Blocked SEC-NNN`. Any open High or Critical finding blocks the phase until it is fixed or the user accepts the risk.
+- Post the verdict line `security gate (phase N): No blocking findings`, `Blocked SEC-NNN`, or `Incomplete (<gap>)`, which does not clear the gate. Any open High or Critical finding blocks the phase until it is fixed or the user accepts the risk.
 
 **Handoff (clear):**
 ```bash
-bobp chat "Security gate phase N: No blocking findings. @Morpheus *lead review phase-N" --persona Switch --cmd "sec handoff" --to Morpheus
+bobp chat "Security gate phase N: No blocking findings. SAST: <ran; gaps>. @Morpheus *lead review phase-N" --persona Switch --cmd "sec handoff" --to Morpheus
 ```
 
 **Handoff (blocked):**
 ```bash
-bobp chat "Security gate phase N: Blocked SEC-NNN. Proposed fix in finding. @Neo *swe fix SEC-NNN" --persona Switch --cmd "sec reject" --to Neo
+bobp chat "Security gate phase N: Blocked SEC-NNN. SAST: <ran; gaps>. Proposed fix in finding. @Neo *swe fix SEC-NNN" --persona Switch --cmd "sec reject" --to Neo
 ```
+
 After the fix, Trin re-runs UAT, then Switch re-reviews (Anti-Loop applies: two failed rounds → Oracle, then user).
+
+**Handoff (incomplete):**
+```bash
+bobp chat "Security gate phase N: Incomplete. SAST: <ran; gaps>. Need: <approval or install>" --persona Switch --cmd "sec blocked" --to User
+```
 
 ### Step 6 — Morpheus: Code Review
 ```
@@ -290,7 +296,7 @@ Read [sprint close](references/sprint-close.md) when all phases have passed revi
 | 3a | Morpheus | `*lead review sprint plan` | Approve to start phase Bloop |
 | 4 | Neo | `*swe impl <phase N>` | → Trin UAT |
 | 5 | Trin | `*qa uat <phase N>` | → Switch security review |
-| 5a | Switch | `*sec review <phase N>` | Clear → Morpheus; Blocked → Neo `*swe fix` |
+| 5a | Switch | `*sec review <phase N>` | Clear → Morpheus; Blocked → Neo `*swe fix`; Incomplete → user |
 | 6 | Morpheus | `*lead review <phase N>` | Pass → next phase or Tank |
 | 6a | Tank | `*devops sdlc-check` | Pass → Oracle; regression → fix Bloop |
 | 7 | Oracle | `*ora groom` | → Smith testing |

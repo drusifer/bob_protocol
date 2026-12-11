@@ -36,7 +36,7 @@ def default_file_mode() -> int:
     return 0o666 & ~mask
 
 
-def write_text_safely(path: Path, text: str) -> None:
+def write_text_safely(path: Path, text: str, newline: "str | None" = None) -> None:
     """Write `text` to `path` without ever writing through a symlink at `path`.
 
     The project may be a cloned repository that planted a symlink where bobp
@@ -55,7 +55,7 @@ def write_text_safely(path: Path, text: str) -> None:
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(tmp, flags, 0o666)  # the umask applies; mkstemp would force 600
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as handle:
             if keep is not None and hasattr(os, "fchmod"):
                 os.fchmod(handle.fileno(), keep)  # before any content is written
             handle.write(text)

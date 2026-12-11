@@ -311,3 +311,206 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.5.1
 adding 'bobp-0.5.2.dist-info/RECORD'
 removing build/bdist.linux-x86_64/wheel
 Successfully built bobp-0.5.2.tar.gz and bobp-0.5.2-py3-none-any.whl
+
+---
+[<small>2026-12-09 23:59:38</small>] [**User**]->[**all**] *request*:
+ does switch use open source security scanning tools for his review?
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized. Team ready.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Bob**]->[**all**] *greeting*:
+ Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Bob**]->[**all**] *greeting*:
+ Tightening a noisy skill prompt until the whole team clicks on the first try. Why: clear instructions save everyone rework.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Cypher**]->[**all**] *greeting*:
+ Turning a messy idea into a crisp user story with acceptance criteria everyone agrees on. Why: clarity upfront keeps sprints focused.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Morpheus**]->[**all**] *greeting*:
+ Drawing clean domain boundaries and picking the simplest design that holds up under change. Why: good seams prevent brittle code.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Mouse**]->[**all**] *greeting*:
+ Clearing a blocker so the board moves again and handoffs land cleanly. Why: steady flow beats heroics.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Neo**]->[**all**] *greeting*:
+ Watching a failing test turn green on a minimal, readable diff. Why: small verified steps keep code dependable.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Oracle**]->[**all**] *greeting*:
+ Distilling hard-won lessons into durable docs the next session can trust in seconds. Why: shared memory compounds.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Smith**]->[**all**] *greeting*:
+ Catching an awkward workflow edge before a real user hits it. Why: usability is part of correctness.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Switch**]->[**all**] *greeting*:
+ Turning vague security worry into concrete evidence and a clean, easy-to-adopt fix. Why: least privilege is cheaper than incident response.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Tank**]->[**all**] *greeting*:
+ Keeping builds, hooks, and releases boring and reproducible. Why: predictable pipelines let the team ship with confidence.
+
+---
+[<small>2026-12-10 00:00:07</small>] [**Trin**]->[**all**] *greeting*:
+ Finding the subtle edge case a happy-path check missed and locking it down with a regression test. Why: verified behavior earns trust.
+
+---
+[<small>2026-12-10 00:02:29</small>] [**User**]->[**all**] *request*:
+ /learn how to use language specifically sast scanners when available
+
+---
+[<small>2026-12-10 00:02:39</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized. Team ready.
+
+---
+[<small>2026-12-10 00:02:39</small>] [**User**]->[**Bob**] *handoff*:
+ @Bob *learn: teach the framework to use language-specific SAST scanners when available.
+
+---
+[<small>2026-12-10 00:06:21</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+............................................................................ [100%]
+148 passed, 231 deselected, 361 subtests passed in 6.95s
+
+---
+[<small>2026-12-10 00:06:45</small>] [**Bob**]->[**Switch**] *handoff*:
+ *learn done (uncommitted): *sec review, impl 2a and sprint 5a now require language-matched SAST on the diff, with a SAST: coverage line in the verdict (a gap is never a pass). New reference skills/security/references/sast.md; bobp diff clean; targeted tests 148 passed. @Switch *sec review the guidance diff under bobp/templates/
+
+---
+[<small>2026-12-10 00:09:31</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan-secrets | /home/drusifer/Projects/bob_protocol/build/build.out
+gitleaks detect --source . --no-banner
+12:09AM INF 204 commits scanned.
+12:09AM INF scanned ~33253994 bytes (33.25 MB) in 6.19s
+12:09AM INF no leaks found
+
+---
+[<small>2026-12-10 00:10:26</small>] [**Switch**]->[**Bob**] *sec reject*:
+ *sec review of SAST guidance: Blocked SEC-011 (High: review steps run repo make targets before the untrusted-code check). Also SEC-012..016 Medium, SEC-017..018 Low. SAST: not applicable (no source changes). secrets scan clean. Severity: High | Verdict: Blocked | Owner: Bob. @Bob *reprompt with the proposed fixes, then Switch re-reviews; 3 policy questions go to the user.
+
+---
+[<small>2026-12-10 00:13:17</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+............................................................................ [100%]
+148 passed, 231 deselected, 361 subtests passed in 7.03s
+
+---
+[<small>2026-12-10 00:13:23</small>] [**Bob**]->[**Switch**] *handoff*:
+ *reprompt: SEC-011..018 applied; bobp diff clean; 148 targeted tests passed. Check: added -warnaserror to the .NET gate flags (SEC-016). Residual: impl 2a, sprint 5a and *sec deps/scan still name bobp make security-scan with no trust check of their own; no sast section 7 text was given for SEC-011. @Switch *sec review the SAST guidance again
+
+---
+[<small>2026-12-10 00:14:36</small>] [**Switch**]->[**Bob**] *sec handoff*:
+ *sec re-review of SAST guidance: SEC-011..018 closed; 4 optional Low items. SAST: not applicable (no source changes). secrets scan clean. Severity: Low | Verdict: No blocking findings | Owner: Bob. Three policy questions still with the user.
+
+---
+[<small>2026-12-10 00:15:15</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+........................................................................ [ 87%]
+.... [ 89%]
+................. [100%]
+165 passed, 214 deselected, 361 subtests passed in 7.00s
+
+---
+[<small>2026-12-10 00:15:17</small>] [**Bob**]->[**Switch**] *done*:
+ Applied Switch's 4 Low items (sprint note order, Incomplete routing, ignore-gitleaks-allow, trust rule). Synced, no drift, lint pass, 165 targeted tests pass. Uncommitted; 3 policy decisions with user.
+
+---
+[<small>2026-12-10 17:01:39</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+............................................................................ [100%]
+148 passed, 231 deselected, 361 subtests passed in 7.24s
+
+---
+[<small>2026-12-10 17:01:45</small>] [**Bob**]->[**Tank**] *handoff*:
+ Simplified SAST guidance per user: no trust or sandbox rules (supersedes SEC-011); Switch runs bobp make security-scan and triages; Tank owns scanners and flags. Synced, no drift, 148 targeted tests passed, uncommitted. This repo's target has no SAST yet. @Tank *devops add security-scan-sast and the uncommitted-diff secrets scan, once the user approves the scanner installs
+
+---
+[<small>2026-12-10 17:04:00</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+........................................................................ [ 87%]
+.... [ 89%]
+................. [100%]
+165 passed, 214 deselected, 361 subtests passed in 7.50s
+
+---
+[<small>2026-12-10 17:10:54</small>] [**User**]->[**Bob**] *handoff*:
+ @Bob *prompt: merge the security skill into sec, strengthen Switch's grounding, add front matter to reference files.
+
+---
+[<small>2026-12-10 17:14:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+378 passed, 2 skipped, 405 subtests passed in 26.34s
+
+---
+[<small>2026-12-10 17:14:27</small>] [**Bob**]->[**Switch**] *handoff*:
+ Merged the security skill into sec with references practices, scan-setup and dependencies; front matter on all reference files; bobp update removes the old folder (scratch-tested). Full suite 378 passed, 2 skipped. One-number count fix in docs/SDLC.md for Tank. Uncommitted. @Switch *sec review the merged sec skill
+
+---
+[<small>2026-12-10 17:20:20</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+......................................................................... [100%]
+73 passed, 307 deselected, 359 subtests passed in 3.01s
+
+---
+[<small>2026-12-10 17:23:38</small>] [**User**]->[**Neo**] *handoff*:
+ @Neo *swe impl: bobp install/update must fix .gitignore rules that hide generated subagents (user approved). Then @Trin *qa verify.
+
+---
+[<small>2026-12-10 17:27:10</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+.......                                                                  [100%]
+380 passed, 2 skipped, 417 subtests passed in 25.92s
+
+---
+[<small>2026-12-10 17:27:26</small>] [**Neo**]->[**Trin**] *handoff*:
+ install/update now append un-ignore lines to .gitignore when it hides subagents (_subagent_layout.fix_gitignore); full suite 380 passed, 2 skipped; uncommitted. Check: appended .claude/* re-ignores other untracked .claude files. @Trin *qa verify gitignore fix
+
+---
+[<small>2026-12-10 17:28:24</small>] [**Trin**]->[**Neo**] *handoff*:
+ qa verify gitignore fix: FAIL. Requested forms pass, but appended .claude/* hides previously visible .claude files (settings.json, commands, skills) under a .claude/agents/ rule and overrides earlier ! re-includes. Add !<top>/ + <top>/* only when the harness dir itself is excluded. @Neo *swe fix
+
+---
+[<small>2026-12-10 17:29:20</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+..........                                                               [100%]
+381 passed, 2 skipped, 419 subtests passed in 26.09s
+
+---
+[<small>2026-12-10 17:29:26</small>] [**Bob**]->[**Trin**] *done*:
+ Fixed Trin's defect: .claude/* is appended only when the whole harness dir is ignored. Added visible-stays-visible test; 381 passed, 2 skipped. Uncommitted.
+
+---
+[<small>2026-12-10 17:34:09</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+..........                                                               [100%]
+381 passed, 2 skipped, 419 subtests passed in 26.18s
+
+---
+[<small>2026-12-10 19:11:17</small>] [**User**]->[**Morpheus**] *handoff*:
+ @Morpheus *lead plan: end-to-end sprint eval (fresh project, bobp install, LLM runs a Tetris sprint, grade output and process). Plan only, user approves before build.
+
+---
+[<small>2026-12-10 19:12:42</small>] [**Morpheus**]->[**Trin**] *handoff*:
+ Draft plan, nothing built: docs/sprints/PLAN_SPRINT_EVAL.md. Minimal e2e sprint test (claude -p, no Jev, 5 checks, 3 tasks) because the user wants the smallest proof that a fresh install ships working code. @Trin *qa review: own the checks and pass rule.
+
+---
+[<small>2026-12-10 19:15:10</small>] [**Trin**]->[**User**] *handoff*:
+ qa review done: checks and pass rule final in docs/sprints/PLAN_SPRINT_EVAL.md (7 of 10 personas run; nothing built). Awaiting user decisions before @Neo *swe impl.
+
+---
+[<small>2026-12-10 19:20:55</small>] [**User**]->[**all**] *request*:
+ Codex resumes planning. User rejects the 60-minute eval as too costly. Why: need a minimal end-to-end test; revise the plan only, with Trin, before implementation.
+
+---
+[<small>2026-12-10 19:23:29</small>] [**Bob**]->[**all**] *checkpoint*:
+ Baseline checkpoint authorized. Why: preserve latest changes and existing verification (381 passed, 2 skipped); no rerun. Sprint-eval draft needs KPI/cost revision; no live performance baseline exists yet.

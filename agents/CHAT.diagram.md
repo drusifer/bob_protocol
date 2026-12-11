@@ -121,3 +121,101 @@ sequenceDiagram
     Tank->>All: "devops deploy"
     Note right of Tank: "Released bobp 0.5.1<br/>(commits 67ec4fe,<br/>2896be5 on origin/main,<br/>tag v0.5.1). Build PASS<br/>(dist/bobp-<br/>0.5.1.{tar.gz,whl}),<br/>release tests PASS (3…"
 ```
+
+## 📅 2026-12-09
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant User
+    participant All
+    Note over User,All: 📅 2026-12-09
+    User->>All: "request"
+    Note right of User: "does switch use open<br/>source security scanning<br/>tools for his review?"
+```
+
+## 📅 2026-12-10
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Bob
+    participant All
+    participant Cypher
+    participant Morpheus
+    participant Mouse
+    participant Neo
+    participant Oracle
+    participant Smith
+    participant Switch
+    participant Tank
+    participant Trin
+    participant User
+    Note over Bob,User: 📅 2026-12-10
+    Bob->>All: "ready"
+    Note right of Bob: "Bob Protocol<br/>initialized. Team ready."
+    Bob->>All: "greeting"
+    Note right of Bob: "Good morning, team! What<br/>is your favorite part of<br/>your job? Why: a quick<br/>check-in starts the day<br/>together."
+    Bob->>All: "greeting"
+    Note right of Bob: "Tightening a noisy skill<br/>prompt until the whole<br/>team clicks on the first<br/>try. Why: clear<br/>instructions save<br/>everyone rework."
+    Cypher->>All: "greeting"
+    Note right of Cypher: "Turning a messy idea<br/>into a crisp user story<br/>with acceptance criteria<br/>everyone agrees on. Why:<br/>clarity upfront keeps<br/>sprints focused."
+    Morpheus->>All: "greeting"
+    Note right of Morpheus: "Drawing clean domain<br/>boundaries and picking<br/>the simplest design that<br/>holds up under change.<br/>Why: good seams prevent<br/>brittle code."
+    Mouse->>All: "greeting"
+    Note right of Mouse: "Clearing a blocker so<br/>the board moves again<br/>and handoffs land<br/>cleanly. Why: steady<br/>flow beats heroics."
+    Neo->>All: "greeting"
+    Note right of Neo: "Watching a failing test<br/>turn green on a minimal,<br/>readable diff. Why:<br/>small verified steps<br/>keep code dependable."
+    Oracle->>All: "greeting"
+    Note right of Oracle: "Distilling hard-won<br/>lessons into durable<br/>docs the next session<br/>can trust in seconds.<br/>Why: shared memory<br/>compounds."
+    Smith->>All: "greeting"
+    Note right of Smith: "Catching an awkward<br/>workflow edge before a<br/>real user hits it. Why:<br/>usability is part of<br/>correctness."
+    Switch->>All: "greeting"
+    Note right of Switch: "Turning vague security<br/>worry into concrete<br/>evidence and a clean,<br/>easy-to-adopt fix. Why:<br/>least privilege is<br/>cheaper than incident<br/>response."
+    Tank->>All: "greeting"
+    Note right of Tank: "Keeping builds, hooks,<br/>and releases boring and<br/>reproducible. Why:<br/>predictable pipelines<br/>let the team ship with<br/>confidence."
+    Trin->>All: "greeting"
+    Note right of Trin: "Finding the subtle edge<br/>case a happy-path check<br/>missed and locking it<br/>down with a regression<br/>test. Why: verified<br/>behavior earns trust."
+    User->>All: "request"
+    Note right of User: "/learn how to use<br/>language specifically<br/>sast scanners when<br/>available"
+    Bob->>All: "ready"
+    Note right of Bob: "Bob Protocol<br/>initialized. Team ready."
+    User->>Bob: "handoff"
+    Note right of User: "@Bob *learn: teach the<br/>framework to use<br/>language-specific SAST<br/>scanners when available."
+    Bob->>Switch: "handoff"
+    Note right of Bob: "*learn done<br/>(uncommitted): *sec<br/>review, impl 2a and<br/>sprint 5a now require<br/>language-matched SAST on<br/>the diff, with a SAST:<br/>coverage line in…"
+    Switch->>Bob: "sec reject"
+    Note right of Switch: "*sec review of SAST<br/>guidance: Blocked<br/>SEC-011 (High: review<br/>steps run repo make<br/>targets before the<br/>untrusted-code check).<br/>Also SEC-012..016…"
+    Bob->>Switch: "handoff"
+    Note right of Bob: "*reprompt: SEC-011..018<br/>applied, bobp diff<br/>clean, 148 targeted<br/>tests passed. Check:<br/>added -warnaserror to<br/>the .NET gate flags<br/>(SEC-016). Re…"
+    Switch->>Bob: "sec handoff"
+    Note right of Switch: "*sec re-review of SAST<br/>guidance: SEC-011..018<br/>closed, 4 optional Low<br/>items. SAST: not<br/>applicable (no source<br/>changes). secrets scan<br/>clean. S…"
+    Bob->>Switch: "done"
+    Note right of Bob: "Applied Switch's 4 Low<br/>items (sprint note<br/>order, Incomplete<br/>routing, ignore-<br/>gitleaks-allow, trust<br/>rule). Synced, no drift,<br/>lint pass, 165 t…"
+    Bob->>Tank: "handoff"
+    Note right of Bob: "Simplified SAST guidance<br/>per user: no trust or<br/>sandbox rules<br/>(supersedes SEC-011),<br/>Switch runs bobp make<br/>security-scan and<br/>triages, Tank ow…"
+    User->>Bob: "handoff"
+    Note right of User: "@Bob *prompt: merge the<br/>security skill into sec,<br/>strengthen Switch's<br/>grounding, add front<br/>matter to reference<br/>files."
+    Bob->>Switch: "handoff"
+    Note right of Bob: "Merged the security<br/>skill into sec with<br/>references practices,<br/>scan-setup and<br/>dependencies, front<br/>matter on all reference<br/>files, bobp update…"
+    User->>Neo: "handoff"
+    Note right of User: "@Neo *swe impl: bobp<br/>install/update must fix<br/>.gitignore rules that<br/>hide generated subagents<br/>(user approved). Then<br/>@Trin *qa verify."
+    Neo->>Trin: "handoff"
+    Note right of Neo: "install/update now<br/>append un-ignore lines<br/>to .gitignore when it<br/>hides subagents (_subage<br/>nt_layout.fix_gitignore)<br/>, full suite 380 passed,<br/>2…"
+    Trin->>Neo: "handoff"
+    Note right of Trin: "qa verify gitignore fix:<br/>FAIL. Requested forms<br/>pass, but appended<br/>.claude/* hides<br/>previously visible<br/>.claude files<br/>(settings.json,<br/>commands…"
+    Bob->>Trin: "done"
+    Note right of Bob: "Fixed Trin's defect:<br/>.claude/* is appended<br/>only when the whole<br/>harness dir is ignored.<br/>Added visible-stays-<br/>visible test, 381<br/>passed, 2 skip…"
+    User->>Morpheus: "handoff"
+    Note right of User: "@Morpheus *lead plan:<br/>end-to-end sprint eval<br/>(fresh project, bobp<br/>install, LLM runs a<br/>Tetris sprint, grade<br/>output and process).<br/>Plan only,…"
+    Morpheus->>Trin: "handoff"
+    Note right of Morpheus: "Draft plan, nothing<br/>built: docs/sprints/PLAN<br/>_SPRINT_EVAL.md. Minimal<br/>e2e sprint test (claude<br/>-p, no Jev, 5 checks, 3<br/>tasks) because the use…"
+    Trin->>User: "handoff"
+    Note right of Trin: "qa review done: checks<br/>and pass rule final in d<br/>ocs/sprints/PLAN_SPRINT_<br/>EVAL.md (7 of 10<br/>personas run, nothing<br/>built). Awaiting user<br/>decisio…"
+    User->>All: "request"
+    Note right of User: "Codex resumes planning.<br/>User rejects the<br/>60-minute eval as too<br/>costly. Why: need a<br/>minimal end-to-end test,<br/>revise the plan only,<br/>with Trin…"
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Baseline checkpoint<br/>authorized. Why:<br/>preserve latest changes<br/>and existing<br/>verification (381<br/>passed, 2 skipped), no<br/>rerun. Sprint-eval<br/>draft…"
+```

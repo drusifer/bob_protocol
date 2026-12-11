@@ -37,12 +37,13 @@ class InstallPlacesRealSkillsTests(unittest.TestCase):
             _install(target)
             skills = target / ".agents" / "skills"
             names = {p.name for p in skills.iterdir()}
-            self.assertEqual(len(names), 34)
+            self.assertEqual(len(names), 33)
             for persona, role in _skill_layout.PERSONA_ROLE_SKILLS.items():
                 self.assertNotIn(persona, names)
                 self.assertIn(role, names)
-            for shared in ("sprint", "make", "chat", "security"):
+            for shared in ("sprint", "make", "chat"):
                 self.assertIn(shared, names)
+            self.assertNotIn("security", names)
             for name in names:
                 skill_md = skills / name / "SKILL.md"
                 self.assertTrue(skill_md.is_file() and not skill_md.is_symlink(), name)

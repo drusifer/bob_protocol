@@ -102,7 +102,7 @@ Open your agent harness (Claude Code, Codex, Gemini CLI, Cursor, Copilot, or Ant
 User: *init
 ```
 
-**Bob** checks the project setup (10 persona subagents, 34 skills under `.agents/skills/`), reads `agents/CHAT.md` and `agents/PROJECT.md`, posts that the team is ready, and prints the team quick reference:
+**Bob** checks the project setup (10 persona subagents, 33 skills under `.agents/skills/`), reads `agents/CHAT.md` and `agents/PROJECT.md`, posts that the team is ready, and prints the team quick reference:
 
 ```text
 [bob]->[all] *ready*:

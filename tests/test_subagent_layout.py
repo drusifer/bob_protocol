@@ -299,6 +299,72 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
             [".claude/agents/", ".codex/agents/", ".gemini/agents/"],
         )
 
+    def test_fix_gitignore_appends_rules_that_git_honours(self) -> None:
+        agent = ".claude/agents/neo.md"
+        forms = (".claude", ".claude/", "/.claude", "**/.claude", ".claude/**", ".claude/*",
+                 ".claude\n!.claude/agents/", ".claude/**\n!.claude/agents/",
+                 ".claude/agents", ".claude/agents/", ".claude/agents/*", ".claude/agents/**")
+        for index, form in enumerate(forms):
+            with self.subTest(form=form):
+                proj = self._tmp_project(f"gitignore_fix_{index}")
+                subprocess.run(["git", "init", "-q", str(proj)], check=True)
+                (proj / ".claude" / "agents").mkdir(parents=True, exist_ok=True)
+                (proj / agent).write_text("x\n", encoding="utf-8")
+                gi = proj / ".gitignore"
+                gi.write_bytes(f"{form}\r\nbuild/".encode())
+                check = ["git", "-C", str(proj), "-c", f"core.excludesFile={os.devnull}",
+                         "check-ignore", "--no-index", "-q", agent]
+                self.assertEqual(subprocess.run(check).returncode, 0)
+
+                added, warning = _subagent_layout.fix_gitignore(proj)
+
+                self.assertEqual(warning, "")
+                self.assertEqual(subprocess.run(check).returncode, 1)
+                fixed = f"{form}\r\nbuild/\r\n" + "".join(f"{rule}\r\n" for rule in added)
+                self.assertEqual(gi.read_bytes(), fixed.encode())
+                self.assertEqual(_subagent_layout.fix_gitignore(proj), ([], ""))
+
+    def test_fix_gitignore_keeps_visible_files_visible(self) -> None:
+        forms = (".claude/agents/", ".claude/*\n!.claude/settings.json\n.claude/agents/")
+        for index, form in enumerate(forms):
+            with self.subTest(form=form):
+                proj = self._tmp_project(f"gitignore_keep_{index}")
+                subprocess.run(["git", "init", "-q", str(proj)], check=True)
+                (proj / ".gitignore").write_text(f"{form}\n", encoding="utf-8")
+
+                _subagent_layout.fix_gitignore(proj)
+
+                for name, code in ((".claude/settings.json", 1), (".claude/agents/neo.md", 1)):
+                    check = ["git", "-C", str(proj), "-c", f"core.excludesFile={os.devnull}",
+                             "check-ignore", "--no-index", "-q", name]
+                    self.assertEqual(subprocess.run(check).returncode, code, name)
+
+    def test_fix_gitignore_dry_run_missing_visible_and_symlink(self) -> None:
+        proj = self._tmp_project("gitignore_untouched")
+        gi = proj / ".gitignore"
+        gi.unlink(missing_ok=True)
+        self.assertEqual(_subagent_layout.fix_gitignore(proj), ([], ""))
+        self.assertFalse(gi.exists())
+
+        gi.write_text(".claude/*\n!.claude/agents/\n", encoding="utf-8")
+        self.assertEqual(_subagent_layout.fix_gitignore(proj), ([], ""))
+
+        gi.write_text(".codex\n", encoding="utf-8")
+        added, _ = _subagent_layout.fix_gitignore(proj, dry_run=True)
+        self.assertEqual(
+            added, ["!.codex/", ".codex/*", "!.codex/agents/", "!.codex/agents/**"]
+        )
+        self.assertEqual(gi.read_text(encoding="utf-8"), ".codex\n")
+
+        outside = proj.parent / "gitignore_untouched_outside"
+        outside.write_text(".claude\n", encoding="utf-8")
+        gi.unlink()
+        gi.symlink_to(outside)
+        added, warning = _subagent_layout.fix_gitignore(proj)
+        self.assertEqual(added, [])
+        self.assertIn("Claude will not see", warning)
+        self.assertEqual(outside.read_text(encoding="utf-8"), ".claude\n")
+
     def test_control_chars_sanitized_in_error_and_summary(self) -> None:
         evil = "evil\x1b[31m\x07\u202ename"
         proj = self._tmp_project("ctrl_sanitize")
@@ -329,25 +395,26 @@ class TestSubagentCliIntegration(unittest.TestCase):
         proj, env = self._tmp_env("e2e_flow")
         (proj / ".gitignore").write_text(".claude\n", encoding="utf-8")
 
-        # 1. Install generates 30 subagents and warns about .claude in .gitignore.
+        # 1. Install generates 30 subagents and fixes the .gitignore rule that hid them.
         r_inst = _run_cli("install", str(proj), env=env)
         self.assertEqual(r_inst.returncode, 0, r_inst.stderr)
         self.assertIn(".claude/agents/", r_inst.stdout)
         self.assertIn(".codex/agents/", r_inst.stdout)
         self.assertIn(".gemini/agents/", r_inst.stdout)
-        self.assertIn(".gitignore", r_inst.stdout)
+        self.assertIn("+ !.claude/agents/", r_inst.stdout)
+        self.assertIn("!.claude/agents/**\n", (proj / ".gitignore").read_text(encoding="utf-8"))
         self.assertEqual(len(list((proj / ".claude/agents").glob("*.md"))), 10)
         self.assertEqual(len(list((proj / ".codex/agents").glob("*.toml"))), 10)
         self.assertEqual(len(list((proj / ".gemini/agents").glob("*.md"))), 10)
         self.assertTrue((proj / "agents" / ".bobp-inventory").is_file())
 
-        # 2. Update --dry-run previews exact paths, surfaces .gitignore warning, writes nothing.
+        # 2. Update --dry-run previews exact paths, with .gitignore already fixed, writes nothing.
         neo_claude = proj / ".claude/agents/neo.md"
         neo_claude.write_text("DRIFTED\n", encoding="utf-8")
         r_dry = _run_cli("update", "--dry-run", str(proj), env=env)
         self.assertEqual(r_dry.returncode, 0, r_dry.stderr)
         self.assertIn(".claude/agents/neo.md", r_dry.stdout)
-        self.assertIn(".gitignore", r_dry.stdout)
+        self.assertNotIn(".gitignore", r_dry.stdout)
         self.assertEqual(neo_claude.read_text(encoding="utf-8"), "DRIFTED\n")
 
         # 3. Diff reports drifted owned subagent and ignores custom user subagent.

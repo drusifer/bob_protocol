@@ -1,3 +1,8 @@
+---
+name: sdlc-guide
+description: How to author and audit docs/SDLC.md. Use when creating, updating, or conformance-checking it (*devops sdlc, *devops sdlc-check).
+---
+
 # `docs/SDLC.md` Authoring & Conformance Guide
 
 `docs/SDLC.md` is the project's source of truth for change management, owned by Tank. Other personas read it instead of guessing; where generic workflow skills disagree with `docs/SDLC.md`, the SDLC wins and whoever notices reports it to Tank (`@Tank *devops sdlc <what and why>`).

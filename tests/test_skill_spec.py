@@ -22,7 +22,7 @@ BOBP_CMD_RE = re.compile(
     r"(?:`bobp\s|\bbobp\s+(?:chat|make|merge|tldr|install|update|pull|clean|diff|"
     r"update|persona-eval|trace-annotate|chat-diagram|chat-report))"
 )
-GOTCHAS_REQUIRED = ("make", "security", "bob-protocol", "sprint", "build-env")
+GOTCHAS_REQUIRED = ("make", "sec", "bob-protocol", "sprint", "build-env")
 
 
 def packaged_skills() -> "list[tuple[str, Path]]":
@@ -47,7 +47,7 @@ def frontmatter(path: Path) -> "tuple[dict[str, str], str]":
 class PackagedSkillSpecTests(unittest.TestCase):
     def test_packaged_skills_are_found(self):
         names = [name for name, _ in packaged_skills()]
-        self.assertEqual(len(names), 34)
+        self.assertEqual(len(names), 33)
         self.assertFalse(set(names) & set(PERSONA_ROLE_SKILLS), "no skill may share a persona name")
         self.assertEqual(list(TEMPLATES.glob("*/SKILL.md.txt")), [])
 
@@ -87,6 +87,17 @@ class PackagedSkillSpecTests(unittest.TestCase):
                     for target in re.findall(r"references/([\w.-]+\.md)", line):
                         self.assertRegex(line.lower(), r"\bwhen\b|\bif\b")
                         self.assertTrue((path.parent / "references" / target).is_file())
+
+    def test_reference_files_have_name_and_description_frontmatter(self):
+        references = sorted((TEMPLATES / "skills").glob("*/references/*.md"))
+        self.assertTrue(references)
+        for path in references:
+            with self.subTest(reference=f"{path.parent.parent.name}/{path.name}"):
+                keys, _ = frontmatter(path)
+                self.assertEqual(set(keys), {"name", "description"})
+                self.assertEqual(keys["name"], path.stem)
+                self.assertRegex(keys["description"], TRIGGER_RE)
+                self.assertLessEqual(len(keys["description"]), 1024)
 
     def test_description_states_when_to_use(self):
         for directory, path in packaged_skills():

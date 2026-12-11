@@ -18,8 +18,8 @@ TLDR:
     bobp ships and removes what earlier versions left behind; it never rewrites
     existing state.md, CHAT.md, lessons, memory or PROJECT.md. install is the same
     operation on a project without agents/. Both run one pre-flight over the
-    project tree before writing anything. Neither runs another tool or edits
-    .gitignore.
+    project tree before writing anything. Neither runs another tool. The only
+    edit to .gitignore is appending rules that un-ignore the generated subagents.
 """
 
 import contextlib
@@ -73,16 +73,6 @@ def _preflight(target: Path, tmpl: Path) -> None:
 def _print_lines(lines: "list[str]") -> None:
     for line in lines:
         print(line)
-
-
-def _warn_hidden_subagents(target: Path) -> None:
-    hidden = _subagent_layout.gitignore_hides_subagents(target)
-    if hidden:
-        joined = ", ".join(_skill_layout.printable(d) for d in hidden)
-        print(
-            f"Note: .gitignore hides generated subagent directory(ies) ({joined}) from Git. "
-            "Use an allowlist (e.g. `.claude/*` + `!.claude/agents/`) if you want to commit them."
-        )
 
 
 _TEMPLATE_CHECK_RE = re.compile(
@@ -248,8 +238,15 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat") -> None:
     actions += _skill_layout.ensure_root_agents_md(target, tmpl, dry_run=dry_run)
     actions += _skill_layout.remove_old_records(target, dry_run=dry_run)
     actions += _old_makefiles.remove_old_makefiles(target, dry_run=dry_run)
+    ignore_rules, ignore_warning = _subagent_layout.fix_gitignore(target, dry_run=dry_run)
+    if ignore_rules:
+        actions.append(_skill_layout.Action("replace", ".gitignore", "un-ignore the subagents"))
     _print_lines(_skill_layout.render(actions, dry_run=dry_run))
-    _warn_hidden_subagents(target)
+    if ignore_rules:
+        print(f"Lines {'to append' if dry_run else 'appended'} to .gitignore:")
+        _print_lines([f"  + {rule}" for rule in ignore_rules])
+    if ignore_warning:
+        print(ignore_warning)
     if dry_run:
         print("Dry-run complete. No files were modified.")
         return

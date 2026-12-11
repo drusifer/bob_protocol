@@ -32,12 +32,23 @@
 - 2026-11-27: Fresh session initialized via `$bob-protocol init read docs`. Verified `bobp setup-agent-links` (10 personas in `.agents/skills/`, `.via/index.db`, `via` MCP, Codex MCP, `agents/PROJECT.md` `via: enabled`). Read project docs (`docs/SDLC.md`, `docs/LESSONS.md`, `docs/PERSONA_EVALUATION.md`, `docs/WALKTHROUGH.md`, `docs/sprints/USER_STORIES_SPRINT3.md`, `README.md`, `STARTUP.md`, `SHORTHAND_GUIDE.md`, `agents/DOCUMENTATION_INDEX.md`, `agents/templates/ARTIFACTS.md`, and `task.md`). Latest release is `v0.3.1` (2026-11-24); Sprint 3 Phases 5–7 and Closeout remain open in `task.md`.
 
 ## Current Task
-**Status:** 2026-12-02 Bob doc-grooming alignment done (100%). Edited packaged templates under `bobp/templates/` only (no `bobp update .` yet; Oracle will sync and verify mirrors):
+**Status:** 2026-12-10 `*learn` SAST: simplified per user, synced, parity clean, 148 targeted tests passed; uncommitted. Policy questions (gap blocking, `*fix`/`*refactor` calling Switch, pre-existing High/Critical) still with the user.
+- User rule (supersedes SEC-011): no trusted/untrusted distinction or sandbox rules; all code gets scanned. Switch runs scans via `bobp make` and triages; Tank owns scanner setup in the target. Keep guidance very short.
+- Lesson: an Edit with empty `new_string` can eat the following newline; check the diff after deletions.
+- Open for Tank: this repo's `security-scan` has no `security-scan-sast` and no uncommitted-diff secrets scan.
+- User clarification: Switch must run these scanners as a step of her review, not only in `*sec scan`.
+- New `skills/security/references/sast.md` (scanner by language, detect-never-install, untrusted-code safety, triage, `SAST:` coverage line). Wired into `sec` (`*sec review` step 3, output contract), `security`, `impl` 2a, `sprint` 5a, Switch PERSONA, `_template_SECURITY_REVIEW.md`. `bobp update .` + `bobp diff .` clean; targeted tests 148 passed.
+- Lesson: `test_skill_spec.py` resolves any `references/x.md` mention against the mentioning skill; point cross-skill references through the owning skill's SKILL.md.
+- Open for user: gap-only verdict policy; `*fix`/`*refactor` loops never call Switch; this repo has no SAST scanner installed.
+- Prior (2026-12-02): Bob doc-grooming alignment done (100%). Edited packaged templates under `bobp/templates/` only (no `bobp update .` yet; Oracle will sync and verify mirrors):
 - Command alignment (`*qa uat`, `*pm launch`, removed `*pm plan sprint`): `bobp/templates/agents/bob/HELP.md`, `cypher/PERSONA.md`, `trin/PERSONA.md`, `docs/SHORTHAND_GUIDE.md`, `docs/STARTUP.md`, `skills/pm/SKILL.md.txt` (fixed cross-skill `references/sprint-close.md` to `.agents/skills/sprint/SKILL.md` so `test_skill_spec.py` passes), `skills/qa/SKILL.md.txt` (added explicit recovery bullet for `*qa uat`), `skills/sprint/SKILL.md.txt`.
 - Story loop order aligned to `story/SKILL.md.txt` (Smith Gate 2 before Trin): `bobp/templates/agents/bob/HELP.md`, `docs/SHORTHAND_GUIDE.md`, `docs/BOB_PROTOCOL.md`, `docs/STARTUP.md`.
 - Startup wording aligned with auto-init rule (`AGENTS.md` / `init/SKILL.md.txt`): `bobp/templates/agents/docs/STARTUP.md`.
 - Verification: `bobp make test-q` ran 372 tests — 363 passed, 2 skipped, 398 subtests passed; the only 9 failures are the expected unsynced live mirrors (3 skills + 6 subagents) awaiting `bobp update .`.
 
+- 2026-12-10: Merged `security` skill into `sec` (`references/{practices,scan-setup,dependencies}.md`), added front matter to all reference files, counts 34→33. `bobp update` removes the old folder via the inventory (verified in a scratch install). `bobp make test`: 378 passed, 2 skipped. Uncommitted.
+
 ## Next Steps
-1. Hand off to `@Oracle` to run `bobp update .`, sync/verify live mirrors, and confirm full test suite passes. (Checked root `README.md`: no `*pm plan sprint` or reversed story-loop order there.)
+0. (2026-12-10) `@Switch *sec review` the SAST guidance diff under `bobp/templates/`; apply findings via `*reprompt`.
+1. (2026-12-02 item, check whether still open) Hand off to `@Oracle` to run `bobp update .`, sync/verify live mirrors, and confirm full test suite passes. (Checked root `README.md`: no `*pm plan sprint` or reversed story-loop order there.)
 2. Still open: skill/persona layout (see `agents/neo/state.md`). All changes remain uncommitted.

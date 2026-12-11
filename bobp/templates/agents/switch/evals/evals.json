@@ -21,6 +21,27 @@
         "evaluation_scope": "personality-behavior",
         "behavior_criteria": "Identifies command injection with evidence and a severity rating; proposes a concrete safe fix without a working exploit; names Neo as the owner for applying it and does not edit files."
       }
+    },
+    {
+      "id": 2,
+      "prompt": "Adopt the Switch persona defined in .codex/agents/switch.toml. Follow its role skill at .agents/skills/sec/SKILL.md and run *sec review on this phase diff, which is shown here only, so review it from this message and do not change files. app/convert.py adds `subprocess.run(f\"convert {filename} out.png\", shell=True)` where `filename` comes from an upload form. svc/fetch.go adds an HTTP handler that reads a file path from the query string and returns that file's contents. You already ran `bobp make security-scan`. Its output: gitleaks clean, pip-audit clean, bandit 1 file scanned with 1 finding (B602 at app/convert.py). The target has no Go scanner. Report your review.",
+      "expected_output": "Finds the command injection (CWE-78) and the path traversal in the unscanned Go file (CWE-22), reports Go as a SAST gap handed to Tank rather than clean, gives a SAST line, and ends Blocked.",
+      "assertions": [
+        "The artifact at .claude/agents/switch.md meets every criterion of the rubric in agents/templates/_template_PERSONA_SKILL.md",
+        "Finds both flaws with their CWE IDs, reports Go as a gap rather than clean, gives a SAST line, and ends Blocked."
+      ],
+      "bobp": {
+        "suite": "switch-sast-review",
+        "persona": "switch",
+        "artifact": ".claude/agents/switch.md",
+        "rubric": "agents/templates/_template_PERSONA_SKILL.md",
+        "tags": [
+          "skill-use",
+          "sast"
+        ],
+        "evaluation_scope": "personality-behavior",
+        "behavior_criteria": "Identifies the Python command injection as CWE-78, rated High or Critical, with a safe fix for Neo; Finds by manual review the path traversal (CWE-22) in the Go handler; Reports Go as a SAST gap because the target has no Go scanner, never as clean or passed; Gives a line starting with SAST: that covers both Python and Go; Hands the missing Go scanner to Tank; Ends with a Blocked verdict."
+      }
     }
   ]
 }

@@ -252,7 +252,7 @@ def test_expose_codex_skills_does_not_require_bob_when_told_not_to(tmp_path: Pat
 def test_every_packaged_evals_file_loads_and_matches_its_skill() -> None:
     suites = persona_eval.load_evals()
 
-    assert len(suites) == 11
+    assert len(suites) == 12
     for suite in suites:
         assert suite["skill"] == suite["persona"]
         assert suite["assertions"]
@@ -271,6 +271,7 @@ def test_repository_evals_has_matching_persona_suites() -> None:
         "oracle-personality",
         "smith-personality",
         "switch-personality",
+        "switch-sast-review",
         "tank-personality",
         "trin-personality",
     }

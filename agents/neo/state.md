@@ -20,18 +20,17 @@
 ## Current Task
 - **Status:** Handed off to Trin
 - **Assigned to:** Neo
-- **Started:** 2026-12-02
-- **Description:** `*swe fix` on `tests/test_persona_eval.py` to remove hardcoded npm eval package version pins after `promptfoo` 0.125.1 → 0.126.0 upgrade.
-- **Progress:** 100% — reproduced failure, applied surgical fix, verified 108/108 persona_eval tests pass, handed off to `@Trin *qa test`.
-- **Blockers:** None (layout discussion from 2026-11-29 remains open separately, waiting on owner).
-- **Consultations:** None.
+- **Started:** 2026-12-10
+- **Description:** `*swe impl`: `bobp install`/`update` fix a root `.gitignore` that hides the generated subagents (user approved).
+- **Progress:** 100%. Owner chose KISS: append `!.claude/`, `.claude/*`, `!.claude/agents/`, `!.claude/agents/**` (per hidden harness), never rewrite lines. `fix_gitignore` in `bobp/tools/_subagent_layout.py`. `bobp make test`: 380 passed, 2 skipped. Uncommitted.
+- **Known limits:** only literal rules naming a harness dir are detected (not `.*`, `agents/`, `*.md`, nested/info-exclude/global excludes); appended `.claude/*` re-ignores other untracked files there and overrides earlier re-includes.
+- **Blockers:** None.
 
 ## Next Steps
-- **Immediate next action:** Await `@Trin *qa test` verification results and owner direction on commit/release.
-- **Waiting on:** Trin (`*qa test`), Owner (commit/version bump/layout).
+- **Immediate next action:** Await `@Trin *qa verify`, then owner direction on commit/release.
+- **Waiting on:** Trin, Owner.
 - **Planned work:** Only if asked:
-  - Uncommitted: `tests/test_persona_eval.py`, `agents/neo/state.md`, `agents/CHAT.md`, plus prior uncommitted doc/security changes.
   - Shipped instructions still say `$persona` invokes a persona in Codex, which no longer works.
 
 ---
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-10*

@@ -70,7 +70,7 @@ class RemovalTests(_Project):
             self.assertFalse((self.skills / name).exists(), name)
             self.assertIn(f"  - .agents/skills/{name}", out)
         self.assertFalse(_skill_layout.read_manifest(self.root / "agents") & set(PERSONAS))
-        self.assertEqual(len([p for p in self.skills.iterdir()]), 34)
+        self.assertEqual(len([p for p in self.skills.iterdir()]), 33)
         self.assertIn("No changes.", _run(_bob_manage.update, self.root)[1])
 
     def test_dry_run_previews_removal_and_writes_nothing(self):

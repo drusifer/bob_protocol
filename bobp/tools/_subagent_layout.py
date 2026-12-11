@@ -416,35 +416,72 @@ def place_subagents(project: Path, tmpl: Path, dry_run: bool = False) -> "list[A
 
 
 def gitignore_hides_subagents(project: Path) -> "list[str]":
-    """Return harness subagent dirs (e.g. `.claude/agents/`) hidden by `<project>/.gitignore`."""
+    """Return harness subagent dirs (e.g. `.claude/agents/`) hidden by `<project>/.gitignore`.
+
+    Only literal rules naming a harness directory are recognised, and the last match
+    wins. Git needs three things to be un-ignored: the harness directory, its
+    `agents/` directory and the files in it.
+    """
+    return [hdir for hdir, excluded in _gitignore_exclusions(project).items() if any(excluded)]
+
+
+def _gitignore_exclusions(project: Path) -> "dict[str, list[bool]]":
+    """Per subagent dir: is the harness dir, its `agents/` dir, or the agent files ignored?"""
     text = _read_regular_safe(project, ".gitignore", MAX_GITIGNORE_BYTES)
     if text is None:
-        return []
-    lines = [
-        line.strip()
-        for line in text.splitlines()
-        if line.strip() and not line.strip().startswith("#")
-    ]
-    hidden: list[str] = []
+        return {}
+    rules: "list[tuple[str, bool]]" = []  # (pattern, negated)
+    for line in text.lstrip("\ufeff").splitlines():
+        line = line.strip()
+        pattern = line.removeprefix("!")
+        rules.append((pattern.removeprefix("**/").removeprefix("/"), pattern != line))
+
+    exclusions: "dict[str, list[bool]]" = {}
     for harness in HARNESS_ORDER:
         hdir, _ = HARNESS_SPECS[harness]
         top = hdir.split("/")[0]  # e.g. ".claude"
-        wholesale = {top, f"{top}/", f"/{top}", f"/{top}/"}
-        wildcard = {f"{top}/*", f"/{top}/*", f"{top}/**", f"/{top}/**"}
-        negations = {f"!{hdir}", f"!{hdir}/", f"!/{hdir}", f"!/{hdir}/"}
+        matchers = (
+            {top, f"{top}/"},  # the harness directory
+            {f"{top}/*", f"{top}/**", f"{top}/**/", hdir, f"{hdir}/"},  # agents/
+            {f"{top}/**", f"{hdir}/*", f"{hdir}/**"},  # the agent files
+        )
+        excluded = [False, False, False]
+        for pattern, negated in rules:
+            for level, patterns in enumerate(matchers):
+                if pattern in patterns:
+                    excluded[level] = not negated
+        exclusions[f"{hdir}/"] = excluded
+    return exclusions
 
-        if any(line in wholesale for line in lines):
-            hidden.append(f"{hdir}/")
+
+def fix_gitignore(project: Path, dry_run: bool = False) -> "tuple[list[str], str]":
+    """Append rules to `<project>/.gitignore` so Git (and Claude) can see the subagents.
+
+    Existing lines are never rewritten: the last match wins, so appending is enough.
+    Returns `(rules appended, warning)`. A missing file is not created.
+    """
+    path = project / ".gitignore"
+    if not os.path.lexists(path):
+        return [], ""
+    text = _read_regular_safe(project, ".gitignore", MAX_GITIGNORE_BYTES)
+    if text is None:
+        return [], (
+            "Warning: .gitignore is a symlink, not a regular UTF-8 file, or too large, so it "
+            "was left alone. If it ignores the agents directories, Claude will not see the agents."
+        )
+    added: list[str] = []
+    for hdir, excluded in _gitignore_exclusions(project).items():
+        if not any(excluded):
             continue
-        is_hidden = False
-        for line in lines:
-            if line in wildcard:
-                is_hidden = True
-            elif line in negations:
-                is_hidden = False
-        if is_hidden:
-            hidden.append(f"{hdir}/")
-    return hidden
+        top = hdir.split("/")[0]
+        if excluded[0]:  # whole harness dir ignored: re-include it, keep the rest ignored
+            added += [f"!{top}/", f"{top}/*"]
+        added += [f"!{hdir}", f"!{hdir}**"]
+    if added and not dry_run:
+        eol = "\r\n" if "\r\n" in text else "\n"
+        separator = "" if text.endswith("\n") else eol
+        write_text_safely(path, text + separator + eol.join(added) + eol, newline="")
+    return added, ""
 
 
 def diff_subagents(project: Path, tmpl: Path) -> "list[str]":

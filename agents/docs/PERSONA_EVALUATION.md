@@ -38,7 +38,7 @@ With no `ANTHROPIC_API_KEY`, the Claude target uses your Claude Code login and c
 
 ## Find and run evaluations
 
-List the 11 suites discovered from packaged per-skill `evals/evals.json` files (persona suites stay in the package and are not installed into the project):
+List the 12 suites discovered from packaged per-skill `evals/evals.json` files (persona suites stay in the package and are not installed into the project):
 
 ```bash
 uv run bobp persona-eval --list

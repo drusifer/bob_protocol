@@ -1,3 +1,8 @@
+---
+name: loop-rubric
+description: Rubric (LOOP_SPRINT) for how well the sprint process worked. Use when evaluating the sprint process.
+---
+
 ## Loop Effectiveness Rubric (`LOOP_SPRINT`)
 
 Reviewed by Morpheus (at Step 3a Plan Review) or Smith/Oracle (at Sprint Close) or during `*judge sprint`.

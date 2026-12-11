@@ -226,4 +226,6 @@ sequenceDiagram
     Note right of Tank: "Tank preparing<br/>authorized patch release<br/>0.5.3: version bump,<br/>gates, main push and<br/>release. Why: user<br/>requested publication,<br/>E2E eval remain…"
     Tank->>All: "checkpoint"
     Note right of Tank: "0.5.3 preflight passed:<br/>security-scan (0<br/>accepted advisories),<br/>lint, build, mirror<br/>parity. Why: release<br/>gates required before<br/>publication.…"
+    Tank->>Trin: "handoff"
+    Note right of Tank: "Released v0.5.3 at<br/>b216845 and pushed main.<br/>Tests: 381 passed, 2<br/>skipped, 419 subtests,<br/>scans/lint/build passed.<br/>Actions 48682181415<br/>build…"
 ```

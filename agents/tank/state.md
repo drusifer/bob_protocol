@@ -1,6 +1,7 @@
 # Agent State
 
 ## Context
+- 0.5.3 published as GitHub Release at https://github.com/drusifer/bob_protocol/releases/tag/v0.5.3, tag v0.5.3 at b2168453ba8396f6a24b720e132ec73dab937d33. Main pushed. `bobp make release` passed: 381 passed, 2 skipped, 419 subtests. Actions run 48682181415 build succeeded; publish job 149635878600 waits for the pypi environment reviewer (drusifer). PyPI publication and live smoke are pending, not claimed complete.
 - 2026-12-10: User authorized version bump, commit, main push and release. Preparing patch 0.5.3 from baseline ab58abb; include Mouse's EVAL-E2E deferral documentation. Version and inventory synchronized; `uv run bobp diff .` clean. `bobp make security-scan`, `lint`, and `build` passed; no accepted dependency advisories. Wheel and sdist built for 0.5.3. Release target will run its mandatory full suite. No live persona evals authorized; Switch behavior eval remains unrun.
 - 2026-12-02 (`*devops deploy` `0.5.1`, user-authorized):
   - Pre-release gates confirmed green: Switch `bobp make security-scan` PASS (0 vulnerabilities, 0 accepted risks after `promptfoo@0.126.0` + npm overrides), Trin `bobp make test` PASS (`363 passed, 2 skipped`, 407 subtests) + `bobp make lint` PASS (`21/21` Mermaid blocks across 8 files) + `uv run bobp diff .` clean.
@@ -15,8 +16,8 @@
 - Ownership: Tank owns `docs/SDLC.md`, build tooling, CI/release pipelines, and eval runner; Trin owns gate assertions/sign-off; Switch owns security scans/audits; Morpheus owns architecture; Bob owns personas.
 
 ## Current Task
-**Status:** 0.5.3 release in progress (2026-12-10): pre-release scans/lint/build passed; committing version and authorized backlog changes before push and release.
+**Status:** GitHub release complete; PyPI publication awaits environment approval (2026-12-10). Release audit state/chat will be committed and pushed separately to keep the workspace clean; v0.5.3 remains on the release commit.
 
 ## Next Steps
-1. Push main, run `bobp make release`, inspect the v0.5.3 GitHub Actions run and record its result.
-2. If the pypi environment awaits reviewer approval, report the run URL; after publication hand off to Trin for live package smoke verification.
+1. Owner reviews and approves the pypi environment deployment at https://github.com/drusifer/bob_protocol/actions/runs/48682181415 (Review deployments → pypi → Approve and deploy).
+2. Verify publish job succeeds, then hand off to Trin for live package smoke verification of bobp 0.5.3. Do not rerun the release target or move the existing tag.

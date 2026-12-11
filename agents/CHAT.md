@@ -537,3 +537,14 @@ Successfully built bobp-0.5.3.tar.gz and bobp-0.5.3-py3-none-any.whl
 ---
 [<small>2026-12-10 19:29:59</small>] [**Tank**]->[**all**] *checkpoint*:
  0.5.3 preflight passed: security-scan (0 accepted advisories), lint, build, mirror parity. Why: release gates required before publication. Committing authorized backlog deferral and version bump; release target runs its mandatory tests.
+
+---
+[<small>2026-12-10 19:30:33</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /home/drusifer/Projects/bob_protocol/build/build.out
+gh release create v0.5.3 --generate-notes --title "bobp 0.5.3"
+https://github.com/drusifer/bob_protocol/releases/tag/v0.5.3
+* [new tag]         v0.5.3 -> v0.5.3
+
+---
+[<small>2026-12-10 19:31:25</small>] [**Tank**]->[**Trin**] *handoff*:
+ Released v0.5.3 at b216845 and pushed main. Tests: 381 passed, 2 skipped, 419 subtests; scans/lint/build passed. Actions 48682181415 build succeeded; PyPI publish waits for owner pypi environment approval. Why: protected release gate. @Trin *qa verify live bobp 0.5.3 after approval/publication.

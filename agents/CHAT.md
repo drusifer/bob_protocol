@@ -290,3 +290,10 @@ Successfully built bobp-0.6.0.tar.gz and bobp-0.6.0-py3-none-any.whl
 ---
 [<small>2026-12-17 01:13:37</small>] [**Tank**]->[**all**] *deploy*:
  v0.6.0 release preflight passed: version bumped to 0.6.0, bobp update/diff 0 drift, security-scan 0 leaks/0 advisories, lint PASS, build produced bobp-0.6.0 wheel & sdist. Proceeding to commit, push main, and run bobp make release.
+
+---
+[<small>2026-12-17 01:14:39</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /home/drusifer/Projects/bob_protocol/build/build.out
+gh release create v0.6.0 --generate-notes --title "bobp 0.6.0"
+https://github.com/drusifer/bob_protocol/releases/tag/v0.6.0
+* [new tag]         v0.6.0 -> v0.6.0

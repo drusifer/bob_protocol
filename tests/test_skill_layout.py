@@ -37,7 +37,13 @@ class InstallPlacesRealSkillsTests(unittest.TestCase):
             _install(target)
             skills = target / ".agents" / "skills"
             names = {p.name for p in skills.iterdir()}
-            self.assertEqual(len(names), 33)
+            self.assertEqual(len(names), 34)
+            self.assertIn("bob-init", names)
+            self.assertNotIn("init", names)
+            self.assertIn("pack", names)
+            self.assertIn("unpack", names)
+            self.assertNotIn("prep-clear", names)
+            self.assertNotIn("resume", names)
             for persona, role in _skill_layout.PERSONA_ROLE_SKILLS.items():
                 self.assertNotIn(persona, names)
                 self.assertIn(role, names)
@@ -111,6 +117,29 @@ class UpdateTests(unittest.TestCase):
             _update(target)
             after = sorted(str(p.relative_to(target)) for p in target.rglob("*"))
             self.assertEqual(before, after)
+
+    def test_update_removes_retired_init_prep_clear_and_resume_skills(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            _install(target)
+            skills = target / ".agents" / "skills"
+            for retired in ("init", "prep-clear", "resume"):
+                (skills / retired).mkdir(parents=True)
+                (skills / retired / "SKILL.md").write_text(f"old {retired}\n", encoding="utf-8")
+
+            _update(target)
+
+            names = {p.name for p in skills.iterdir()}
+            self.assertEqual(len(names), 34)
+            self.assertIn("bob-init", names)
+            self.assertIn("pack", names)
+            self.assertIn("unpack", names)
+            self.assertNotIn("init", names)
+            self.assertNotIn("prep-clear", names)
+            self.assertNotIn("resume", names)
+            root_agents = (target / "AGENTS.md").read_text(encoding="utf-8")
+            self.assertIn(".agents/skills/bob-init/SKILL.md", root_agents)
+            self.assertNotIn(".agents/skills/init/SKILL.md", root_agents)
 
 
 class SafetyTests(unittest.TestCase):

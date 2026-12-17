@@ -19,6 +19,7 @@ import importlib
 import sys
 
 SUBCOMMANDS = {
+    "block-compact": "bobp.tools.block_compact",
     "chat": "bobp.tools.chat",
     "chat-diagram": "bobp.tools.chat_diagram",
     "chat-report": "bobp.tools.chat_report",

@@ -18,19 +18,21 @@
 - **Recent fix (2026-12-02):** Removed brittle hardcoded npm eval package version assertions (`promptfoo@0.125.1`, `@openai/codex-sdk@0.156.1`) from `tests/test_persona_eval.py::test_global_runtime_error_lists_exact_install_command`; now asserts `npm install --global`, `promptfoo`, and `@openai/codex-sdk` without pinned version strings. Audited the rest of `tests/test_persona_eval.py` — no other hardcoded npm eval package versions found. `bobp make test-q ARGS="-k persona_eval"` passed (108 passed, 257 deselected in 2.48s). Uncommitted.
 
 ## Current Task
-- **Status:** Handed off to Trin
+- **Status:** Handed off to Switch
 - **Assigned to:** Neo
-- **Started:** 2026-12-10
-- **Description:** `*swe impl`: `bobp install`/`update` fix a root `.gitignore` that hides the generated subagents (user approved).
-- **Progress:** 100%. Owner chose KISS: append `!.claude/`, `.claude/*`, `!.claude/agents/`, `!.claude/agents/**` (per hidden harness), never rewrite lines. `fix_gitignore` in `bobp/tools/_subagent_layout.py`. `bobp make test`: 380 passed, 2 skipped. Uncommitted.
-- **Known limits:** only literal rules naming a harness dir are detected (not `.*`, `agents/`, `*.md`, nested/info-exclude/global excludes); appended `.claude/*` re-ignores other untracked files there and overrides earlier re-includes.
+- **Started:** 2026-12-17
+- **Description:** Implement stdlib-only Drop-and-Drain leader election in `bobp/tools/chat.py`, complete `init` → `bob-init` wiring in `bobp/tools/_skill_layout.py`, add concurrency/security/layout tests, and dogfood `bobp update .`.
+- **Progress:** 100%.
+  - `bobp/tools/chat.py`: implemented Drop-and-Drain leader election using atomic `.tmp` → `.msg` drop in `agents/.chat-inbox/` (`O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW`, `0o600`, benign `FileNotFoundError` retry on inbox `rmdir`), single non-blocking `fcntl.flock(LOCK_EX | LOCK_NB)` election on `CHAT.md` (creating if missing, `O_NOFOLLOW` + `S_ISREG`), sorted drain + immediate `os.unlink`, single batch `CHAT.diagram.md` regeneration, empty inbox cleanup, post-unlock race guard, SEC-005 fail-closed symlink/size checks (`MAX_MSG_BYTES = 16 KiB`), in-place `make build` coalescing, and Windows fallback.
+  - `bobp/tools/_skill_layout.py`: added `"init"` to `RETIRED_SKILLS` and updated `ROOT_AGENTS_POINTER_TEXT` to route to `.agents/skills/bob-init/SKILL.md` while keeping `/unpack` / `*unpack` / `*resume` routing to `.agents/skills/unpack/SKILL.md`.
+  - Tests: added `tests/test_chat_leader_election.py` (10 concurrent subprocesses, orphan/crash recovery, non-blocking loser path, symlink/non-dir/oversized SEC-005 fail-closed cases, missing `CHAT.md` + `make build` replacement) and updated `tests/test_skill_spec.py` and `tests/test_skill_layout.py` for `bob-init`.
+  - Verification: `uv run bobp update .` (1 added, 14 changed, 1 destroyed), `uv run bobp diff .` (zero drift), `uv run bobp make test` (417 passed, 4 skipped, 436 subtests passed), `uv run bobp make lint` (PASS).
 - **Blockers:** None.
 
 ## Next Steps
-- **Immediate next action:** Await `@Trin *qa verify`, then owner direction on commit/release.
-- **Waiting on:** Trin, Owner.
-- **Planned work:** Only if asked:
-  - Shipped instructions still say `$persona` invokes a persona in Codex, which no longer works.
+- **Immediate next action:** Await `@Switch *sec review chat-leader-election` security review of `bobp/tools/chat.py` and `bobp/tools/_skill_layout.py`.
+- **Waiting on:** Switch.
+- **Planned work:** Address any security or code review findings if raised.
 
 ---
-*Last updated: 2026-12-10*
+*Last updated: 2026-12-17*

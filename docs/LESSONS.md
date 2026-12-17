@@ -37,3 +37,37 @@ When writing regexes that scan untrusted repository files (even with a size cap)
 ## 2026-11-28 — Never touch anything outside the project
 
 Owner rule: bobp and agents working here change nothing outside the project directory (no home-folder or global tool configuration).
+
+## [2026-12-17] Avoid built-in harness slash-command collisions when naming skills
+
+> **Tags:** #Skills #ClaudeCode #UX #Oracle
+
+### Context
+Sprint 7 introduced a standalone cold-start recovery skill originally named `resume` (`/resume`) alongside `prep-clear` and `init` (`/init`).
+
+### Observation and Cause
+In Claude Code, `/resume` and `/init` are built-in harness slash commands that intercept user input before skill dispatch. Invoking `/resume` opened Claude Code's session picker instead of running the Bob Protocol skill. Confirmed cause: skill names collided with built-in CLI slash commands.
+
+### Rule
+Before naming a user-invoked skill, check built-in slash commands across supported harnesses (Claude Code, Codex, Gemini CLI) and choose collision-free names (for example `/bob-init`, `/pack`, and `/unpack`, keeping `*init`, `*prep-clear`, and `*resume` as legacy `*` aliases).
+
+### Evidence and Scope
+- **References:** `bobp/templates/agents/skills/bob-init/SKILL.md.txt`, `bobp/templates/agents/skills/pack/SKILL.md.txt`, `bobp/templates/agents/skills/unpack/SKILL.md.txt`, `tests/test_claude_compact_live.py`
+- **Applies when:** adding or renaming any skill intended to be invoked as `/<skill-name>` across supported harnesses.
+
+## [2026-12-17] Pair PreCompact exit 2 with a one-shot Stop hook so Claude auto-runs /pack
+
+> **Tags:** #Hooks #ClaudeCode #Bobp #Neo
+
+### Context
+Sprint 7 implemented `bobp block-compact` as a Claude Code `PreCompact` hook to block auto-compaction and instruct Claude to run `/pack` → `/clear` → `/unpack`.
+
+### Observation and Cause
+Live E2E verification against the real `claude` CLI (`tests/test_claude_compact_live.py`) showed that `PreCompact:auto` exiting `2` blocks compaction (zero `compact_boundary`), but Claude Code does not surface `PreCompact` stderr to the model during an auto-compaction event, so Claude never ran `/pack` on its own. Confirmed cause: `PreCompact` stderr is surfaced on manual `/compact`, not injected as a model instruction on auto-compaction.
+
+### Rule
+When blocking `PreCompact:auto` in Claude Code, record a validated per-session one-shot pending marker (`session_id` validated, `0700` per-user temp dir, `O_NOFOLLOW`) using a bounded non-blocking stdin read, and pair it with a `Stop` hook (`bobp block-compact --on-stop`) that consumes the marker and emits `{"decision": "block", "reason": "..."}` on stdout—always checking `stop_hook_active` to clean up and exit `0` so the hook never loops.
+
+### Evidence and Scope
+- **References:** `bobp/tools/block_compact.py`, `.claude/settings.json`, `tests/test_claude_compact_live.py`
+- **Applies when:** authoring Claude Code lifecycle hooks that require the model to run an automated recovery action after a blocked auto-event.

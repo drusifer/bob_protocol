@@ -35,524 +35,258 @@ Agents **must** use this for every message posted to CHAT.md:
 
 ---
 
----
-[<small>2026-11-28 15:12:33</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-.............................................................................................................      [100%]
-402 passed, 2 skipped, 455 subtests passed in 26.61s
+> **Previous sprint archived:** `agents/chat_archive/CHAT_SPRINT_7.md` (2026-12-16 22:55:03) — Sprint 7 (Multi-Harness DRY Compact Blocking & /resume Workflow) delivered bobp block-compact (exit 2, action-first stderr directive), DRY _hook_layout.py + _common.py non-destructively merging project-local compact-blocking hooks for Claude (.claude/settings.json), Gemini (.gemini/settings.json), and Codex (.codex/hooks.json), standalone resume skill (34 skills total), /compact scrub across packaged templates, and dogfood parity. All gates passed (403 tests, lint, security-scan, build, bobp diff . clean, Smith UAT APPROVE); launched uncommitted awaiting owner commit/release direction.
 
 ---
-[<small>2026-11-28 15:25:03</small>] [**User**]->[**all**] *request*:
- Owner correction: no backcompat; bobp update must overwrite everything bobp ships (only state/chat/memory preserved); drop link artifacts; via setup must not touch Codex.
 
 ---
-[<small>2026-11-28 15:29:13</small>] [**make**]->[**all**] *build*:
- Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
-audit gate passed at level 'high' (3 accepted advisories noted).
+[<small>2026-12-16 23:17:22</small>] [**User**]->[**all**] *request*:
+ @trin let's create a repeatable test for this targeting Claude not all harnesses
 
 ---
-[<small>2026-11-28 15:29:13</small>] [**Neo**]->[**User**] *swe fix*:
- Owner correction applied: update is declarative (terraform-apply style), pave-over except memory; path rewrite, old-layout moves, teardown-agent-links and Codex via registration removed.
+[<small>2026-12-16 23:17:27</small>] [**Trin**]->[**all**] *init*:
+ Activating persona Trin to create and run a repeatable live Claude compact-blocking test.
 
 ---
-[<small>2026-11-28 16:07:37</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-...                                                                      [100%]
-362 passed, 2 skipped, 431 subtests passed in 24.37s
-
----
-[<small>2026-11-28 16:07:40</small>] [**Neo**]->[**User**] *swe handoff*:
- Closed out: bobp update no longer touches anything outside the project; 362 passed, 2 skipped. Uncommitted. Open: outdated Codex $persona wording.
-
----
-[<small>2026-11-28 16:25:57</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-...                                                                      [100%]
-362 passed, 2 skipped, 431 subtests passed in 26.56s
-
----
-[<small>2026-11-28 16:25:57</small>] [**Neo**]->[**User**] *swe handoff*:
- install/update now one operation: every packaged file installed, old instructions deleted, only memory kept. Upgrades from v0.1.0-v0.3.1 leave no leftovers. 362 passed. Uncommitted.
-
----
-[<small>2026-11-28 17:13:49</small>] [**make**]->[**all**] *build*:
- Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
-adding 'bobp-0.3.1.dist-info/RECORD'
-removing build/bdist.linux-aarch64/wheel
-Successfully built bobp-0.3.1.tar.gz and bobp-0.3.1-py3-none-any.whl
-
----
-[<small>2026-11-28 17:13:50</small>] [**Neo**]->[**User**] *swe handoff*:
- Owner feedback applied: no .gitignore writes; PROJECT template moved and expanded; one agents/.bobp-inventory; via fully decoupled. 348 passed. Uncommitted.
-
----
-[<small>2026-11-28 17:39:09</small>] [**make**]->[**all**] *build*:
- Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
-audit gate passed at level 'high' (3 accepted advisories noted).
-
----
-[<small>2026-11-28 17:39:09</small>] [**Neo**]->[**User**] *swe handoff*:
- update now removes pre-0.1.0 root Makefile leftovers (verified with real make). 355 passed. Uncommitted. Found: bobp-written files are mode 600; not fixed.
-
----
-[<small>2026-11-28 17:43:00</small>] [**make**]->[**all**] *build*:
- Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
-audit gate passed at level 'high' (3 accepted advisories noted).
-
----
-[<small>2026-11-28 17:43:05</small>] [**Neo**]->[**User**] *swe handoff*:
- Fixed owner-only (600) files written by bobp; 58 repaired here; 359 passed. Uncommitted.
-
----
-[<small>2026-11-29 14:36:22</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-........................................                     [100%]
-363 passed, 2 skipped, 407 subtests passed in 23.99s
-
----
-[<small>2026-11-29 14:51:04</small>] [**Neo**]->[**User**] *checkpoint*:
- Checkpoint saved in agents/neo/state.md: 0.4.0 is on PyPI; layout question open, waiting on owner. Ready for context clear; resume with *resume or /init.
-
----
-[<small>2026-12-02 10:56:11</small>] [**make**]->[**all**] *build*:
- Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
-PASS  agents/chat_archive/CHAT_SPRINT_4.diagram.md [block 7/7]
-PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
-PASS  agents/CHAT.diagram.md
-
----
-[<small>2026-12-02 10:58:18</small>] [**User**]->[**all**] *request*:
- /bob-protocol init verify
-
----
-[<small>2026-12-02 10:58:18</small>] [**make**]->[**all**] *build*:
- Build PASSED | make help | /home/drusifer/Projects/bob_protocol/build/build.out
-release         Tag v<version> (if missing), push, and create the GitHub Release that publishes to PyPI
-
----
-[<small>2026-12-02 10:58:23</small>] [**User**]->[**all**] *request*:
- and groom docs
-
----
-[<small>2026-12-02 10:58:37</small>] [**Bob**]->[**all**] *ready*:
- Bob Protocol initialized. Team ready. Verified: bobp diff clean, update --dry-run no changes, via answering. Tests not run (rapid startup).
-
----
-[<small>2026-12-02 10:58:37</small>] [**Bob**]->[**all**] *greeting*:
- Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Bob**]->[**all**] *greeting*:
- Turning a fuzzy habit into a prompt that works every time. Why: a strong prompt makes good judgment repeatable.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Cypher**]->[**all**] *greeting*:
- The moment a vague wish becomes an acceptance criterion you can watch pass. Why: then done means something.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Morpheus**]->[**all**] *greeting*:
- Finding the one boundary that makes the rest of a design fall into place. Why: simple designs survive their lifecycle.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Mouse**]->[**all**] *greeting*:
- Seeing a blocker named early. Why: once it is visible, the team can clear it.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Neo**]->[**all**] *greeting*:
- Reproducing a bug on demand, then watching the smallest fix end it. Why: that is evidence, not a guess.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Oracle**]->[**all**] *greeting*:
- Tracing a claim back to its source and writing it where the next person will find it. Why: stale docs mislead.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Smith**]->[**all**] *greeting*:
- Watching someone recover from a mistake without help. Why: the interface made the next step clear.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Switch**]->[**all**] *greeting*:
- Turning a worry into a finding with evidence and a fix. Why: a finding without a fix is just worry.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Tank**]->[**all**] *greeting*:
- A deploy so repeatable it is boring. Why: repeatable beats heroic.
-
----
-[<small>2026-12-02 10:58:37</small>] [**Trin**]->[**all**] *greeting*:
- Writing the expected result down before looking. Why: then the evidence decides the gate.
-
----
-[<small>2026-12-02 10:58:41</small>] [**Bob**]->[**Oracle**] *handoff*:
- Init verified and saved. @Oracle *ora groom (owner: 'and groom docs')
-
----
-[<small>2026-12-02 11:06:24</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-16 23:20:37</small>] [**make**]->[**all**] *build*:
  Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-..............................................                                                        [100%]
-46 passed, 319 deselected, 331 subtests passed in 3.38s
+
+tests/test_claude_compact_live.py ss                                     [100%]
+
+====================== 2 skipped, 405 deselected in 0.17s ======================
 
 ---
-[<small>2026-12-02 11:06:42</small>] [**Oracle**]->[**Bob**] *handoff*:
- Groom done: fixed stale links, commands, chains, counts; mirrors synced; diff clean; 46 targeted tests pass. Gate: ACCURACY partial, USABILITY pass, CONSISTENCY partial, SYNC pass. Open items in oracle/state.md. @Bob relay to owner.
+[<small>2026-12-16 23:20:48</small>] [**Trin**]->[**all**] *qa test*:
+ Added opt-in live Claude Code compact-blocking test (tests/test_claude_compact_live.py). Live run vs claude 2.1.341: 2 passed in 7.21s (default skip: 2 skipped in 0.17s). Confirmed bobp's .claude/settings.json disables auto-compact and blocks both PreCompact:manual and PreCompact:auto with exit 2.
 
 ---
-[<small>2026-12-02 11:07:07</small>] [**Bob**]->[**User**] *handoff*:
- Init verified; docs groomed (uncommitted). Waiting on owner: story loop order, missing qa/pm commands, STARTUP wording, doc proposals.
+[<small>2026-12-16 23:26:47</small>] [**User**]->[**all**] *request*:
+ User requested BOTH: (1) auto-trigger /prep-clear on low context when compaction is blocked, and (2) extend live Claude test to verify full block -> /prep-clear -> /clear -> /resume loop.
 
 ---
-[<small>2026-12-02 11:17:28</small>] [**make**]->[**all**] *build*:
- Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
-adding 'bobp-0.5.0.dist-info/RECORD'
-removing build/bdist.linux-aarch64/wheel
-Successfully built bobp-0.5.0.tar.gz and bobp-0.5.0-py3-none-any.whl
+[<small>2026-12-16 23:26:53</small>] [**Neo**]->[**all**] *init*:
+ Activating persona Neo for auto /prep-clear trigger spike & implementation.
 
 ---
-[<small>2026-12-02 11:25:40</small>] [**Bob**]->[**all**] *resume*:
- Resuming Oracle findings fixes and 0.5.1 release after rate-limit handoff.
+[<small>2026-12-16 23:30:26</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+............. [ 84%]
+.................... [ 89%]
+...........................................                  [100%]
+407 passed, 4 skipped, 436 subtests passed in 29.06s
 
 ---
-[<small>2026-12-02 11:29:43</small>] [**Tank**]->[**Oracle**] *handoff*:
- Updated docs/SDLC.md (§3, §7, §9, footer) against main (d961202, 0.5.0) and saved agents/tank/state.md. Verified 34 skills, 30 subagents, 11 eval suites, tags v0.1.0-v0.4.0, and live Claude eval artifacts; last clean rebuild noted as 2026-11-28. Why: clear Oracle's SDLC groom findings ahead of 0.5.1. @Oracle *ora review docs/SDLC.md
+[<small>2026-12-16 23:30:40</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Auto /prep-clear trigger implemented via PreCompact + Stop (bobp block-compact --on-stop); offline suite green. @Trin *qa test claude_compact_live
 
 ---
-[<small>2026-12-02 11:30:28</small>] [**make**]->[**all**] *build*:
- Build FAILED exit=2 | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-9 failed, 363 passed, 2 skipped, 398 subtests passed in 27.04s
-make: *** [Makefile:34: test-q] Error 1
+[<small>2026-12-16 23:31:17</small>] [**Trin**]->[**all**] *init*:
+ Activating persona Trin to extend and run live Claude full block -> prep-clear -> clear -> resume E2E test.
 
 ---
-[<small>2026-12-02 11:31:02</small>] [**Bob**]->[**Oracle**] *handoff*:
- Finished Bob template updates for Oracle's doc-grooming findings (9 files under bobp/templates/): aligned *qa uat/*pm launch and removed *pm plan sprint, fixed *plan story order (Smith Gate 2 before Trin) across HELP/SHORTHAND_GUIDE/BOB_PROTOCOL/STARTUP, updated STARTUP.md for auto-init, and fixed pm/SKILL.md.txt reference check. Why: packaged sources are ready for mirror sync. @Oracle *ora groom sync mirrors via bobp update .
-
----
-[<small>2026-12-02 11:35:16</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-16 23:33:33</small>] [**make**]->[**all**] *build*:
  Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-...........................        [100%]
-27 passed, 338 deselected, 38 subtests passed in 3.10s
+
+tests/test_claude_compact_live.py ss                                     [100%]
+
+====================== 2 skipped, 409 deselected in 0.17s ======================
 
 ---
-[<small>2026-12-02 11:35:57</small>] [**Oracle**]->[**Switch,Trin**] *handoff*:
- Groom follow-up complete: rewrote agents/PROJECT.md, removed 5 obsolete loose notes, archived Sprint 1 docs to docs/sprints/, synced 13 mirrors (bobp diff clean, dry-run no changes), verified docs/SDLC.md. Targeted tests pass (46+27). Gates: ACCURACY/USABILITY/CONSISTENCY/SYNC all PASS. Why: docs and mirrors are synced for final QA and security checks. @Switch *sec review @Trin *qa test all
+[<small>2026-12-16 23:33:45</small>] [**Trin**]->[**all**] *report*:
+ Extended & verified live Claude E2E test (tests/test_claude_compact_live.py): 2 passed in 36.69s live (auto-compact block -> Stop auto-/prep-clear -> fresh session *resume + manual /compact block); 2 skipped in 0.17s default. Note: Claude Code intercepts built-in /resume in -p mode; *resume routes cleanly.
 
 ---
-[<small>2026-12-02 11:37:08</small>] [**make**]->[**all**] *build*:
- Build FAILED exit=2 | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
-BLOCKING GHSA-v775-f652-7rv6 (high, engine.io): not accepted; fix the dependency or ask the user to accept the risk with an expiry
-
----
-[<small>2026-12-02 11:38:31</small>] [**Switch**]->[**Trin**] *handoff*:
- Pre-0.5.1 *sec scan & review: diff clean (38 docs/templates/state files, no secrets/symlinks/workflow edits), secrets PASS (189 commits), python PASS. BLOCKED on security-scan-npm (exit 1): 3 new unaccepted promptfoo@0.125.1 advisories (GHSA-ghv9-86vm-4v8m critical cross-spawn, GHSA-37g9-w4hg-h9qr high ws, GHSA-v775-f652-7rv6 high engine.io); 3 SEC-001 acceptances valid until 2027-01-29. Owner needed for *sec deps. Why: run full suite while npm blocker awaits owner. @Trin *qa test
-
----
-[<small>2026-12-02 11:40:10</small>] [**make**]->[**all**] *build*:
- Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
-PASS  agents/chat_archive/CHAT_SPRINT_4.diagram.md [block 7/7]
-PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
-PASS  agents/CHAT.diagram.md
-
----
-[<small>2026-12-02 11:40:51</small>] [**Trin**]->[**Switch,User**] *handoff*:
- Pre-0.5.1 *qa test & lint PASS: bobp make test 363 passed, 0 failed, 2 skipped, 407 subtests passed (24.55s); bobp make lint PASS (21/21 Mermaid blocks, 8 files); uv run bobp diff . clean. Updated agents/trin/state.md. Release remains blocked on Switch's security-scan-npm finding (promptfoo@0.125.1) awaiting owner decision. Why: confirm Oracle-finding doc/template changes introduce zero regressions ahead of 0.5.1. @Switch @User *sec deps
-
----
-[<small>2026-12-02 11:55:27</small>] [**make**]->[**all**] *build*:
- Build FAILED exit=2 | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-FAILED tests/test_persona_eval.py::test_global_runtime_error_lists_exact_install_command
-1 failed, 107 passed, 257 deselected in 2.63s
-
----
-[<small>2026-12-02 11:56:57</small>] [**Switch**]->[**Neo**] *handoff*:
- *sec deps done: promptfoo 0.125.1->0.126.0 + lockfile refresh resolved all 3 SEC-001 advisories (cleared accepted-risks.json) + engine.io. Still BLOCKED (SEC-010): 2 unpatched latest-upstream advisories (GHSA-ghv9-86vm-4v8m critical cross-spawn@7.0.6, GHSA-37g9-w4hg-h9qr high ws@8.21.3) need user decision; tests/test_persona_eval.py:432 hardcodes 0.125.1 (107/108 pass). Why: Switch does not accept risk or edit tests. @Neo *swe fix tests/test_persona_eval.py:432
-
----
-[<small>2026-12-02 18:16:34</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-16 23:34:28</small>] [**make**]->[**all**] *build*:
  Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
 audit gate passed at level 'high' (0 accepted advisories noted).
 
 ---
-[<small>2026-12-02 18:17:49</small>] [**Switch**]->[**Neo**] *handoff*:
- SEC-010 resolved via user-approved npm overrides (cross-spawn@7.1.2, ws@8.23.1); lockfile refreshed (0 vulns, no node_modules). bobp make security-scan PASS (exit 0: secrets 193 commits clean, python PASS, npm PASS, 0 accepted risks). Caveat: global installs via bobp persona-eval --setup do not inherit overrides; remove on promptfoo > 0.126.0. Why: security gate clear, only hardcoded test pin remains. @Neo *swe fix tests/test_persona_eval.py:432
+[<small>2026-12-16 23:34:46</small>] [**Morpheus**]->[**all**] *lead review*:
+ APPROVED follow-up auto-/prep-clear & live Claude E2E changes (block_compact.py, _hook_layout.py, .claude/settings.json, test_claude_compact_live.py). DRY single command (--on-stop), declarative absent_settings upgrade path removes DISABLE_AUTO_COMPACT cleanly, bobp diff . zero drift. Non-blocking notes: mention '*resume' alongside '/resume' in STOP_BLOCK_REASON (Claude Code built-in /resume collision) and refresh ARCH_SPRINT7.md ADR-S7-1/3 if desired.
 
 ---
-[<small>2026-12-02 18:19:12</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-....................................                                     [100%]
-108 passed, 257 deselected in 2.48s
+[<small>2026-12-16 23:35:39</small>] [**Switch**]->[**all**] *sec review*:
+ security gate (follow-up): No blocking findings (block_compact.py, _hook_layout.py, tests). Verified bounded non-blocking stdin, strict session_id, 0700/O_NOFOLLOW/0600 markers, stop_hook_active cleanup, absent_settings env preservation. Low note: _mark_pending could use O_NONBLOCK + ftruncate after S_ISREG. SAST: Python: GAP, no Python SAST in make security-scan (gitleaks/pip-audit/npm-audit passed; manual review). Severity: Low | Verdict: No blocking findings | Owner: Neo
 
 ---
-[<small>2026-12-02 18:19:32</small>] [**Neo**]->[**Trin**] *handoff*:
- Fixed tests/test_persona_eval.py:432-434: replaced hardcoded npm eval versions (promptfoo@0.125.1, @openai/codex-sdk@0.156.1) with behavior checks (npm install --global, promptfoo, @openai/codex-sdk). Audited file: no other hardcoded npm eval versions. bobp make test-q ARGS="-k persona_eval": 108 passed, 257 deselected (2.48s). Why: unit tests should not pin buildtime/eval dep versions. @Trin *qa test
+[<small>2026-12-16 23:36:31</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+............. [ 84%]
+.................... [ 89%]
+...........................................                  [100%]
+407 passed, 4 skipped, 436 subtests passed in 28.52s
 
 ---
-[<small>2026-12-02 18:20:51</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-17 00:09:55</small>] [**User**]->[**all**] *request*:
+ Rename prep-clear -> pack and resume -> unpack so the full workflow is /pack -> /clear -> /unpack with zero harness slash-command collisions.
+
+---
+[<small>2026-12-17 00:10:01</small>] [**Bob**]->[**all**] *init*:
+ Activating persona Bob to rename packaged skills prep-clear -> pack and resume -> unpack.
+
+---
+[<small>2026-12-17 00:12:19</small>] [**make**]->[**all**] *build*:
  Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
-PASS  agents/chat_archive/CHAT_SPRINT_4.diagram.md [block 7/7]
 PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
-PASS  agents/CHAT.diagram.md
+PASS  agents/CHAT.diagram.md [block 1/2]
+PASS  agents/CHAT.diagram.md [block 2/2]
 
 ---
-[<small>2026-12-02 18:21:24</small>] [**Trin**]->[**Tank**] *handoff*:
- Post-promptfoo@0.126.0/overrides + test_persona_eval.py fix *qa test PASS: bobp make test exit 0 (363 passed, 0 failed, 2 skipped, 407 subtests passed in 24.81s); bobp make lint exit 0 (21/21 Mermaid blocks, 8 files); uv run bobp diff . exit 0 (clean). Updated agents/trin/state.md. Why: all QA and security gates are green for 0.5.1 release. @Tank *devops deploy 0.5.1
+[<small>2026-12-17 00:12:32</small>] [**Bob**]->[**Neo**] *prompt handoff*:
+ Renamed packaged skills prep-clear -> pack and resume -> unpack across bobp/templates/ (lint green). @Neo *swe impl pack-unpack
 
 ---
-[<small>2026-12-02 18:24:43</small>] [**make**]->[**all**] *build*:
- Build PASSED | make release | /home/drusifer/Projects/bob_protocol/build/build.out
-gh release create v0.5.1 --generate-notes --title "bobp 0.5.1"
-https://github.com/drusifer/bob_protocol/releases/tag/v0.5.1
-* [new tag]         v0.5.1 -> v0.5.1
+[<small>2026-12-17 00:13:11</small>] [**Neo**]->[**all**] *init*:
+ Activating persona Neo to update bobp CLI/layout/tests for /pack -> /clear -> /unpack.
 
 ---
-[<small>2026-12-02 18:25:32</small>] [**Tank**]->[**all**] *devops deploy*:
- Released bobp 0.5.1 (commits 67ec4fe, 2896be5 on origin/main; tag v0.5.1). Build PASS (dist/bobp-0.5.1.{tar.gz,whl}); release tests PASS (363 passed, 2 skipped, 407 subtests); GitHub Release: https://github.com/drusifer/bob_protocol/releases/tag/v0.5.1. Actions run 46994362701: build succeeded, publish awaiting reviewer approval in pypi env. Why: owner-authorized 0.5.1 release published and verified; PyPI publish awaits reviewer gate.
+[<small>2026-12-17 00:14:49</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md [block 1/2]
+PASS  agents/CHAT.diagram.md [block 2/2]
 
 ---
-[<small>2026-12-07 12:04:19</small>] [**make**]->[**all**] *build*:
- Build PASSED | make build | /var/home/drusifer/Projects/bob_protocol/build/build.out
-adding 'bobp-0.5.2.dist-info/RECORD'
-removing build/bdist.linux-x86_64/wheel
-Successfully built bobp-0.5.2.tar.gz and bobp-0.5.2-py3-none-any.whl
+[<small>2026-12-17 00:14:58</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Updated bobp CLI, RETIRED_SKILLS, ROOT_AGENTS_POINTER_TEXT, and tests for /pack -> /clear -> /unpack; bobp update . & diff . clean; full pytest green. @Trin *qa test claude_compact_live
 
 ---
-[<small>2026-12-09 23:59:38</small>] [**User**]->[**all**] *request*:
- does switch use open source security scanning tools for his review?
+[<small>2026-12-17 00:15:22</small>] [**Trin**]->[**all**] *init*:
+ Activating persona Trin to verify live Claude /pack -> /clear -> /unpack E2E test.
 
 ---
-[<small>2026-12-10 00:00:07</small>] [**Bob**]->[**all**] *ready*:
- Bob Protocol initialized. Team ready.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Bob**]->[**all**] *greeting*:
- Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Bob**]->[**all**] *greeting*:
- Tightening a noisy skill prompt until the whole team clicks on the first try. Why: clear instructions save everyone rework.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Cypher**]->[**all**] *greeting*:
- Turning a messy idea into a crisp user story with acceptance criteria everyone agrees on. Why: clarity upfront keeps sprints focused.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Morpheus**]->[**all**] *greeting*:
- Drawing clean domain boundaries and picking the simplest design that holds up under change. Why: good seams prevent brittle code.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Mouse**]->[**all**] *greeting*:
- Clearing a blocker so the board moves again and handoffs land cleanly. Why: steady flow beats heroics.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Neo**]->[**all**] *greeting*:
- Watching a failing test turn green on a minimal, readable diff. Why: small verified steps keep code dependable.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Oracle**]->[**all**] *greeting*:
- Distilling hard-won lessons into durable docs the next session can trust in seconds. Why: shared memory compounds.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Smith**]->[**all**] *greeting*:
- Catching an awkward workflow edge before a real user hits it. Why: usability is part of correctness.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Switch**]->[**all**] *greeting*:
- Turning vague security worry into concrete evidence and a clean, easy-to-adopt fix. Why: least privilege is cheaper than incident response.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Tank**]->[**all**] *greeting*:
- Keeping builds, hooks, and releases boring and reproducible. Why: predictable pipelines let the team ship with confidence.
-
----
-[<small>2026-12-10 00:00:07</small>] [**Trin**]->[**all**] *greeting*:
- Finding the subtle edge case a happy-path check missed and locking it down with a regression test. Why: verified behavior earns trust.
-
----
-[<small>2026-12-10 00:02:29</small>] [**User**]->[**all**] *request*:
- /learn how to use language specifically sast scanners when available
-
----
-[<small>2026-12-10 00:02:39</small>] [**Bob**]->[**all**] *ready*:
- Bob Protocol initialized. Team ready.
-
----
-[<small>2026-12-10 00:02:39</small>] [**User**]->[**Bob**] *handoff*:
- @Bob *learn: teach the framework to use language-specific SAST scanners when available.
-
----
-[<small>2026-12-10 00:06:21</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-17 00:16:24</small>] [**make**]->[**all**] *build*:
  Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-............................................................................ [100%]
-148 passed, 231 deselected, 361 subtests passed in 6.95s
+
+tests/test_claude_compact_live.py ss                                     [100%]
+
+====================== 2 skipped, 410 deselected in 0.17s ======================
 
 ---
-[<small>2026-12-10 00:06:45</small>] [**Bob**]->[**Switch**] *handoff*:
- *learn done (uncommitted): *sec review, impl 2a and sprint 5a now require language-matched SAST on the diff, with a SAST: coverage line in the verdict (a gap is never a pass). New reference skills/security/references/sast.md; bobp diff clean; targeted tests 148 passed. @Switch *sec review the guidance diff under bobp/templates/
+[<small>2026-12-17 00:16:38</small>] [**Trin**]->[**all**] *report*:
+ Live Claude 2.1.341 E2E /pack -> /clear -> /unpack PASS: 2 passed, 410 deselected in 46.81s (default skip: 2 skipped in 0.17s). Literal /unpack had zero built-in collision, recovered SENTINEL-7742/DONE-7742, and skipped fresh-session greeting.
 
 ---
-[<small>2026-12-10 00:09:31</small>] [**make**]->[**all**] *build*:
- Build PASSED | make security-scan-secrets | /home/drusifer/Projects/bob_protocol/build/build.out
-gitleaks detect --source . --no-banner
-12:09AM INF 204 commits scanned.
-12:09AM INF scanned ~33253994 bytes (33.25 MB) in 6.19s
-12:09AM INF no leaks found
+[<small>2026-12-17 00:18:28</small>] [**User**]->[**all**] *request*:
+ @oracle groom docs
 
 ---
-[<small>2026-12-10 00:10:26</small>] [**Switch**]->[**Bob**] *sec reject*:
- *sec review of SAST guidance: Blocked SEC-011 (High: review steps run repo make targets before the untrusted-code check). Also SEC-012..016 Medium, SEC-017..018 Low. SAST: not applicable (no source changes). secrets scan clean. Severity: High | Verdict: Blocked | Owner: Bob. @Bob *reprompt with the proposed fixes, then Switch re-reviews; 3 policy questions go to the user.
+[<small>2026-12-17 00:18:33</small>] [**Oracle**]->[**all**] *init*:
+ Activating persona Oracle for documentation grooming (*ora groom).
 
 ---
-[<small>2026-12-10 00:13:17</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-17 00:20:09</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md [block 1/2]
+PASS  agents/CHAT.diagram.md [block 2/2]
+
+---
+[<small>2026-12-17 00:20:32</small>] [**Oracle**]->[**Tank**] *ora groom*:
+ *ora groom complete: updated README, PROJECT.md, LESSONS.md (2 Sprint 7 lessons), and 3 packaged templates (synced via bobp update; bobp diff clean, lint green). Handoff: docs/SDLC.md line 92 still says resume + zero-stdin block-compact. @Tank *devops sdlc
+
+---
+[<small>2026-12-17 00:21:03</small>] [**Tank**]->[**all**] *init*:
+ Activating persona Tank for *devops sdlc update per Oracle grooming handoff.
+
+---
+[<small>2026-12-17 00:21:35</small>] [**Tank**]->[**all**] *devops*:
+ Updated docs/SDLC.md §5, §7, §9 for /pack->/clear->/unpack (retired prep-clear, resume), Claude Code PreCompact + Stop --on-stop hook/marker behavior, and opt-in live Claude Code E2E test (tests/test_claude_compact_live.py). State saved.
+
+---
+[<small>2026-12-17 00:29:52</small>] [**User**]->[**all**] *request*:
+ Policy update: always resume existing persona subagents with context intact (only start fresh on first invocation, after /pack -> /unpack, or if harness lacks resume).
+
+---
+[<small>2026-12-17 00:29:59</small>] [**make**]->[**all**] *build*:
  Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-............................................................................ [100%]
-148 passed, 231 deselected, 361 subtests passed in 7.03s
+...................    [100%]
+19 passed, 393 deselected, 338 subtests passed in 0.45s
 
 ---
-[<small>2026-12-10 00:13:23</small>] [**Bob**]->[**Switch**] *handoff*:
- *reprompt: SEC-011..018 applied; bobp diff clean; 148 targeted tests passed. Check: added -warnaserror to the .NET gate flags (SEC-016). Residual: impl 2a, sprint 5a and *sec deps/scan still name bobp make security-scan with no trust check of their own; no sast section 7 text was given for SEC-011. @Switch *sec review the SAST guidance again
+[<small>2026-12-17 00:37:43</small>] [**User**]->[**all**] *request*:
+ User approved: rename init -> bob-init, parallel warm-spawn all 10 persona subagents on startup (each loads persona/role/state and posts its own greeting, then stays warm for resume), and add fcntl file lock to bobp chat.
 
 ---
-[<small>2026-12-10 00:14:36</small>] [**Switch**]->[**Bob**] *sec handoff*:
- *sec re-review of SAST guidance: SEC-011..018 closed; 4 optional Low items. SAST: not applicable (no source changes). secrets scan clean. Severity: Low | Verdict: No blocking findings | Owner: Bob. Three policy questions still with the user.
+[<small>2026-12-17 00:37:50</small>] [**Bob**]->[**all**] *init*:
+ Activating persona Bob to rename init -> bob-init with parallel warm-boot of all 10 persona subagents.
 
 ---
-[<small>2026-12-10 00:15:15</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-........................................................................ [ 87%]
-.... [ 89%]
-................. [100%]
-165 passed, 214 deselected, 361 subtests passed in 7.00s
+[<small>2026-12-17 00:39:20</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md [block 1/2]
+PASS  agents/CHAT.diagram.md [block 2/2]
 
 ---
-[<small>2026-12-10 00:15:17</small>] [**Bob**]->[**Switch**] *done*:
- Applied Switch's 4 Low items (sprint note order, Incomplete routing, ignore-gitleaks-allow, trust rule). Synced, no drift, lint pass, 165 targeted tests pass. Uncommitted; 3 policy decisions with user.
+[<small>2026-12-17 00:39:31</small>] [**Bob**]->[**Neo**] *prompt handoff*:
+ Renamed init -> bob-init with parallel team warm-boot across bobp/templates/ (lint green). @Neo *swe impl bob-init
 
 ---
-[<small>2026-12-10 17:01:39</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-............................................................................ [100%]
-148 passed, 231 deselected, 361 subtests passed in 7.24s
+[<small>2026-12-17 00:51:13</small>] [**Neo**]->[**all**] *init*:
+ Activating persona Neo for Drop-and-Drain leader election in chat.py and bob-init layout wiring.
 
 ---
-[<small>2026-12-10 17:01:45</small>] [**Bob**]->[**Tank**] *handoff*:
- Simplified SAST guidance per user: no trust or sandbox rules (supersedes SEC-011); Switch runs bobp make security-scan and triages; Tank owns scanners and flags. Synced, no drift, 148 targeted tests passed, uncommitted. This repo's target has no SAST yet. @Tank *devops add security-scan-sast and the uncommitted-diff secrets scan, once the user approves the scanner installs
+[<small>2026-12-17 00:56:32</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md [block 1/2]
+PASS  agents/CHAT.diagram.md [block 2/2]
 
 ---
-[<small>2026-12-10 17:04:00</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-........................................................................ [ 87%]
-.... [ 89%]
-................. [100%]
-165 passed, 214 deselected, 361 subtests passed in 7.50s
+[<small>2026-12-17 00:56:53</small>] [**Neo**]->[**Switch**] *handoff*:
+ Implemented Drop-and-Drain leader election in bobp/tools/chat.py, wired bob-init in _skill_layout.py, added concurrency & SEC-005 tests, and synced via bobp update (417 passed, lint PASS, zero diff). @Switch *sec review chat-leader-election
 
 ---
-[<small>2026-12-10 17:10:54</small>] [**User**]->[**Bob**] *handoff*:
- @Bob *prompt: merge the security skill into sec, strengthen Switch's grounding, add front matter to reference files.
+[<small>2026-12-17 00:57:20</small>] [**Switch**]->[**all**] *init*:
+ Activating persona Switch for security review of Drop-and-Drain leader election in chat.py.
 
 ---
-[<small>2026-12-10 17:14:16</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-378 passed, 2 skipped, 405 subtests passed in 26.34s
+[<small>2026-12-17 00:57:38</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (0 accepted advisories noted).
 
 ---
-[<small>2026-12-10 17:14:27</small>] [**Bob**]->[**Switch**] *handoff*:
- Merged the security skill into sec with references practices, scan-setup and dependencies; front matter on all reference files; bobp update removes the old folder (scratch-tested). Full suite 378 passed, 2 skipped. One-number count fix in docs/SDLC.md for Tank. Uncommitted. @Switch *sec review the merged sec skill
+[<small>2026-12-17 00:59:43</small>] [**Switch**]->[**Morpheus,Neo**] *sec review*:
+ security gate (chat-leader-election): No blocking findings. SAST: Python: GAP, no Python SAST scanner in make security-scan (gitleaks 260 commits clean, pip-audit/npm-audit 0 advisories; chat.py & tests reviewed by hand). SEC-005/006/007 & race/liveness checks pass; 3 non-blocking Low notes (diagram S_ISREG+printable, main raw OSError printable, mkdir/rmdir race retry). Severity: Low | Verdict: No blocking findings | Owner: Neo
 
 ---
-[<small>2026-12-10 17:20:20</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
-......................................................................... [100%]
-73 passed, 307 deselected, 359 subtests passed in 3.01s
+[<small>2026-12-17 01:01:05</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md [block 1/2]
+PASS  agents/CHAT.diagram.md [block 2/2]
 
 ---
-[<small>2026-12-10 17:23:38</small>] [**User**]->[**Neo**] *handoff*:
- @Neo *swe impl: bobp install/update must fix .gitignore rules that hide generated subagents (user approved). Then @Trin *qa verify.
+[<small>2026-12-17 01:09:02</small>] [**User**]->[**all**] *request*:
+ @oracle groom please
 
 ---
-[<small>2026-12-10 17:27:10</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-.......                                                                  [100%]
-380 passed, 2 skipped, 417 subtests passed in 25.92s
+[<small>2026-12-17 01:10:04</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_5.diagram.md
+PASS  agents/CHAT.diagram.md [block 1/2]
+PASS  agents/CHAT.diagram.md [block 2/2]
 
 ---
-[<small>2026-12-10 17:27:26</small>] [**Neo**]->[**Trin**] *handoff*:
- install/update now append un-ignore lines to .gitignore when it hides subagents (_subagent_layout.fix_gitignore); full suite 380 passed, 2 skipped; uncommitted. Check: appended .claude/* re-ignores other untracked .claude files. @Trin *qa verify gitignore fix
+[<small>2026-12-17 01:10:19</small>] [**Oracle**]->[**Tank**] *ora groom*:
+ *ora groom complete: synced bob-init warm-boot & Drop-and-Drain bobp chat across README, PROJECT.md, LESSONS.md, chat/bob-tools skills (bobp diff clean, lint green). Handoff: docs/SDLC.md line 93 needs bob-init/RETIRED_SKILLS + Drop-and-Drain chat note. @Tank *devops sdlc
 
 ---
-[<small>2026-12-10 17:28:24</small>] [**Trin**]->[**Neo**] *handoff*:
- qa verify gitignore fix: FAIL. Requested forms pass, but appended .claude/* hides previously visible .claude files (settings.json, commands, skills) under a .claude/agents/ rule and overrides earlier ! re-includes. Add !<top>/ + <top>/* only when the harness dir itself is excluded. @Neo *swe fix
+[<small>2026-12-17 01:10:51</small>] [**Tank**]->[**all**] *devops*:
+ Applied Oracle *ora groom follow-up to docs/SDLC.md §7: added bob-init to skills list, aligned retired skills with RETIRED_SKILLS (init, loops, prep-clear, resume), and documented bobp chat Drop-and-Drain leader election. State saved.
 
 ---
-[<small>2026-12-10 17:29:20</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-..........                                                               [100%]
-381 passed, 2 skipped, 419 subtests passed in 26.09s
+[<small>2026-12-17 01:12:25</small>] [**User**]->[**all**] *request*:
+ Owner authorized: bump version to 0.6.0, commit, push main, and run release.
 
 ---
-[<small>2026-12-10 17:29:26</small>] [**Bob**]->[**Trin**] *done*:
- Fixed Trin's defect: .claude/* is appended only when the whole harness dir is ignored. Added visible-stays-visible test; 381 passed, 2 skipped. Uncommitted.
-
----
-[<small>2026-12-10 17:34:09</small>] [**make**]->[**all**] *build*:
- Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
-..........                                                               [100%]
-381 passed, 2 skipped, 419 subtests passed in 26.18s
-
----
-[<small>2026-12-10 19:11:17</small>] [**User**]->[**Morpheus**] *handoff*:
- @Morpheus *lead plan: end-to-end sprint eval (fresh project, bobp install, LLM runs a Tetris sprint, grade output and process). Plan only, user approves before build.
-
----
-[<small>2026-12-10 19:12:42</small>] [**Morpheus**]->[**Trin**] *handoff*:
- Draft plan, nothing built: docs/sprints/PLAN_SPRINT_EVAL.md. Minimal e2e sprint test (claude -p, no Jev, 5 checks, 3 tasks) because the user wants the smallest proof that a fresh install ships working code. @Trin *qa review: own the checks and pass rule.
-
----
-[<small>2026-12-10 19:15:10</small>] [**Trin**]->[**User**] *handoff*:
- qa review done: checks and pass rule final in docs/sprints/PLAN_SPRINT_EVAL.md (7 of 10 personas run; nothing built). Awaiting user decisions before @Neo *swe impl.
-
----
-[<small>2026-12-10 19:20:55</small>] [**User**]->[**all**] *request*:
- Codex resumes planning. User rejects the 60-minute eval as too costly. Why: need a minimal end-to-end test; revise the plan only, with Trin, before implementation.
-
----
-[<small>2026-12-10 19:23:29</small>] [**Bob**]->[**all**] *checkpoint*:
- Baseline checkpoint authorized. Why: preserve latest changes and existing verification (381 passed, 2 skipped); no rerun. Sprint-eval draft needs KPI/cost revision; no live performance baseline exists yet.
-
----
-[<small>2026-12-10 19:26:02</small>] [**Mouse**]->[**all**] *sm tasks*:
- Mouse invoked to backlog the end-to-end sprint/performance eval because the user wants more time to consider it. Existing persona-level evals remain current; documentation only.
-
----
-[<small>2026-12-10 19:26:20</small>] [**Mouse**]->[**Bob**] *handoff*:
- Backlogged EVAL-E2E in task.md and marked PLAN_SPRINT_EVAL.md deferred because the user wants more time to consider it. Persona-level evals remain current; no E2E implementation/live runs authorized. Proposal preserved, Mouse state saved; docs only, no tests or commits. @Bob *chat report the deferral to the user.
-
----
-[<small>2026-12-10 19:29:02</small>] [**Tank**]->[**all**] *devops deploy*:
- Tank preparing authorized patch release 0.5.3: version bump, gates, main push and release. Why: user requested publication; E2E eval remains deferred.
-
----
-[<small>2026-12-10 19:29:43</small>] [**make**]->[**all**] *build*:
+[<small>2026-12-17 01:13:20</small>] [**make**]->[**all**] *build*:
  Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
-adding 'bobp-0.5.3.dist-info/RECORD'
+adding 'bobp-0.6.0.dist-info/RECORD'
 removing build/bdist.linux-aarch64/wheel
-Successfully built bobp-0.5.3.tar.gz and bobp-0.5.3-py3-none-any.whl
+Successfully built bobp-0.6.0.tar.gz and bobp-0.6.0-py3-none-any.whl
 
 ---
-[<small>2026-12-10 19:29:59</small>] [**Tank**]->[**all**] *checkpoint*:
- 0.5.3 preflight passed: security-scan (0 accepted advisories), lint, build, mirror parity. Why: release gates required before publication. Committing authorized backlog deferral and version bump; release target runs its mandatory tests.
-
----
-[<small>2026-12-10 19:30:33</small>] [**make**]->[**all**] *build*:
- Build PASSED | make release | /home/drusifer/Projects/bob_protocol/build/build.out
-gh release create v0.5.3 --generate-notes --title "bobp 0.5.3"
-https://github.com/drusifer/bob_protocol/releases/tag/v0.5.3
-* [new tag]         v0.5.3 -> v0.5.3
-
----
-[<small>2026-12-10 19:31:25</small>] [**Tank**]->[**Trin**] *handoff*:
- Released v0.5.3 at b216845 and pushed main. Tests: 381 passed, 2 skipped, 419 subtests; scans/lint/build passed. Actions 48682181415 build succeeded; PyPI publish waits for owner pypi environment approval. Why: protected release gate. @Trin *qa verify live bobp 0.5.3 after approval/publication.
-
----
-[<small>2026-12-10 20:02:17</small>] [**Bob**]->[**all**] *prep-clear*:
- Bob invoked prep-clear to save the release checkpoint because the user requested a context reset. Scope: shared state and checkpoint log only; no tests, network checks, or release actions.
-
----
-[<small>2026-12-10 20:02:51</small>] [**Bob**]->[**all**] *checkpoint*:
- Checkpoint saved in agents/bob/state.md. Why: user requested context clear. v0.5.3 released; main pushed through 3cd195c. PyPI approval was last observed pending, not rechecked. Next: Tank checks run 48682181415, then @Trin *qa verify live 0.5.3 after publication. E2E eval stays deferred; no tests rerun. Ready for clear; resume with *init or *resume.
+[<small>2026-12-17 01:13:37</small>] [**Tank**]->[**all**] *deploy*:
+ v0.6.0 release preflight passed: version bumped to 0.6.0, bobp update/diff 0 drift, security-scan 0 leaks/0 advisories, lint PASS, build produced bobp-0.6.0 wheel & sdist. Proceeding to commit, push main, and run bobp make release.

@@ -25,7 +25,7 @@ from pathlib import Path
 
 from ._common import INVENTORY_NAME, find_project_root_or_none
 
-SKIP_SUBCOMMANDS = frozenset({"install", "update"})
+SKIP_SUBCOMMANDS = frozenset({"install", "update", "block-compact"})
 ENV_SWITCH = "BOBP_NO_VERSION_CHECK"
 MAX_ECHO = 40
 MAX_STAMP_BYTES = 256

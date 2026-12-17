@@ -63,24 +63,27 @@ Think `terraform apply`: `bobp update <project>` makes everything bobp ships mat
 
 ### Harness discovery (skills, subagents, and `AGENTS.md`)
 
-`bobp install` and `bobp update` install all 33 skills (10 role skills and 23 workflow/tool skills) as real directories under `.agents/skills/`, compile 30 harness-native subagent definitions (10 personas × 3 harnesses), and write shared instructions to a real root `AGENTS.md` with **no symlinks**:
+`bobp install` and `bobp update` install all 34 skills (10 role skills and 24 workflow/tool skills) as real directories under `.agents/skills/`, compile 30 harness-native subagent definitions (10 personas × 3 harnesses), and write shared instructions to a real root `AGENTS.md` with **no symlinks**:
 
 - **Harness-native persona subagents (all 10 personas, shared working memory):**
   - **Claude Code:** `.claude/agents/<persona>.md` (native persona discovery + `--agent <persona>`)
   - **OpenAI Codex:** `.codex/agents/<persona>.toml`
   - **Gemini CLI:** `.gemini/agents/<persona>.md` (`kind: local`)
-  - Every generated subagent across all three harnesses reads and updates the **exact same** `agents/<persona>/state.md` and `agents/CHAT.md` (zero harness-private memory, inherited model and tools) so you can switch harnesses mid-task seamlessly. `bobp update` always overwrites the 30 persona files; subagents with other names are left alone.
+  - Every generated subagent across all three harnesses reads and updates the **exact same** `agents/<persona>/state.md` and `agents/CHAT.md` (zero harness-private memory, inherited model and tools) so you can switch harnesses mid-task seamlessly. On harnesses with resumable subagents (Claude Code, Codex CLI, Antigravity), `/bob-init` parallel warm-boots the persona subagents and the conductor resumes them across turns with their context intact. `bobp update` always overwrites the 30 persona files; subagents with other names are left alone.
   - If the root `.gitignore` hides `.claude/agents/`, `.codex/agents/` or `.gemini/agents/` (Claude cannot see ignored agents), install and update append lines that un-ignore them and print what they added. Existing lines are not changed.
 - **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Personas are not skills: each subagent says **who** does the work and points at one role skill (`swe`, `devops`, `qa`, `sec`, `lead`, `pm`, `sm`, `doc`, `user`, `prompt`) that says **how**. Claude Code reads the personas from `.claude/agents/` and loads skills from `.agents/skills/` on demand. `bobp update` removes the persona skill folders older versions installed (only the ones it owns).
 - **Root instructions (`AGENTS.md`) + `agents/BOB_AGENTS.md`:** `bobp install` / `bobp update` always keep `agents/BOB_AGENTS.md` up to date with Bob Protocol's operating rules, and install the root `AGENTS.md` pointer to it, overwriting whatever is there. Read natively by Codex, Cursor, and Copilot; **Gemini CLI** requires adding `"AGENTS.md"` to `context.fileName` in its own settings.
+- **Compact-blocking hooks (`.claude/settings.json`, `.gemini/settings.json`, `.codex/hooks.json`):** `bobp install` and `bobp update` non-destructively merge project-local hook configs invoking `bobp block-compact` (`PreCompact` + `Stop --on-stop` for Claude Code, `PreCompress` + `compressionThreshold: 0.99` for Gemini CLI, `PreCompact` for Codex CLI) to block `/compact` and direct `/pack` → `/clear` → `/unpack`. Unrelated user keys/hooks are preserved and these files are excluded from `agents/.bobp-inventory`.
 
 ## What's in here
 
-- **`bobp/tools/`** — the actual implementation: posting to `CHAT.md`,
-  rendering the Mermaid chat diagram, conflict-safe merging of timestamped
-  Markdown logs (`bobp merge`, plus opt-in Git merge driver), installing skills
-  and persona subagents, the `make` output filter, TL;DR tooling, session
-  tracing, and persona evaluation.
+- **`bobp/tools/`** — the actual implementation: concurrency-safe posting to
+  `CHAT.md` (stdlib `fcntl.flock` Drop-and-Drain leader election with
+  auto-cleaned `agents/.chat-inbox/`), rendering the Mermaid chat diagram,
+  conflict-safe merging of timestamped Markdown logs (`bobp merge`, plus opt-in
+  Git merge driver), compact-blocking hooks (`bobp block-compact`), installing
+  skills and persona subagents, the `make` output filter, TL;DR tooling,
+  session tracing, and persona evaluation.
 - **`bobp/templates/`** — the redistributable Bob Protocol scaffolding
   (persona `PERSONA.md` files, role and shared skills, document templates) that
   `bobp install` copies into a target project. See
@@ -101,7 +104,7 @@ Bob Protocol coordinates autonomous, multi-agent software engineering through sp
 - **The Team (10 Personas)**: **Neo** (Senior SWE), **Morpheus** (Tech Lead), **Trin** (QA Guardian), **Oracle** (Knowledge Officer), **Mouse** (Scrum Master), **Cypher** (Product Manager), **Bob** (Prompt Engineer), **Smith** (Expert User & UX Advocate), **Tank** (DevOps Engineer), **Switch** (Security Engineer).
 - **Planning Loops (Strategic Scoping)**: `*plan epic` (*Shape Up* / *Inspired*), `*plan story` (*User Story Mapping* / *Agile Estimating*), `*plan sprint` (*The Scrum Guide*).
 - **Work Loops (Tactical Execution)**: `*impl` (TDD — *Beck*), `*fix` (Surgical diagnosis & fix — *Agans*), `*refactor` (Two-Hats behavioral parity — *Fowler*), `*spike` (Disposable exploration — *XP Installed*), `*uat` (User acceptance testing — *Crispin & Gregory*), `*deploy` (Continuous delivery & smoke test — *Humble & Farley*).
-- **Loop Conductor (`*bloop`)**: Autonomous multi-persona execution engine with strict anti-loop guards (max 2 failures $\rightarrow$ Oracle $\rightarrow$ user escalate) and context budgeting (`*prep-clear`).
+- **Loop Conductor (`*bloop`)**: Autonomous multi-persona execution engine with strict anti-loop guards (max 2 failures $\rightarrow$ Oracle $\rightarrow$ user escalate) and context budgeting (`/pack` $\rightarrow$ `/clear` $\rightarrow$ `/unpack`).
 - **Templates & Review Rubrics**: Standardized artifact templates and binary quality checks cataloged in [`agents/templates/ARTIFACTS.md`](agents/templates/ARTIFACTS.md) (stories, architecture, domain model, tasks, ADRs, SDLC, `mise.toml`/`Taskfile.yml`/`Makefile`, security reviews, test strategies, UAT plans, lessons, and persona skills).
 
 See **[agents/docs/STARTUP.md](agents/docs/STARTUP.md)** for LLM session startup instructions, **[agents/docs/WALKTHROUGH.md](agents/docs/WALKTHROUGH.md)** for a complete step-by-step tutorial, and **[agents/docs/SHORTHAND_GUIDE.md](agents/docs/SHORTHAND_GUIDE.md)** for the complete trigger reference.

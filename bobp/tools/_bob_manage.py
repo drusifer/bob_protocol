@@ -29,8 +29,14 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import _inventory, _old_makefiles, _skill_layout, _subagent_layout
-from ._common import INVENTORY_NAME, find_persona_dirs, find_project_root, write_text_safely
+from . import _hook_layout, _inventory, _old_makefiles, _skill_layout, _subagent_layout
+from ._common import (
+    INVENTORY_NAME,
+    find_persona_dirs,
+    find_project_root,
+    read_regular_safe,
+    write_text_safely,
+)
 
 
 def write_stamp(agents_dir: Path) -> None:
@@ -57,7 +63,12 @@ def _exit_on_layout_error():
     """Turn a refused project tree or bad persona source into a clean stderr message."""
     try:
         yield
-    except (_skill_layout.SkillLayoutError, _subagent_layout.SubagentLayoutError, ValueError) as exc:
+    except (
+        _skill_layout.SkillLayoutError,
+        _subagent_layout.SubagentLayoutError,
+        _hook_layout.HookLayoutError,
+        ValueError,
+    ) as exc:
         print(f"Error: {_skill_layout.printable(str(exc), limit=400)}", file=sys.stderr)
         sys.exit(1)
 
@@ -68,6 +79,7 @@ def _preflight(target: Path, tmpl: Path) -> None:
         _subagent_layout.compile_subagents(tmpl)
         _skill_layout.preflight(target)
         _subagent_layout.preflight(target)
+        _hook_layout.preflight(target)
 
 
 def _print_lines(lines: "list[str]") -> None:
@@ -234,20 +246,32 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat") -> None:
         actions += _skill_layout.remove_obsolete_skills(target, tmpl, dry_run=dry_run)
         actions += _skill_layout.place_skills(target, tmpl, dry_run=dry_run)
     actions += _subagent_layout.place_subagents(target, tmpl, dry_run=dry_run)
+    hook_actions = _hook_layout.place_hooks(target, dry_run=dry_run)
+    actions += hook_actions
     actions += _skill_layout.place_bob_agents_md(target, tmpl, dry_run=dry_run)
     actions += _skill_layout.ensure_root_agents_md(target, tmpl, dry_run=dry_run)
     actions += _skill_layout.remove_old_records(target, dry_run=dry_run)
     actions += _old_makefiles.remove_old_makefiles(target, dry_run=dry_run)
-    ignore_rules, ignore_warning = _subagent_layout.fix_gitignore(target, dry_run=dry_run)
+    ignore_rules, ignore_warning = _subagent_layout.fix_gitignore(
+        target, dry_run=dry_run, extra_paths=_hook_layout.MANAGED_RELPATHS
+    )
     if ignore_rules:
-        actions.append(_skill_layout.Action("replace", ".gitignore", "un-ignore the subagents"))
+        actions.append(
+            _skill_layout.Action("replace", ".gitignore", "un-ignore subagents and hooks")
+        )
     _print_lines(_skill_layout.render(actions, dry_run=dry_run))
     if ignore_rules:
         print(f"Lines {'to append' if dry_run else 'appended'} to .gitignore:")
         _print_lines([f"  + {rule}" for rule in ignore_rules])
     if ignore_warning:
         print(ignore_warning)
+    codex_changed = any(
+        a.path == ".codex/hooks.json" and a.kind in ("create", "replace") for a in hook_actions
+    )
+    show_codex_notice = (verb == "Install") or codex_changed
     if dry_run:
+        if show_codex_notice:
+            print(_hook_layout.codex_trust_notice(dry_run=True))
         print("Dry-run complete. No files were modified.")
         return
 
@@ -256,6 +280,8 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat") -> None:
             "Note: .gitignore ignores the whole .agents/ directory, so the skills in "
             ".agents/skills/ will not be committed. Remove that ignore rule if you want to share them."
         )
+    if show_codex_notice:
+        print(_hook_layout.codex_trust_notice(dry_run=False))
     print("Ensuring agent state files are initialised...")
     _skill_layout.seed_memory(target, tmpl)
     _write_missing_state_files(
@@ -291,12 +317,8 @@ def pull(src: Path, *, dry_run: bool = False) -> None:
         )
     updated += _merge_existing(src / "agents" / "templates", agents_dir / "templates", dry_run=dry_run)
     bob_agents_rel = _skill_layout.BOB_AGENTS_MD.as_posix()
-    src_bob_agents = _subagent_layout._read_regular_safe(
-        src, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES
-    )
-    dst_bob_agents = _subagent_layout._read_regular_safe(
-        root, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES
-    )
+    src_bob_agents = read_regular_safe(src, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES)
+    dst_bob_agents = read_regular_safe(root, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES)
     if src_bob_agents is not None and dst_bob_agents is not None:
         dst_path = root / _skill_layout.BOB_AGENTS_MD
         if not dry_run:
@@ -359,31 +381,26 @@ def diff(target: Path) -> None:
     print(f"Diffing BobProtocol template vs {target}")
     print()
     for rel, source in _skill_layout.package_files(tmpl).items():
-        installed = _subagent_layout._read_regular_safe(
-            target, rel, _subagent_layout.MAX_SUBAGENT_BYTES
-        )
+        installed = read_regular_safe(target, rel, _subagent_layout.MAX_SUBAGENT_BYTES)
         if installed is None:
             print(f"Only in template: {rel}")
         elif installed != source.read_text(encoding="utf-8"):
             print(f"Files differ: {rel}")
     for name, source in _skill_layout.template_skills(tmpl):
         rel = f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}/SKILL.md"
-        installed = _subagent_layout._read_regular_safe(
-            target, rel, _subagent_layout.MAX_SUBAGENT_BYTES
-        )
+        installed = read_regular_safe(target, rel, _subagent_layout.MAX_SUBAGENT_BYTES)
         if installed is None:
             print(f"Only in template: {rel}")
         elif installed != (source / "SKILL.md.txt").read_text(encoding="utf-8"):
             print(f"Files differ: {rel}")
     bob_agents_rel = _skill_layout.BOB_AGENTS_MD.as_posix()
     tmpl_bob_agents = (tmpl / _skill_layout.BOB_AGENTS_MD).read_text(encoding="utf-8")
-    tgt_bob_agents = _subagent_layout._read_regular_safe(
-        target, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES
-    )
+    tgt_bob_agents = read_regular_safe(target, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES)
     if tgt_bob_agents is None:
         print(f"Only in template: {bob_agents_rel}")
     elif tgt_bob_agents != tmpl_bob_agents:
         print(f"Files differ: {bob_agents_rel}")
     with _exit_on_layout_error():
         _print_lines(_subagent_layout.diff_subagents(target, tmpl))
+        _print_lines(_hook_layout.diff_hooks(target))
     print("\nDone.")

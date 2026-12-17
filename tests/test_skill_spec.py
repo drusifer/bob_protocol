@@ -9,7 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
-from bobp.tools._skill_layout import PERSONA_ROLE_SKILLS
+from bobp.tools._skill_layout import PERSONA_ROLE_SKILLS, ROOT_AGENTS_POINTER_TEXT
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "bobp" / "templates" / "agents"
 LIVE_SKILLS = Path(__file__).resolve().parent.parent / ".agents" / "skills"
@@ -47,7 +47,13 @@ def frontmatter(path: Path) -> "tuple[dict[str, str], str]":
 class PackagedSkillSpecTests(unittest.TestCase):
     def test_packaged_skills_are_found(self):
         names = [name for name, _ in packaged_skills()]
-        self.assertEqual(len(names), 33)
+        self.assertEqual(len(names), 34)
+        self.assertIn("bob-init", names)
+        self.assertNotIn("init", names)
+        self.assertIn("pack", names)
+        self.assertIn("unpack", names)
+        self.assertNotIn("prep-clear", names)
+        self.assertNotIn("resume", names)
         self.assertFalse(set(names) & set(PERSONA_ROLE_SKILLS), "no skill may share a persona name")
         self.assertEqual(list(TEMPLATES.glob("*/SKILL.md.txt")), [])
 
@@ -142,6 +148,52 @@ class PackagedSkillSpecTests(unittest.TestCase):
 
     def test_no_stray_pycache_under_agents(self):
         self.assertEqual(list(AGENTS_DIR.rglob("__pycache__")), [])
+
+    def test_unpack_skill_and_root_agents_pointer(self):
+        by_name = dict(packaged_skills())
+        self.assertIn("bob-init", by_name)
+        self.assertNotIn("init", by_name)
+        self.assertIn("pack", by_name)
+        self.assertIn("unpack", by_name)
+        keys, body = frontmatter(by_name["unpack"])
+        self.assertEqual(keys.get("name"), "unpack")
+        self.assertIn("agents/CHAT.md", body)
+        self.assertIn("agents/<persona>/state.md", body)
+        self.assertRegex(body, r"(?i)empty or missing checkpoint fallback")
+        self.assertIn(".agents/skills/bob-init/SKILL.md", body)
+
+        self.assertIn("/unpack", ROOT_AGENTS_POINTER_TEXT)
+        self.assertIn("*unpack", ROOT_AGENTS_POINTER_TEXT)
+        self.assertIn("*resume", ROOT_AGENTS_POINTER_TEXT)
+        self.assertIn(".agents/skills/unpack/SKILL.md", ROOT_AGENTS_POINTER_TEXT)
+        self.assertIn(".agents/skills/bob-init/SKILL.md", ROOT_AGENTS_POINTER_TEXT)
+        self.assertNotIn(".agents/skills/init/SKILL.md", ROOT_AGENTS_POINTER_TEXT)
+        self.assertIn("Delegate to Persona Subagents", ROOT_AGENTS_POINTER_TEXT)
+
+    def test_no_compact_workflow_recommendations(self):
+        forbidden = re.compile(
+            r"\*prep-compact\b"
+            r"|\bor\s+`?/compact`?"
+            r"|\bbefore\s+`?/compact`?"
+            r"|`?/clear`?\s+or\s+`?/compact`?"
+            r"|\bbefore\s+clearing\s+or\s+compacting\b"
+            r"|\bpost-compaction\b"
+            r"|\brun\s+`?/compact`?"
+            r"|(?<!\bnever )(?<!\bdo not )(?<!\bdon't )\buse\s+`?/compact`?",
+            re.IGNORECASE,
+        )
+        targets = [path for _, path in packaged_skills()] + [
+            TEMPLATES / "BOB_AGENTS.md",
+            TEMPLATES / "docs" / "WALKTHROUGH.md",
+            TEMPLATES / "bob" / "HELP.md",
+        ]
+        offenders = []
+        for path in targets:
+            self.assertTrue(path.is_file(), f"missing protocol doc {path}")
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if forbidden.search(line):
+                    offenders.append(f"{path.relative_to(TEMPLATES)}:{number}: {line.strip()[:100]}")
+        self.assertEqual(offenders, [])
 
 
 class PersonaAndRoleSkillTests(unittest.TestCase):

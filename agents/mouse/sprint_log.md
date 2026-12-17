@@ -92,3 +92,22 @@ Retro:
 - The Phase 1 fidelity review (diff against HEAD) found 4 lost rules; keep that check for any prompt restructure.
 - Task 2.1 tests were written after the implementation, not tests-first.
 Backlog: live `persona-eval` run (owner approval); `install --force` should also remove obsolete persona dirs; interactive harness spot check.
+
+## SPRINT_7 — Multi-Harness Compact Blocking & `/prep-clear` → `/clear` → `/resume` (Tier 1)
+
+Stories: `docs/sprints/USER_STORIES_SPRINT7.md`
+Architecture: `docs/sprints/ARCH_SPRINT7.md`
+UAT: `docs/sprints/UAT_PLAN_SPRINT7.md`
+Task board: root `task.md` (Sprint 6's board is archived at `docs/sprints/TASK_SPRINT6.md`)
+
+| Phase | Scope | Owner |
+|---|---|---|
+| 1 | Extract `_check_dir_chain`/`_read_regular_safe` to `_common.py`, implement `bobp block-compact` + `cli.py` + `_version_check.py`, implement `_hook_layout.py` (`HARNESS_HOOK_SPECS` for Claude/Gemini/Codex), wire `_bob_manage.py` (`install`/`update`/`--dry-run`/`diff`) + unified `fix_gitignore(extra_paths=...)` with Switch Gate 2b hardening & Smith Gate 2 polish, TDD tests | Neo |
+| 2 | Author standalone `resume` skill (33 → 34 skills), scrub `/compact` across skills/docs, update `ROOT_AGENTS_POINTER_TEXT`, add spec/regression tests, dogfood `bobp update .` / `diff .` / `test` / `lint` | Bob, Neo |
+
+Status (2026-12-16): **RETRO COMPLETE — READY FOR LAUNCH (`*pm launch SPRINT_7`)**. Phases 1–2 and Stage 3 Closeout (Tank SDLC §7 update + clean rebuild: 403 tests green, lint, security-scan, build, diff; Oracle grooming + SDLC rubric PASS; Trin `UAT_PLAN_SPRINT7.md`; Smith E2E UX `*user approve`) all passed with zero rework.
+Velocity (through Task C.5): 15 completed tasks (1 × L3, 7 × L2, 7 × L1); 1 × L1 pending (`C.6` Cypher launch).
+Retro:
+- **Went well:** Zero-rework multi-gate flow across Phases 1–2; DRY architecture (`_common.py` shared safe-I/O, data-driven `HARNESS_HOOK_SPECS`, single `bobp block-compact` command); Switch Gate 2b hardening caught all 6 edge cases before coding; clean rebuild passed 403 tests, lint, security-scan, and build.
+- **Watch / carry forward:** Interactive harness TUI spot-check for Claude Code / Gemini CLI / Codex CLI `/hooks` trust; Python SAST scanner gap in `make security-scan`.
+- **Backlog:** `EVAL-E2E` stays deferred (explicit user direction required to reopen). Commit/version bump/release remain owner decisions per `docs/SDLC.md` §6/§7.

@@ -1,24 +1,22 @@
 # Agent State
 
 ## Context
-- 2026-12-02 (groom follow-up): Completed all remaining doc-grooming proposals and mirror sync after Bob's and Tank's updates:
-  - Rewrote `agents/PROJECT.md` from `agents/templates/_template_PROJECT.md` with source-backed facts (`pyproject.toml`, `Makefile`, `docs/SDLC.md`, `bobp/cli.py`).
-  - Removed 5 obsolete loose notes via `git rm`: `agents/neo/via_mcp_fix_Summary_2026-04-12T12-56.md`, `agents/smith/bugs/sprint9_bug_001_schema_migration.md` (stray `via` bug; `agents/smith/bugs/` removed), `agents/oracle/template_audit_2026-10-29.md`, `agents/bob/persona_eval_2026-10-30.md`, `agents/bob/persona_sayings_eval_2026-10-30.md`.
-  - Archived Sprint 1 artifacts via `git mv` into `docs/sprints/` (`USER_STORIES_SPRINT1.md`, `ARCH_SPRINT1.md`, `UAT_PLAN_SPRINT1.md`) and updated active references in `agents/mouse/sprint_log.md` and `docs/sprints/UAT_PLAN_SPRINT1.md`.
-  - Synced live mirrors via `uv run bobp update .` (13 files changed: `pm`/`qa`/`sprint` skills, `cypher`/`trin` subagents across Claude/Codex/Gemini, `HELP.md`, `BOB_PROTOCOL.md`, `SHORTHAND_GUIDE.md`, `STARTUP.md`).
-  - Verified `uv run bobp diff .` clean, `uv run bobp update . --dry-run` no changes, rubric hygiene clean, and `docs/SDLC.md` passes all 6 SDLC rubric criteria (`TRUE`, `WHOLE`, `CLEAN`, `CLASS`, `CHECK`, `GAPS`).
-  - Targeted tests green: `test_skill_spec or test_skill_layout or test_role_migration` (46 passed, 331 subtests) and `test_subagent_layout or test_bob_manage` (27 passed, 38 subtests).
-  - Previously open conflicts (`*plan story` order, `*qa uat`, `*pm launch`, `*pm plan sprint`, `STARTUP.md` auto-init wording) are all resolved and synced.
-- 2026-12-02 (initial groom): Fixed broken links, machine-specific `file:///home/...` links, undefined commands, missing Switch chains, `/init`, stale counts, and `_template_PROJECT.md` in `ARTIFACTS.md`.
+- 2026-12-17 (Second `*ora groom` pass — `bob-init` warm-boot + Drop-and-Drain `bobp chat`):
+  - Swept `README.md`, `agents/PROJECT.md`, `docs/LESSONS.md`, `docs/SDLC.md`, `bobp/templates/agents/docs/`, and `bobp/templates/agents/skills/` for stale `skills/init` / `/init` / `fresh context` references: zero stale `skills/init` or `fresh context` references remain (earlier `bob-init` rename already updated `BOB_AGENTS.md`, `STARTUP.md`, `SHORTHAND_GUIDE.md`, `HELP.md`, `WALKTHROUGH.md`, `BOB_PROTOCOL.md`, `bob-init`, `unpack`, `prompt`, `bob-protocol`, `personas`).
+  - Updated `README.md` (parallel `/bob-init` warm-boot & persistent persona subagent reuse; Drop-and-Drain `bobp chat` + `bobp block-compact` in `bobp/tools/`), `agents/PROJECT.md` (`bob-init` alongside `pack`/`unpack`; Drop-and-Drain `bobp/tools/chat.py` with auto-cleaned `agents/.chat-inbox/`), `docs/LESSONS.md` (added `/bob-init` and `bob-init/SKILL.md.txt` to the slash-command collision lesson), `bobp/templates/agents/skills/chat/SKILL.md.txt` (Drop-and-Drain concurrency safety), and `bobp/templates/agents/skills/bob-tools/SKILL.md.txt` (Drop-and-Drain leader election details under `bobp chat`).
+  - Synced installed mirrors via `uv run bobp update .` (2 changed: `.agents/skills/bob-tools`, `.agents/skills/chat`). Verified `uv run bobp diff .` clean (zero drift), `uv run bobp make lint` PASS, and rubric hygiene clean.
+  - Left `docs/SDLC.md` untouched (Tank's ownership) and handed off line 93 drift (`bob-init` skill + `init` in `RETIRED_SKILLS`, plus `bobp chat` Drop-and-Drain leader election) to `@Tank *devops sdlc`.
+- 2026-12-17 (First `*ora groom` pass — `pack`/`unpack` + `block-compact --on-stop`):
+  - Updated `README.md`, `agents/PROJECT.md`, `bobp/templates/agents/docs/BOB_PROTOCOL.md`, `STARTUP.md`, `bob-tools/SKILL.md.txt`, and `docs/LESSONS.md` (2 Sprint 7 lessons).
 - Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`). `docs/SDLC.md` is owned by Tank.
 
 ## Current Task
-**Status:** 2026-12-02 `*ora groom` follow-up complete (100%, uncommitted).
-**Grooming Gate Verdict:** `ACCURACY: PASS`, `USABILITY: PASS`, `CONSISTENCY: PASS`, `SYNC: PASS`.
+**Status:** `*ora groom` complete (`bob-init` warm-boot + Drop-and-Drain `bobp chat`); `docs/SDLC.md` line 93 drift handed off to Tank (`@Tank *devops sdlc`).
+**Grooming Gate Verdict:** `ACCURACY: PASS` (except `docs/SDLC.md` line 93, owned by Tank), `USABILITY: PASS`, `CONSISTENCY: PASS`, `SYNC: PASS`.
 
 ## Next Steps
-1. Hand off to `@Switch *sec review` / `bobp make security-scan` and `@Trin *qa test all` ahead of any owner-authorized version bump, commit, or release.
-2. Do not bump version, commit, or push until explicitly directed by the owner.
+1. Tank runs `*devops sdlc` to update `docs/SDLC.md` line 93 (`bob-init`, `RETIRED_SKILLS` including `init`, and `bobp chat` Drop-and-Drain leader election).
+2. Await owner direction on committing, versioning, and releasing Sprint 7.
 
 ---
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-17*

@@ -20,7 +20,7 @@ TLDR:
 
 ## Requires
 
-`chat`, `bloop`, `sprint`, `make`, `init`, `prep-clear`
+`chat`, `bloop`, `sprint`, `make`, `bob-init`, `pack`, `unpack`
 
 ## Overview
 
@@ -127,7 +127,7 @@ For a **large, growing reference doc** (not `state.md` itself — those stay sma
 
 ### ENTRY (When Activating / Rapid Startup)
 
-Read `.agents/skills/init/SKILL.md` when initializing a fresh session or resuming from a cold start.
+Read `.agents/skills/bob-init/SKILL.md` when initializing a fresh session or resuming from a cold start.
 
 1. Read `agents/CHAT.md` — last 10-20 messages
 2. Load `agents/[persona]/state.md`
@@ -142,7 +142,7 @@ Read `.agents/skills/init/SKILL.md` when initializing a fresh session or resumin
 
 ### EXIT — HARD GATE
 
-Read `.agents/skills/prep-clear/SKILL.md` when checkpointing before `/clear`, compaction, or a persona switch.
+Read `.agents/skills/pack/SKILL.md` when checkpointing before `/clear` or a persona switch. **Never use `/compact`** — compaction degrades loaded skills and breaks active work threads. Proactively warn the user when context is running low so they can run `/pack` → `/clear` → `/unpack` (or `*unpack`).
 
 9. Update `agents/[persona]/state.md` (Context, Current Task, Next Steps sections)
 10. Post handoff message
@@ -152,17 +152,12 @@ Read `.agents/skills/prep-clear/SKILL.md` when checkpointing before `/clear`, co
 
 ## Cold Start Recovery
 
-Read `.agents/skills/init/SKILL.md` when recovering from a context clear or session restart with no memory.
+Read `.agents/skills/unpack/SKILL.md` when recovering from `/pack` → `/clear` or a session restart with no conversational memory.
 
-When resuming after a context clear or new session with no memory:
-
-1. Read bottom 20 messages of `agents/CHAT.md` — find the last handoff
-2. Identify which persona was active and what command was pending
-3. Load that persona's `state.md`
-4. Post a resume message: `bobp chat "Resuming <task> from last session." --persona <Name> --cmd resume`
-5. Continue from the `## Next Steps` section of `state.md` — do not restart from scratch
-
-If CHAT.md has no clear handoff, ask the user: "I'm resuming — what should I pick up?"
+1. Read the tail (last 10–20 messages) of `agents/CHAT.md` to find the latest checkpoint or active handoff.
+2. Read `agents/PROJECT.md` and the active persona's `agents/<persona>/state.md`.
+3. Post an unpack message (`bobp chat "Unpacking <task> from last session." --persona <Name> --cmd unpack`) and continue directly from `## Next Steps` (skipping fresh-session greetings, Quick Reference Card, and unrequested full test suites).
+4. If `agents/CHAT.md` or `state.md` has no clear checkpoint or handoff, report what was checked and ask the user: *"I'm unpacking — what should I pick up?"* (or hand off to `bob-init`).
 
 ---
 

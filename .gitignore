@@ -30,3 +30,4 @@ dist/
 node_modules/
 package-lock.json
 !bobp/tools/persona_eval_assets/package-lock.json
+!.claude/settings.json

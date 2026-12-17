@@ -30,12 +30,11 @@ import os
 import re
 import shutil
 import stat
-import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import _inventory
-from ._common import INVENTORY_NAME, default_file_mode, write_text_safely
+from ._common import INVENTORY_NAME, default_file_mode, printable, write_text_safely
 
 SKILLS_DIR = Path(".agents") / "skills"
 # Where Claude Code itself looks. Older bobp versions linked skills here, and an
@@ -44,7 +43,7 @@ CLAUDE_SKILLS_DIR = Path(".claude") / "skills"
 # The project's own memory: created from the package when missing, never overwritten.
 MEMORY_FILES = frozenset({"state.md", "lessons.md", "memory.md", "CHAT.md", "CHAT.diagram.md"})
 # Skills earlier versions shipped that are neither skills nor personas now.
-RETIRED_SKILLS = ("loops",)
+RETIRED_SKILLS = ("init", "loops", "prep-clear", "resume")
 # Also shipped once under agents/skills/. Elsewhere such a name now belongs to another
 # tool (via installs its own), so it is removed only if the record says bobp put it there.
 OLD_LOCATION_SKILLS = ("via",)
@@ -579,10 +578,13 @@ ROOT_AGENTS_POINTER_TEXT = (
     "# Project Agent Instructions\n\n"
     "Read and follow [`agents/BOB_AGENTS.md`](agents/BOB_AGENTS.md) for all Bob Protocol "
     "operating rules, state management, persona roster, and core principles.\n\n"
-    "**Run init at session start.** Before answering my first message, read "
-    "[`.agents/skills/init/SKILL.md`](.agents/skills/init/SKILL.md) and follow it, without "
-    "waiting for me to type `*init`. Do this once per session, in the main conversation; "
-    "persona subagents skip it. If my first message asks for work, do that work after init.\n\n"
+    "**Run bob-init or unpack at session start.** If my first message invokes `/unpack` "
+    "(or `*unpack` / `*resume`), read and follow "
+    "[`.agents/skills/unpack/SKILL.md`](.agents/skills/unpack/SKILL.md) "
+    "directly instead of full `bob-init`. Otherwise, before answering my first message, read "
+    "[`.agents/skills/bob-init/SKILL.md`](.agents/skills/bob-init/SKILL.md) and follow it, without "
+    "waiting for me to type `/bob-init` or `*init`. Do this once per session, in the main conversation; "
+    "persona subagents skip full `bob-init`. If my first message asks for work, do that work after `bob-init`.\n\n"
     "**I explicitly ask you to use the persona subagents** for persona work, on your own "
     "initiative, without waiting for me to ask. See \"Delegate to Persona Subagents\" there.\n\n"
     "<!-- Installed by bobp and overwritten by `bobp update`. -->\n"
@@ -660,15 +662,6 @@ def gitignore_hides_skills(project: Path) -> bool:
 
 
 _SYMBOLS = {"create": "+", "replace": "~", "remove": "-", "skipped": "!", "note": "?"}
-
-
-def printable(text: str, limit: int = 200) -> str:
-    """Drop control and format characters and cap the length, for text echoed to a terminal.
-
-    Names come from the project, which may be a cloned repository (SEC-007).
-    """
-    cleaned = "".join(ch for ch in text if not unicodedata.category(ch).startswith("C"))
-    return cleaned if len(cleaned) <= limit else cleaned[:limit] + "..."
 
 
 def render(actions: "list[Action]", dry_run: bool = False) -> "list[str]":

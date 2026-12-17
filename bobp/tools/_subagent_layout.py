@@ -25,8 +25,15 @@ import stat
 from pathlib import Path
 
 from . import _inventory, _skill_layout
-from ._common import INVENTORY_NAME, write_text_safely
-from ._skill_layout import Action, printable, valid_name
+from ._common import (
+    INVENTORY_NAME,
+    check_dir_chain,
+    dir_chain_is_safe,
+    printable,
+    read_regular_safe,
+    write_text_safely,
+)
+from ._skill_layout import Action, valid_name
 
 HARNESS_SPECS: "dict[str, tuple[str, str]]" = {
     "claude": (".claude/agents", ".md"),
@@ -47,79 +54,17 @@ class SubagentLayoutError(Exception):
 
 def _check_dir_chain(root: Path, rel_parts: "tuple[str, ...]", *, must_exist: bool = False) -> None:
     """Verify every directory component in `rel_parts` under `root` is not a symlink or non-dir."""
-    current = root
-    for part in rel_parts:
-        current = current / part
-        try:
-            st = os.lstat(current)
-        except FileNotFoundError:
-            if must_exist:
-                raise SubagentLayoutError(f"{printable(str(current))} does not exist.")
-            return
-        except OSError as exc:
-            raise SubagentLayoutError(
-                f"Cannot inspect {printable(str(current))}: {printable(str(exc))}"
-            ) from exc
-        if stat.S_ISLNK(st.st_mode):
-            raise SubagentLayoutError(
-                f"{printable(str(current))} is a symlink; refusing to write subagents through it."
-            )
-        if not stat.S_ISDIR(st.st_mode):
-            raise SubagentLayoutError(
-                f"{printable(str(current))} exists and is not a directory."
-            )
+    check_dir_chain(
+        root,
+        rel_parts,
+        must_exist=must_exist,
+        error_cls=SubagentLayoutError,
+        purpose="write subagents",
+    )
 
 
-def _dir_chain_is_safe(root: Path, rel_parts: "tuple[str, ...]") -> bool:
-    """Boolean wrapper around _check_dir_chain for non-fatal read paths (diff/pull)."""
-    try:
-        _check_dir_chain(root, rel_parts)
-    except SubagentLayoutError:
-        return False
-    return True
-
-
-def _read_regular_safe(root: Path, rel_path: str, max_bytes: int) -> "str | None":
-    """Read a regular UTF-8 file under `root` without following symlinks or blocking.
-
-    Verifies every parent directory component is a non-symlink directory, opens
-    the leaf with O_NOFOLLOW | O_NONBLOCK, checks S_ISREG, and fails closed if
-    the file exceeds `max_bytes` or contains invalid UTF-8.
-    """
-    parts = tuple(p for p in rel_path.split("/") if p)
-    if not parts or any(p in (".", "..") for p in parts):
-        return None
-    if len(parts) > 1 and not _dir_chain_is_safe(root, parts[:-1]):
-        return None
-    target = root.joinpath(*parts)
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
-    try:
-        fd = os.open(target, flags)
-    except OSError:
-        return None
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            return None
-        chunks: list[bytes] = []
-        total = 0
-        limit = max_bytes + 1
-        while total < limit:
-            chunk = os.read(fd, min(65536, limit - total))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            total += len(chunk)
-        if total > max_bytes:
-            return None
-        raw = b"".join(chunks)
-    except OSError:
-        return None
-    finally:
-        os.close(fd)
-    try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
+_dir_chain_is_safe = dir_chain_is_safe
+_read_regular_safe = read_regular_safe
 
 
 def preflight(project: Path) -> None:
@@ -425,16 +370,23 @@ def gitignore_hides_subagents(project: Path) -> "list[str]":
     return [hdir for hdir, excluded in _gitignore_exclusions(project).items() if any(excluded)]
 
 
+def _parse_gitignore_rules(text: str) -> "list[tuple[str, bool]]":
+    rules: list[tuple[str, bool]] = []
+    for line in text.lstrip("\ufeff").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        pattern = line.removeprefix("!")
+        rules.append((pattern.removeprefix("**/").removeprefix("/"), pattern != line))
+    return rules
+
+
 def _gitignore_exclusions(project: Path) -> "dict[str, list[bool]]":
     """Per subagent dir: is the harness dir, its `agents/` dir, or the agent files ignored?"""
     text = _read_regular_safe(project, ".gitignore", MAX_GITIGNORE_BYTES)
     if text is None:
         return {}
-    rules: "list[tuple[str, bool]]" = []  # (pattern, negated)
-    for line in text.lstrip("\ufeff").splitlines():
-        line = line.strip()
-        pattern = line.removeprefix("!")
-        rules.append((pattern.removeprefix("**/").removeprefix("/"), pattern != line))
+    rules = _parse_gitignore_rules(text)
 
     exclusions: "dict[str, list[bool]]" = {}
     for harness in HARNESS_ORDER:
@@ -454,11 +406,19 @@ def _gitignore_exclusions(project: Path) -> "dict[str, list[bool]]":
     return exclusions
 
 
-def fix_gitignore(project: Path, dry_run: bool = False) -> "tuple[list[str], str]":
-    """Append rules to `<project>/.gitignore` so Git (and Claude) can see the subagents.
+def fix_gitignore(
+    project: Path,
+    dry_run: bool = False,
+    *,
+    extra_paths: "tuple[str, ...]" = (),
+) -> "tuple[list[str], str]":
+    """Append rules to `<project>/.gitignore` so Git (and harnesses) see subagents & managed files.
 
     Existing lines are never rewritten: the last match wins, so appending is enough.
-    Returns `(rules appended, warning)`. A missing file is not created.
+    Never appends `<top>/*` unless `<top>/` itself is currently ignored (avoiding
+    clobbering earlier negations like `!.claude/agents/`), and always pairs `!<top>/`
+    with `<top>/*` so unrelated local files (e.g. `.claude/settings.local.json`)
+    remain ignored. Returns `(rules appended, warning)`. A missing file is not created.
     """
     path = project / ".gitignore"
     if not os.path.lexists(path):
@@ -469,14 +429,62 @@ def fix_gitignore(project: Path, dry_run: bool = False) -> "tuple[list[str], str
             "Warning: .gitignore is a symlink, not a regular UTF-8 file, or too large, so it "
             "was left alone. If it ignores the agents directories, Claude will not see the agents."
         )
+
+    rules = _parse_gitignore_rules(text)
+    subagent_exclusions = _gitignore_exclusions(project)
+
+    # Group extra_paths by top-level directory (e.g. ".claude" -> [".claude/settings.json"]).
+    extras_by_top: dict[str, list[str]] = {}
+    for rel in extra_paths:
+        top = rel.split("/", 1)[0]
+        extras_by_top.setdefault(top, []).append(rel)
+
+    tops: list[str] = [HARNESS_SPECS[h][0].split("/")[0] for h in HARNESS_ORDER]
+    for top in extras_by_top:
+        if top not in tops:
+            tops.append(top)
+
+    hdir_by_top = {HARNESS_SPECS[h][0].split("/")[0]: f"{HARNESS_SPECS[h][0]}/" for h in HARNESS_ORDER}
+
     added: list[str] = []
-    for hdir, excluded in _gitignore_exclusions(project).items():
-        if not any(excluded):
+    for top in tops:
+        hdir = hdir_by_top.get(top)
+        sub_excl = subagent_exclusions.get(hdir, [False, False, False]) if hdir else [False, False, False]
+
+        top_patterns = {top, f"{top}/"}
+        top_excluded = False
+        for pattern, negated in rules:
+            if pattern in top_patterns:
+                top_excluded = not negated
+
+        extras_for_top = extras_by_top.get(top, [])
+        hidden_extras: list[str] = []
+        for rel in extras_for_top:
+            file_patterns = {f"{top}/*", f"{top}/**", rel}
+            file_excluded = False
+            for pattern, negated in rules:
+                if pattern in file_patterns:
+                    file_excluded = not negated
+            if top_excluded or file_excluded:
+                hidden_extras.append(rel)
+
+        hdir_excluded = bool(hdir and any(sub_excl))
+        if not hdir_excluded and not hidden_extras:
             continue
-        top = hdir.split("/")[0]
-        if excluded[0]:  # whole harness dir ignored: re-include it, keep the rest ignored
+
+        if top_excluded:
+            # Whole harness dir ignored: un-ignore dir, re-ignore siblings, then un-ignore managed paths.
             added += [f"!{top}/", f"{top}/*"]
-        added += [f"!{hdir}", f"!{hdir}**"]
+            if hdir:
+                added += [f"!{hdir}", f"!{hdir}**"]
+            for rel in extras_for_top:
+                added.append(f"!{rel}")
+        else:
+            if hdir_excluded and hdir:
+                added += [f"!{hdir}", f"!{hdir}**"]
+            for rel in hidden_extras:
+                added.append(f"!{rel}")
+
     if added and not dry_run:
         eol = "\r\n" if "\r\n" in text else "\n"
         separator = "" if text.endswith("\n") else eol

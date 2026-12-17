@@ -7,12 +7,13 @@
 - **Languages and runtimes:** Python 3.15 development (`.python-version`, managed via `uv` and `.venv/`; package supports `>=3.10,<4`, runtime deps `Jinja2>=3.1` and `typesafe-sdk>=0.7.5` for Jev rubric grading, dev deps `pytest` and `build`); Node.js `>=22.22.0` and npm for Promptfoo persona evaluation (`bobp/tools/persona_eval_assets/`) and Mermaid validation (`tools/mermaid_validate/`); security scans via `gitleaks`, `pip-audit` (via `uvx`), and `npm audit` through `tools/audit_gate.py`.
 - **Entry points:** `bobp = "bobp.cli:main"` (`bobp/cli.py`); project `Makefile` (invoked through `bobp make <target>`).
 - **Where things live:**
-  - `bobp/` — Python CLI and tool modules (`bobp/tools/`)
+  - `bobp/` — Python CLI and tool modules (`bobp/tools/`, including stdlib `fcntl.flock` Drop-and-Drain leader election in `bobp/tools/chat.py` with auto-cleaned `agents/.chat-inbox/`)
   - `bobp/templates/` — Authoritative packaged sources for skills (`bobp/templates/agents/skills/*/SKILL.md.txt`), personas (`bobp/templates/agents/<persona>/PERSONA.md`), `BOB_AGENTS.md`, `agents/docs/`, `agents/templates/`, and `agents/bob/HELP.md`
-  - `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `AGENTS.md`, `agents/BOB_AGENTS.md`, `agents/docs/`, `agents/templates/`, `agents/bob/HELP.md` — installed dogfooding copies synced by `uv run bobp update .`
+  - `.agents/skills/` (34 skills, including `bob-init`, `pack`, and `unpack`), `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `AGENTS.md`, `agents/BOB_AGENTS.md`, `agents/docs/`, `agents/templates/`, `agents/bob/HELP.md` — installed dogfooding copies synced by `uv run bobp update .`
+  - `.claude/settings.json`, `.gemini/settings.json`, `.codex/hooks.json` — project-local compact-blocking hook configs merged non-destructively by `uv run bobp update .` (`PreCompact` + `Stop --on-stop` for Claude Code, `PreCompress` + `compressionThreshold` for Gemini CLI, `PreCompact` for Codex CLI, all invoking `bobp block-compact`; excluded from `agents/.bobp-inventory`)
   - `agents/<persona>/state.md`, `agents/CHAT.md`, `agents/chat_archive/`, `agents/PROJECT.md` — live project memory preserved across `bobp update`
   - `docs/` — `docs/SDLC.md`, `docs/LESSONS.md`, and sprint archives under `docs/sprints/`
-  - `tests/` — `pytest` test suite; `tools/` — Mermaid validator and security `audit_gate.py`
+  - `tests/` — `pytest` test suite (including opt-in live Claude Code compact E2E `tests/test_claude_compact_live.py`); `tools/` — Mermaid validator and security `audit_gate.py`
 
 ## Commands
 Run through `bobp make <target>` where a Makefile target exists; `docs/SDLC.md` is authoritative.
@@ -22,6 +23,7 @@ Run through `bobp make <target>` where a Makefile target exists; `docs/SDLC.md` 
 | Set up | `bobp make install` (`uv sync --python 3.15 --locked --extra dev`) |
 | Test (full) | `bobp make test` |
 | Test (focused) | `bobp make test-q ARGS="-k <expr>"` |
+| Live Claude compact E2E | `BOBP_LIVE_CLAUDE_COMPACT=1 uv run bobp make test-q ARGS="-k claude_compact_live -v"` |
 | Lint (Mermaid) | `bobp make lint` |
 | Security scan | `bobp make security-scan` |
 | Build | `bobp make build` |

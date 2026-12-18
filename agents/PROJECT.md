@@ -4,7 +4,7 @@
 `bobp` is the CLI front-end and packaged distribution for the Bob Protocol multi-persona AI development framework (Claude Code, OpenAI Codex, and Gemini CLI). This repository hosts the `bobp` Python package, its packaged templates/skills/subagents, and dogfoods the installed protocol directly.
 
 ## Stack and layout
-- **Languages, runtimes, and platforms:** Python 3.15 development (`.python-version`, managed via `uv --managed-python` and `.venv/`; package supports `>=3.10,<4`, runtime deps `Jinja2>=3.1` and `typesafe-sdk>=0.7.5` for Jev rubric grading, dev deps `pytest` and `build`); runs on both Windows and Linux/macOS with UTF-8 + LF file writes (`Makefile` pins `SHELL` per OS — `cmd.exe` on Windows, `/bin/sh` on Linux/macOS — with explicit tool paths and `bobp make deps` bootstrap; `release` and `deploy-forgejo` are POSIX-only); Node.js `>=22.22.0` and npm for Promptfoo persona evaluation (`bobp/tools/persona_eval_assets/`) and dev-only Mermaid validation (`tools/mermaid_validate/`, requiring explicit `MERMAID_NODE`/`MERMAID_NPM`); security scans via `gitleaks`, `pip-audit` (via `uvx`), and `npm audit` through `tools/audit_gate.py`.
+- **Languages, runtimes, and platforms:** Python 3.15 development (`.python-version`, managed via `uv --managed-python` and `.venv/`; package supports `>=3.10,<4`, runtime deps `Jinja2>=3.1` and `typesafe-sdk>=0.7.5` for Jev rubric grading, dev deps `pytest` and `build`); runs on both Windows and Linux/macOS with UTF-8 + LF file writes (`Makefile` pins `SHELL` per OS — `cmd.exe` on Windows, `/bin/sh` on Linux/macOS — with explicit tool paths and `bobp make deps` bootstrap; `release` and `deploy-forgejo` are POSIX-only); Node.js `>=22.22.0` and npm for Promptfoo persona evaluation (`bobp/tools/persona_eval_assets/`) and dev-only Mermaid validation (`tools/mermaid_validate/`, auto-probing `/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin` on POSIX with no `PATH` lookup, and requiring explicit `MERMAID_NODE`/`MERMAID_NPM` full paths on Windows or when absent); security scans via `gitleaks`, `pip-audit` (via `uvx`), and `npm audit` through `tools/audit_gate.py`.
 - **Entry points:** `bobp = "bobp.cli:main"` (`bobp/cli.py`); project `Makefile` (invoked through `bobp make <target>`).
 - **Where things live:**
   - `bobp/` — Python CLI and tool modules (`bobp/tools/`, including stdlib `fcntl.flock` / `msvcrt.locking` Drop-and-Drain leader election in `bobp/tools/chat.py` with auto-cleaned `agents/.chat-inbox/`, safe non-cwd tool lookup in `bobp/tools/_tools.py`, and prerequisite checks/setup in `bobp/tools/doctor.py`)
@@ -27,7 +27,7 @@ Run through `bobp make <target>` where a Makefile target exists; `docs/SDLC.md` 
 | Test (full) | `bobp make test` |
 | Test (focused) | `bobp make test-q ARGS="-k <expr>"` |
 | Live Claude compact E2E | `BOBP_LIVE_CLAUDE_COMPACT=1 uv run bobp make test-q ARGS="-k claude_compact_live -v"` |
-| Lint (Mermaid) | `bobp make lint` (dev-only; requires `MERMAID_NODE` and `MERMAID_NPM` full paths) |
+| Lint (Mermaid) | `bobp make lint` (dev-only; auto-probes `/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin` on POSIX with no `PATH` lookup; requires explicit `MERMAID_NODE` and `MERMAID_NPM` full paths on Windows or when absent) |
 | Security scan | `bobp make security-scan` |
 | Build | `bobp make build` |
 | Release (PyPI) | `bobp make release` (POSIX-only, owner-authorized, clean `main` matching `origin/main`) |

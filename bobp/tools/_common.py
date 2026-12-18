@@ -281,24 +281,37 @@ def default_file_mode() -> int:
     return 0o666 & ~mask
 
 
-def write_text_safely(path: Path, text: str, newline: "str | None" = "\n") -> None:
+def write_text_safely(
+    path: Path,
+    text: str,
+    newline: "str | None" = "\n",
+    *,
+    mode: "int | None" = None,
+) -> None:
     """Write `text` to `path` without ever writing through a symlink at `path`.
 
     The project may be a cloned repository that planted a symlink where bobp
     writes (SEC-006). The text goes to a fresh, randomly named file in the same
     directory (created exclusively), which is then renamed over `path`; a rename
     replaces a symlink itself and never its target, and readers never see a
-    half-written file. An existing regular file keeps its permissions; a new one
-    gets the usual permissions for the caller's umask.
+    half-written file. When `mode` is given on POSIX, the temp file is created
+    and `fchmod`ed to `mode` before any bytes are written or renamed into place.
+    Otherwise an existing regular file keeps its permissions and a new one gets
+    the usual permissions for the caller's umask.
     """
-    try:
-        info = os.lstat(path)
-        keep = stat.S_IMODE(info.st_mode) if stat.S_ISREG(info.st_mode) else None
-    except OSError:
-        keep = None
+    if mode is not None:
+        keep: "int | None" = mode
+        open_mode = mode if not IS_WINDOWS else 0o666
+    else:
+        try:
+            info = os.lstat(path)
+            keep = stat.S_IMODE(info.st_mode) if stat.S_ISREG(info.st_mode) else None
+        except OSError:
+            keep = None
+        open_mode = 0o666
     tmp = path.parent / f".{path.name}.{secrets.token_hex(8)}.tmp"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
-    fd = os.open(tmp, flags, 0o666)  # the umask applies; mkstemp would force 600
+    fd = os.open(tmp, flags, open_mode)  # the umask applies; mkstemp would force 600
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as handle:
             if keep is not None and hasattr(os, "fchmod"):

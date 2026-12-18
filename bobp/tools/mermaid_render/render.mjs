@@ -18,7 +18,15 @@
  * Honors PUPPETEER_EXECUTABLE_PATH if the caller has already set it.
  */
 import { execFile } from "node:child_process";
-import { writeFileSync, unlinkSync, existsSync, statSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  existsSync,
+  realpathSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import os from "node:os";
@@ -51,15 +59,51 @@ function isFile(candidate) {
   }
 }
 
+function isExecutable(candidate) {
+  if (!isFile(candidate)) return false;
+  if (process.platform === "win32") return true;
+  try {
+    accessSync(candidate, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Look `name` up on PATH ourselves: `which` does not exist on Windows.
+// Skip relative and CWD entries (SEC-019) and require X_OK on POSIX.
 function onPath(name) {
-  const exts = process.platform === "win32"
+  const isWin = process.platform === "win32";
+  const exts = isWin
     ? ["", ...(process.env.PATHEXT || ".EXE").split(";").filter(Boolean)]
     : [""];
-  for (const dir of (process.env.PATH || "").split(path.delimiter).filter(Boolean)) {
+  let resolvedCwd;
+  try {
+    resolvedCwd = realpathSync(process.cwd());
+  } catch {
+    resolvedCwd = path.resolve(process.cwd());
+  }
+  for (const rawDir of (process.env.PATH || "").split(path.delimiter)) {
+    const dir = isWin ? rawDir.trim().replace(/^"+|"+$/g, "") : rawDir;
+    if (!dir || dir === "." || !path.isAbsolute(dir)) continue;
+    let resolvedDir;
+    try {
+      resolvedDir = realpathSync(dir);
+    } catch {
+      continue;
+    }
+    if (resolvedDir === resolvedCwd) continue;
     for (const ext of exts) {
       const candidate = path.join(dir, name + ext);
-      if (isFile(candidate)) return candidate;
+      if (!isExecutable(candidate)) continue;
+      let resolvedCand;
+      try {
+        resolvedCand = realpathSync(candidate);
+      } catch {
+        continue;
+      }
+      if (path.dirname(resolvedCand) === resolvedCwd) continue;
+      return candidate;
     }
   }
   return null;
@@ -84,47 +128,64 @@ function findMmdc() {
   return null;
 }
 
-const [, , input, output] = process.argv;
-if (!input || !output) {
-  console.error("Usage: node render.mjs INPUT.mmd OUTPUT.svg");
-  process.exit(2);
-}
+export { findSystemChrome, isExecutable, isFile, onPath };
 
-const mmdc = findMmdc();
-if (!mmdc) {
-  console.error(
-    `mermaid-cli not installed — run 'npm install' in ${__dirname} first.`
-  );
-  process.exit(1);
-}
-
-const args = ["-i", input, "-o", output, "-q"];
-
-const chromePath = findSystemChrome();
-let puppeteerConfigPath = null;
-if (chromePath) {
-  puppeteerConfigPath = path.join(os.tmpdir(), `mmdc-puppeteer-${process.pid}.json`);
-  writeFileSync(
-    puppeteerConfigPath,
-    JSON.stringify({ executablePath: chromePath, args: ["--no-sandbox", "--disable-dev-shm-usage"] })
-  );
-  args.push("-p", puppeteerConfigPath);
-} else {
-  console.error(
-    "No system Chrome/Chromium found (checked: " + CANDIDATE_BROWSERS.join(", ") +
-    ", and PUPPETEER_EXECUTABLE_PATH; on Windows also the usual Chrome/Edge folders) — falling back to mermaid-cli's bundled " +
-    "browser, which has been unreliable on some platforms (e.g. ARM64)."
-  );
-}
-
-execFile(process.execPath, [mmdc, ...args], (err, stdout, stderr) => {
-  if (puppeteerConfigPath) {
-    try { unlinkSync(puppeteerConfigPath); } catch {}
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
   }
-  if (err) {
-    console.error(`mermaid-cli render failed: ${err.message}`);
-    if (stderr) console.error(stderr);
+}
+
+function main() {
+  const [, , input, output] = process.argv;
+  if (!input || !output) {
+    console.error("Usage: node render.mjs INPUT.mmd OUTPUT.svg");
+    process.exit(2);
+  }
+
+  const mmdc = findMmdc();
+  if (!mmdc) {
+    console.error(
+      `mermaid-cli not installed — run 'npm install' in ${__dirname} first.`
+    );
     process.exit(1);
   }
-  console.log(`Wrote ${output}`);
-});
+
+  const args = ["-i", input, "-o", output, "-q"];
+
+  const chromePath = findSystemChrome();
+  let puppeteerConfigPath = null;
+  if (chromePath) {
+    puppeteerConfigPath = path.join(os.tmpdir(), `mmdc-puppeteer-${process.pid}.json`);
+    writeFileSync(
+      puppeteerConfigPath,
+      JSON.stringify({ executablePath: chromePath, args: ["--no-sandbox", "--disable-dev-shm-usage"] })
+    );
+    args.push("-p", puppeteerConfigPath);
+  } else {
+    console.error(
+      "No system Chrome/Chromium found (checked: " + CANDIDATE_BROWSERS.join(", ") +
+      ", and PUPPETEER_EXECUTABLE_PATH; on Windows also the usual Chrome/Edge folders) — falling back to mermaid-cli's bundled " +
+      "browser, which has been unreliable on some platforms (e.g. ARM64)."
+    );
+  }
+
+  execFile(process.execPath, [mmdc, ...args], (err, stdout, stderr) => {
+    if (puppeteerConfigPath) {
+      try { unlinkSync(puppeteerConfigPath); } catch {}
+    }
+    if (err) {
+      console.error(`mermaid-cli render failed: ${err.message}`);
+      if (stderr) console.error(stderr);
+      process.exit(1);
+    }
+    console.log(`Wrote ${output}`);
+  });
+}
+
+if (isMainModule()) {
+  main();
+}

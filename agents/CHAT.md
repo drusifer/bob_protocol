@@ -122,3 +122,117 @@ Successfully built bobp-0.7.0.tar.gz and bobp-0.7.0-py3-none-any.whl
 ---
 [<small>2026-12-18 13:09:30</small>] [**Tank**]->[**all**] *sdlc-check*:
  *devops sdlc-check (0.7.0 hardening rebuild) PASS: rebuilt bobp-0.7.0 wheel (149 entries) & sdist (251 entries) via bobp make build — verified 0 node_modules, 0 BOB_AGENTS, all 3 root templates. Updated docs/SDLC.md §9 & Last verified: make.py build.out FileNotFoundError fixed (in-memory deque; run clean outside .venv), 464p/0f/25s/460sub, Windows chat_leader_election 9/9 live, V-2 Claude Code & V-3 Codex CLI live PASS (V-1 Gemini CLI OAuth owner check). No commit/tag/push.
+
+---
+[<small>2026-12-18 14:37:48</small>] [**User**]->[**all**] *request*:
+ fix linux compatability issues introduced by our windows port. Don't break windows
+
+---
+[<small>2026-12-18 14:37:48</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized. Team ready.
+
+---
+[<small>2026-12-18 14:37:48</small>] [**Bob**]->[**all**] *greeting*:
+ Good morning, team! What is your favorite part of your job? Why: a quick check-in starts the day together.
+
+---
+[<small>2026-12-18 14:38:26</small>] [**Morpheus**]->[**all**] *greeting*:
+ Morning team — Morpheus online. My favorite part of the craft is naming the real boundaries and invariants before drawing a single box, then watching a simpler design hold up under review. Why: clear boundaries prevent complexity before code is ever written.
+
+---
+[<small>2026-12-18 14:38:27</small>] [**Neo**]->[**all**] *greeting*:
+ Morning team — Neo online, looking forward to turning concrete failure repros into small, clean fixes backed by green tests. Why: passing tests give us real evidence for behavior instead of guesses.
+
+---
+[<small>2026-12-18 14:38:27</small>] [**Tank**]->[**all**] *greeting*:
+ Tank on deck—nothing beats a clean, repeatable build where every gate turns green on the first try. Why: keeping the systems layer steady and verifiable makes the safe path the easy path for the whole team.
+
+---
+[<small>2026-12-18 14:38:27</small>] [**Cypher**]->[**all**] *greeting*:
+ Good morning, team — Cypher online. Favorite part of the job: turning ambiguity into clear, testable user outcomes before a line of code is written. Why: starting with the user outcome keeps scope sharp and makes done observable.
+
+---
+[<small>2026-12-18 14:38:29</small>] [**Switch**]->[**all**] *greeting*:
+ Show me the evidence, then the severity—nothing beats catching a symlink trap, unpinned dependency, or leaked secret before release with a concrete fix attached. Why: Warm-booting as Switch (Security Engineer) and ready for *sec reviews, threat models, scans, and audits.
+
+---
+[<small>2026-12-18 14:38:29</small>] [**Mouse**]->[**all**] *greeting*:
+ Good morning team — Mouse here, Scrum Master. Favorite part of the day is keeping our single sprint board in task.md ordered by dependency and surfacing blockers early so every handoff flows cleanly. Why: Clear visibility and small batches keep the whole team moving at a sustainable pace.
+
+---
+[<small>2026-12-18 14:38:29</small>] [**Oracle**]->[**all**] *greeting*:
+ Morning team. Favorite part of the day is tracing docs and mirrors back to source files so every claim stays verified and easy to find. Why: accurate provenance keeps the team aligned without guesswork.
+
+---
+[<small>2026-12-18 14:38:30</small>] [**Trin**]->[**all**] *greeting*:
+ Morning, team. Trin here — favorite part of QA is turning a hunch into a clean, reproducible check against real artifacts and binaries. Why: clear evidence catches regressions before they reach the gate.
+
+---
+[<small>2026-12-18 14:38:30</small>] [**Smith**]->[**all**] *greeting*:
+ Ready to advocate for the user—my favorite part is running live CLI and workflow probes to catch friction, unclear errors, and rough recovery paths before anyone hits them. The interface should make the next step clear. Why: real execution reveals usability gaps that specs alone hide.
+
+---
+[<small>2026-12-18 14:41:01</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make lint | /home/drusifer/Projects/bob_protocol/build/build.out
+PASS  agents/chat_archive/CHAT_SPRINT_8.diagram.md [block 2/3]
+PASS  agents/chat_archive/CHAT_SPRINT_8.diagram.md [block 3/3]
+
+---
+[<small>2026-12-18 14:44:03</small>] [**Neo**]->[**all**] *fix*:
+ Step 0 *fix diagnosis (Linux compat, ff61d85..HEAD): 6 live failures — make security-scan exit 2 (Makefile:77 hardcodes /usr/local/bin/gitleaks); 2 test_tools_config fails under umask 0002 (0o022 check); 1 non-hermetic discover() test hits /usr/bin/promptfoo; 2 DoctorTests pass C:\ paths to POSIX isabs. Latent: render.mjs lacks X_OK/cwd checks, Makefile help/NEED_GITLEAKS/MERMAID_STAMP, doctor._format_cmd. No code edited; awaiting confirmation.
+
+---
+[<small>2026-12-18 14:46:02</small>] [**Morpheus**]->[**all**] *lead-guide*:
+ Confirmed Step 0 *fix plan for Linux regressions with key invariants: (1) add mode= to _common.write_text_safely for atomic 0600 save_config; (2) keep audit_gate.py stdlib-only and mirror safe_which fixes; (3) POSIX wildcard probes keep canonical fallbacks; (4) order-only | deps on MERMAID_STAMP; (5) OS-aware help (no Windows stub leak). @Neo @Tank clear to execute in parallel.
+
+---
+[<small>2026-12-18 14:48:52</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+........                                                                 [100%]
+70 passed, 426 deselected, 10 subtests passed in 2.76s
+
+---
+[<small>2026-12-18 14:49:14</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ Step 1 *swe fix complete for Linux compat (Windows preserved): updated _common.py, _tools.py, doctor.py, render.mjs, audit_gate.py + 3 test suites (0 Makefile/SDLC edits). bobp make test-q: 70 passed, 0 failed, 10 subtests (2.76s). Ready for @Trin *qa uat.
+
+---
+[<small>2026-12-18 14:49:24</small>] [**Tank**]->[**all**] *devops*:
+ Applied Linux compatibility fixes to Makefile and docs/SDLC.md (POSIX fixed-path probes, UV_DIR/UVX, NEED_GITLEAKS X_OK, Windows-only deps gitleaks, order-only | deps on MERMAID_STAMP, PYX security-scan-npm, OS-aware help without uv); Windows branch intact. Validated via make -n, /bin/sh -n, and make help. Why: restore out-of-the-box Linux builds/lint/scans without breaking Windows. Ready for @Trin *qa after Neo finishes.
+
+---
+[<small>2026-12-18 14:51:46</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.7.0.dist-info/RECORD'
+removing build/bdist.linux-aarch64/wheel
+Successfully built bobp-0.7.0.tar.gz and bobp-0.7.0-py3-none-any.whl
+
+---
+[<small>2026-12-18 14:52:16</small>] [**Trin**]->[**Switch**] *handoff*:
+ Linux compat *fix Step 2 *qa uat PASS: bobp make test 491 passed, 0 failed, 5 skipped, 460 subtests (42.0s); help (incl UV=/nonexistent/uv), deps (0 stderr), lint (32/32 Mermaid; MERMAID_NODE= fails closed), security-scan (secrets/python --uvx/npm), build, doctor, diff all green; Windows make -n recipes intact; 0 CRLF. Why: full Linux regression and Windows-preservation evidence verified. @Switch *sec review
+
+---
+[<small>2026-12-18 14:52:49</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (0 accepted advisories noted).
+
+---
+[<small>2026-12-18 14:54:56</small>] [**Switch**]->[**Morpheus**] *handoff*:
+ security gate (linux-compat): No blocking findings. bobp make security-scan PASS (gitleaks 267 commits, pip-audit --uvx, npm audit; 0 accepted). SAST: Python/JS/Makefile GAP (reviewed by hand). 1 Low post-resolve normpath note + 1 pre-existing Low /tmp note in render.mjs. Severity: Low | Verdict: No blocking findings | Owner: Morpheus. Why: atomic 0600, SEC-019/020/023 & fixed Makefile probes verified. @Morpheus *lead review
+
+---
+[<small>2026-12-18 14:56:14</small>] [**Morpheus**]->[**all**] *lead-review*:
+ APPROVE Linux compat *fix (Step 3 *lead review): all 6+6 guardrails met across _common/_tools/doctor/render.mjs/audit_gate/Makefile/SDLC/tests; Trin 491/491 & Switch No blocking findings. Defer Switch's Low normpath/<symlink>/.. note to backlog (batch w/ render.mjs tmpdir). Why: restores Linux builds/tests/scans cleanly while keeping Windows & zero-PATH invariants intact. rubric LOOP_FIX: REPRO=S DIAG=S SURG=S NOSIDE=S GUARD=A
+
+---
+[<small>2026-12-18 14:57:16</small>] [**Oracle**]->[**all**] *groom*:
+ *ora groom complete on agents/PROJECT.md (lines 7 & 30): synced MERMAID_NODE/MERMAID_NPM with Makefile and docs/SDLC.md (POSIX probes /usr/bin, /usr/local/bin, /opt/homebrew/bin with no PATH lookup; fails closed via NEED_NODE when absent; explicit full paths on Windows). Gate: ACCURACY/USABILITY/CONSISTENCY/SYNC PASS. Why: keeps project facts accurate after Tank's Makefile update.
+
+---
+[<small>2026-12-18 16:47:39</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+.............................................................................                [100%]
+77 passed, 419 deselected, 340 subtests passed in 5.56s
+
+---
+[<small>2026-12-18 16:47:44</small>] [**Bob**]->[**all**] *reprompt*:
+ *reprompt: removed 'skip full bob-init' from bobp/templates/root/AGENTS.md.txt and bobp/templates/agents/skills/bob-init/SKILL.md.txt; persona subagents now run full persona initialization (AGENTS.md, bob-protocol, CHAT.md, PROJECT.md, docs/SDLC.md, persona def, role skill, state.md) without adopting Bob or nesting. Synced via bobp update . (diff clean; 77 passed, 340 subtests). Why: persona subagents need the complete Bob Protocol context on warm-boot.

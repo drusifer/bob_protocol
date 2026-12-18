@@ -90,6 +90,8 @@ class ResolveTests(unittest.TestCase):
             "# mine\nnode: /usr/bin/node  # system\nnpm: \"/usr/bin/npm\"\nnested:\n  x: 1\n\n",
             encoding="utf-8",
         )
+        if os.name != "nt":
+            os.chmod(self.cfg, 0o600)
         cfg = _tools.load_config()
         self.assertEqual(cfg["node"], "/usr/bin/node")
         self.assertEqual(cfg["npm"], "/usr/bin/npm")
@@ -117,7 +119,13 @@ class ResolveTests(unittest.TestCase):
             os.environ["PATH"] = os.pathsep.join(["", ".", str(work_dir)])
             self.assertIsNone(_tools.safe_which("promptfoo"))
             self.assertIsNone(_tools.find_tool("promptfoo"))
-            self.assertIsNone(_tools.discover("promptfoo"))
+            with mock.patch.object(_tools, "_candidate_dirs", return_value=[]):
+                self.assertIsNone(_tools.discover("promptfoo"))
+            # With a real candidate dir, discover finds real_bin and never work_dir.
+            with mock.patch.object(_tools, "_candidate_dirs", return_value=[real_bin]):
+                discovered = _tools.discover("git")
+                self.assertEqual(Path(discovered).resolve(), Path(real_git).resolve())
+                self.assertNotEqual(Path(discovered).parent.resolve(), work_dir.resolve())
 
             # With a real absolute dir later on PATH: must skip cwd and find real_bin.
             os.environ["PATH"] = os.pathsep.join(["", ".", str(work_dir), str(real_bin)])
@@ -143,6 +151,8 @@ class ResolveTests(unittest.TestCase):
 
         # Relative config entry -> broken-config, never falls back to PATH.
         self.cfg.write_text("node: '.\\\\node.exe'\n", encoding="utf-8")
+        if os.name != "nt":
+            os.chmod(self.cfg, 0o600)
         path, source = _tools.resolve("node", which=lambda _n: on_path)
         self.assertIsNone(path)
         self.assertTrue(source.startswith("broken-config:"))
@@ -177,6 +187,7 @@ class ResolveTests(unittest.TestCase):
             with mock.patch.object(sys, "stderr", err):
                 self.assertEqual(_tools.load_config(), {})
             self.assertIn("Warning: ignoring", err.getvalue())
+            self.assertIn("chmod 600", err.getvalue())
 
             os.chmod(self.cfg, 0o600)
             self.assertEqual(_tools.load_config(), {"node": "/usr/bin/node"})
@@ -204,7 +215,11 @@ class ResolveTests(unittest.TestCase):
         nested_cfg = self.dir / "new_bobp_dir" / "config.yaml"
         os.environ["BOBP_CONFIG"] = str(nested_cfg)
         if os.name != "nt":
-            _tools.save_config({"node": "/usr/bin/node"})
+            old_umask = os.umask(0o002)
+            try:
+                _tools.save_config({"node": "/usr/bin/node"})
+            finally:
+                os.umask(old_umask)
             self.assertEqual(stat.S_IMODE(os.stat(nested_cfg.parent).st_mode), 0o700)
             self.assertEqual(stat.S_IMODE(os.stat(nested_cfg).st_mode), 0o600)
         else:
@@ -230,6 +245,66 @@ class ResolveTests(unittest.TestCase):
                 mock.patch.object(Path, "is_dir", return_value=True):
             dirs = _tools._candidate_dirs()
         self.assertFalse(any("chocolatey" in str(d).lower() for d in dirs))
+
+    def test_safe_which_preserves_symlinked_path_dir_and_rejects_cwd_symlinks(self):
+        work_dir = self.dir / "repo"
+        real_bin = self.dir / "versions" / "v22" / "bin"
+        symlink_dir = self.dir / "current_bin"
+        cwd_link_dir = self.dir / "cwd_link_dir"
+        leaf_host_dir = self.dir / "leaf_host_bin"
+        for d in (work_dir, real_bin, leaf_host_dir):
+            d.mkdir(parents=True)
+        _exe(real_bin, "node")
+        cwd_decoy = _exe(work_dir, "node")
+        try:
+            os.symlink(real_bin, symlink_dir)
+            os.symlink(work_dir, cwd_link_dir)
+            os.symlink(cwd_decoy, leaf_host_dir / Path(cwd_decoy).name)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks not available")
+
+        # 1. Symlinked PATH directory is preserved in returned path.
+        found = _tools.safe_which("node", path_env=str(symlink_dir), cwd=work_dir)
+        self.assertIsNotNone(found)
+        self.assertEqual(Path(found).parent, symlink_dir)
+
+        # 2. Directory symlink to cwd and leaf symlink pointing into cwd are both skipped.
+        poisoned = os.pathsep.join([str(cwd_link_dir), str(leaf_host_dir)])
+        self.assertIsNone(_tools.safe_which("node", path_env=poisoned, cwd=work_dir))
+
+        # 3. Followed by a legitimate symlinked dir, the legitimate tool is returned.
+        combined = os.pathsep.join([str(cwd_link_dir), str(leaf_host_dir), str(symlink_dir)])
+        found = _tools.safe_which("node", path_env=combined, cwd=work_dir)
+        self.assertIsNotNone(found)
+        self.assertEqual(Path(found).parent, symlink_dir)
+
+    def test_candidate_dirs_sorts_nvm_numerically_and_includes_posix_managers(self):
+        fake_home = self.dir / "home"
+        nvm_root = fake_home / ".nvm" / "versions" / "node"
+        for ver in ("v9.11.2", "v22.1.0", "v20.10.0", "lts"):
+            (nvm_root / ver / "bin").mkdir(parents=True)
+        mise_shims = fake_home / ".local" / "share" / "mise" / "shims"
+        asdf_shims = fake_home / ".asdf" / "shims"
+        mise_shims.mkdir(parents=True)
+        asdf_shims.mkdir(parents=True)
+
+        with mock.patch.object(_tools.sys, "platform", "linux"), \
+                mock.patch.object(Path, "home", return_value=fake_home):
+            dirs = _tools._candidate_dirs()
+
+        nvm_dirs = [d for d in dirs if nvm_root in d.parents]
+        self.assertEqual(
+            [d.parent.name for d in nvm_dirs],
+            ["v22.1.0", "v20.10.0", "v9.11.2", "lts"],
+        )
+        self.assertIn(mise_shims, dirs)
+        self.assertIn(asdf_shims, dirs)
+
+        with mock.patch.object(_tools.sys, "platform", "linux"), \
+                mock.patch.object(Path, "home", return_value=fake_home), \
+                mock.patch.object(Path, "is_dir", return_value=True):
+            all_dirs = _tools._candidate_dirs()
+        self.assertIn(Path("/home/linuxbrew/.linuxbrew/bin"), all_dirs)
 
 
 if __name__ == "__main__":

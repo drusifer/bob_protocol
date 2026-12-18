@@ -18,7 +18,15 @@
 - **Recent fix (2026-12-02):** Removed brittle hardcoded npm eval package version assertions (`promptfoo@0.125.1`, `@openai/codex-sdk@0.156.1`) from `tests/test_persona_eval.py::test_global_runtime_error_lists_exact_install_command`; now asserts `npm install --global`, `promptfoo`, and `@openai/codex-sdk` without pinned version strings. Audited the rest of `tests/test_persona_eval.py` — no other hardcoded npm eval package versions found. `bobp make test-q ARGS="-k persona_eval"` passed (108 passed, 257 deselected in 2.48s). Uncommitted.
 
 ## Current Task
-- **Latest (2026-12-18, done, handed to `@Trin *qa uat`):**
+- **Latest (2026-12-18, Step 1 `*swe fix` done — Linux compatibility after Windows port `ff61d85..HEAD`, handed to conductor / `@Trin *qa uat`):**
+  1. `bobp/tools/_common.py`: added optional `mode: int | None = None` to `write_text_safely()` so POSIX creates temp files with `mode` and `fchmod`s before write/rename (zero `0664` window under `umask 0002`); Windows unchanged.
+  2. `bobp/tools/_tools.py`: `save_config()` passes `mode=0o600 if _IS_POSIX else None`; `load_config()` keeps SEC-020 `0o022` check and adds actionable `Fix with: chmod 600 <quoted path>` hint; `safe_which()` strips quotes only on Windows and preserves symlinked `PATH` dirs while blocking both dir and leaf symlinks into CWD; `_candidate_dirs()` sorts NVM version dirs numerically descending (`v22 > v9`, safe non-numeric fallback) and adds POSIX `mise`, `asdf`, and `linuxbrew` dirs.
+  3. `tools/audit_gate.py` (stdlib-only): mirrored `safe_which()` quote-stripping and symlinked-dir + dual dir/leaf CWD-rejection fixes in `resolve_tool()`.
+  4. `bobp/tools/doctor.py`: added `"pacman": "uv"` and `"apk": "uv"` to `PACKAGES["uv"]`; `_uv_pip_command()` now returns `None` if `pip` spec is missing or non-venv PEP 668 `EXTERNALLY-MANAGED` is present; `_format_cmd()` uses `shlex.join(cmd)` on POSIX.
+  5. `bobp/tools/mermaid_render/render.mjs`: enforced `X_OK` on POSIX (`isExecutable`), skipped non-absolute/CWD dirs and leaf symlinks into CWD in `onPath()`, exported helpers with `isMainModule()` CLI guard.
+  6. Tests (`tests/test_tools_config.py`, `tests/test_audit_gate.py`, `tests/test_windows_portability.py`): fixed the 5 Linux test failures (`umask 0002` `chmod(0o600)`, hermetic `_candidate_dirs` mock, OS-native `_abs()`/root paths, and `pip`-mocked fallback) and added regression tests for all 5 code areas.
+  7. Validation: `bobp make test-q ARGS="-k 'tools_config or windows_portability or audit_gate or permissions'"` -> **70 passed, 0 failed, 0 skipped, 10 subtests passed (2.76s)**; `node bobp/tools/mermaid_render/render.mjs` exits 2 with usage; zero CRLF; `Makefile`/`docs/SDLC.md` untouched (Tank's parallel ownership).
+- **Earlier (2026-12-18, done, handed to `@Trin *qa uat`):**
   1. **`CRLF-NORM-DEBT` (`_common.py`, `_skill_layout.py`, `_subagent_layout.py`, `_bob_manage.py`):**
      - Added shared `normalize_lf()` and `file_matches_lf()` (`open_nofollow` + `O_NONBLOCK` + `O_BINARY` + `S_ISREG` + bounded read) in `_common.py`.
      - Extended CRLF-normalised comparison to skills (`_skill_matches` with binary fallback), `place_files`, subagents (`place_subagents`, `diff_subagents`), and `_bob_manage.diff` (keeping LF writes on create/replace); deduplicated root-rules helper.
@@ -73,7 +81,8 @@
 ## Next Steps
 Cold-start plan (assume zero memory):
 1. Run `/unpack`, then read root `AGENTS.md`, this file, and the last ~20 messages of `agents/CHAT.md`.
-1a. Code & hardening backlog (`CRLF-NORM-DEBT`, `make.py` deque tail trap, junction + Windows `samestat`, `printable()` terminal hygiene, `chat.py` mkdir/rmdir race, Windows `test_chat_leader_election` + hermetic `PYTHONPATH`): done, TDD Red → Green across 8 targeted suites (including 9/9 live Windows `test_chat_leader_election`), handed to `@Trin *qa uat`.
+1a. Linux compatibility `*swe fix` (Step 1) complete: `bobp/tools/_common.py`, `bobp/tools/_tools.py`, `bobp/tools/doctor.py`, `bobp/tools/mermaid_render/render.mjs`, `tools/audit_gate.py`, `tests/test_tools_config.py`, `tests/test_audit_gate.py`, `tests/test_windows_portability.py` updated and verified (`bobp make test-q`: 70 passed, 10 subtests).
+1b. Earlier code & hardening backlog (`CRLF-NORM-DEBT`, `make.py` deque tail trap, junction + Windows `samestat`, `printable()`, `chat.py` mkdir/rmdir race, Windows `test_chat_leader_election` + hermetic `PYTHONPATH`): committed in `cc4842a`.
 2. Files touched on 2026-12-18 (all uncommitted, LF, utf-8):
    - Backlog hardening: `bobp/tools/_common.py`, `bobp/tools/_skill_layout.py`, `bobp/tools/_subagent_layout.py`, `bobp/tools/_bob_manage.py`, `bobp/tools/make.py`, `bobp/tools/chat.py`, `tests/conftest.py`, `tests/test_skill_layout.py`, `tests/test_windows_portability.py`, `tests/test_chat_leader_election.py`, `tests/test_hook_layout.py`, `tests/test_subagent_layout.py`, `tests/test_block_compact.py`
    - Packaging: `MANIFEST.in`, `pyproject.toml`

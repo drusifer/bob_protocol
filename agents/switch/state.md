@@ -1,6 +1,13 @@
 # Agent State
 
 ## Context
+- 2026-12-18 (`*sec review` Linux compatibility fixes from Windows port, `git diff` across `Makefile`, `docs/SDLC.md`, `bobp/tools/{_common,_tools,doctor}.py`, `bobp/tools/mermaid_render/render.mjs`, `tools/audit_gate.py`, `tests/`): **PASS (`No blocking findings`)**.
+  - **Entry checks:** `gitleaks 8.26.0` at `/home/drusifer/.local/bin/gitleaks` (on `PATH`), `.githooks/pre-commit` executable, `git config --get core.hooksPath` is `.githooks`; `agents/switch/accepted-risks.json` is `[]`.
+  - **Security scan (`bobp make -vv security-scan`): PASS (exit 0)** — gitleaks `267 commits scanned, no leaks found`; pip-audit PASS (`--uvx "/home/drusifer/.local/bin/uvx"`, `0 accepted`); npm audit PASS (`0 accepted`).
+  - **SAST:** `Python: GAP, no Python SAST scanner in make security-scan (reviewed by hand); JS/ESM: GAP, no JS SAST scanner in make security-scan (render.mjs reviewed by hand); Makefile/sh: GAP, no scanner in make security-scan (Makefile reviewed by hand)`.
+  - **Verified:** `_common.write_text_safely(..., mode=0o600)` creates with `open_mode=0o600` + `os.fchmod` before write/atomic rename (closes umask `0o002` window, CWE-276/SEC-020); `_tools.py` `load_config` uses `shlex.quote(printable(...))`, `safe_which` preserves symlinked `PATH` dirs while blocking dir & leaf CWD symlinks (SEC-019), `_NVM_VERSION_RE` is anchored linear O(n) (no ReDoS); `tools/audit_gate.py` mirrors stdlib-only SEC-019 checks; `doctor.py` adds `pacman`/`apk` `uv`, guards missing `pip` & PEP 668 `EXTERNALLY-MANAGED`, quotes POSIX commands with `shlex.join`; `render.mjs` enforces `X_OK` + absolute non-cwd dir/leaf checks + `isMainModule()` guard; `Makefile` uses fixed `$(wildcard ...)` probes with zero ambient `PATH` lookup, tightens `NEED_GITLEAKS` to `isfile & X_OK`, passes `--uvx`, preserves SEC-023 `SHA256_CHECK` and Windows branch.
+  - **Non-blocking notes:** (1) New Low (`_tools.py:230`, `audit_gate.py:102`): `os.path.normpath(str(candidate))` after `resolve()` could diverge if a `PATH` entry contained `<symlink>/..` — prefer rejecting `".."` in `entry_path.parts` or returning `str(candidate)`; (2) New Info (`_tools.py:238`): `_is_safe_resolved_path` checks `.parent.resolve()`, not `.resolve().parent` (only affects custom `which` callers); (3) Pre-existing Low (`render.mjs:162-166`, indented into `main()`): predictable `/tmp/mmdc-puppeteer-<pid>.json` via `writeFileSync` without `mkdtempSync`/`wx` (CWE-377) — flagged separately for user/Neo.
+  - Handed off to `@Morpheus *lead review`.
 - 2026-12-18 (`*sec review` code & hardening backlog Bloop, `git diff 86ba346 -- bobp/ tests/`): **PASS (`No blocking findings`)**.
   - **Entry checks:** `git config --get core.hooksPath` is `.githooks`; `agents/switch/accepted-risks.json` is `[]`.
   - **Security scan (`uv run bobp make -vv security-scan`, NO overrides): PASS (exit 0)** — gitleaks `174 commits scanned, no leaks found`; pip-audit PASS (0 accepted); npm audit PASS (0 accepted).
@@ -48,6 +55,7 @@
 
 ## Current Task
 **Status (2026-12-18, latest):**
+- **Linux Compatibility Fixes (`*sec review`, `git diff`): PASS (`No blocking findings`)**. `bobp make -vv security-scan` PASS (gitleaks 267 commits, pip-audit via `--uvx`, npm audit; 0 accepted). `Severity: Low | Verdict: No blocking findings | Owner: Morpheus`. Handed off to `@Morpheus *lead review`.
 - **Code & Hardening Backlog Bloop (`git diff 86ba346 -- bobp/ tests/`): PASS (`No blocking findings`)**. Closed portability notes 1, 2, 8, 9, chat notes 1–3, and Sprint 8 `_bob_manage` `printable()` note; `uv run bobp make -vv security-scan` PASS (gitleaks 174 commits, pip-audit, npm audit). Handed off to `@Morpheus *lead review`.
 - **Sprint 8 (`AGENTS.md` Single Source of Operating Rules): PASS (`No blocking findings`)**. SEC-005/006/007, OD-1=(a) (zero `git` subprocesses), `core.hooksPath=.githooks`.
 - **Portability diff (`SEC-019`, `SEC-020`, `SEC-021`): PASS (`No blocking findings`)**. All three findings Closed.

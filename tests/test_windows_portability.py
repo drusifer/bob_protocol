@@ -5,6 +5,7 @@ import io
 import json
 import os
 import queue
+import stat
 import subprocess
 import sys
 import tempfile
@@ -43,6 +44,17 @@ class WriteTextSafelyTests(unittest.TestCase):
             target = Path(tmp) / "out.md"
             _common.write_text_safely(target, "## \U0001f4c5 2026-04-12\n")
             self.assertEqual(target.read_text(encoding="utf-8"), "## \U0001f4c5 2026-04-12\n")
+
+    @unittest.skipIf(os.name == "nt", "POSIX mode bits only")
+    def test_explicit_mode_sets_0600_under_permissive_umask(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "secret.yaml"
+            old_umask = os.umask(0o002)
+            try:
+                _common.write_text_safely(target, "node: /usr/bin/node\n", mode=0o600)
+            finally:
+                os.umask(old_umask)
+            self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o600)
 
 
 class OpenNofollowTests(unittest.TestCase):
@@ -264,10 +276,47 @@ class DoctorTests(unittest.TestCase):
             self.assertIsNone(doctor.install_command("make", "apt", which={"apt-get": fake["apt-get"]}.get))
 
     def test_uv_falls_back_to_pip_where_no_package_exists(self):
-        cmd = doctor.install_command("uv", "apt", which=lambda _n: None)
+        with mock.patch.object(doctor.importlib.util, "find_spec", return_value=object()), \
+                mock.patch.object(doctor, "_is_externally_managed", return_value=False):
+            cmd = doctor.install_command("uv", "apt", which=lambda _n: None)
         self.assertEqual(cmd[0], sys.executable)
         self.assertEqual(cmd[1:4], ["-m", "pip", "install"])
         self.assertEqual(cmd[-1], "uv")
+
+    def test_uv_pip_command_returns_none_when_pip_missing_or_externally_managed(self):
+        with mock.patch.object(doctor.importlib.util, "find_spec", return_value=None):
+            self.assertIsNone(doctor.install_command("uv", "apt", which=lambda _n: None))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "EXTERNALLY-MANAGED").write_text("managed\n", encoding="utf-8")
+            with mock.patch.object(doctor.importlib.util, "find_spec", return_value=object()), \
+                    mock.patch.object(doctor.sys, "prefix", "/usr"), \
+                    mock.patch.object(doctor.sys, "base_prefix", "/usr", create=True), \
+                    mock.patch.object(doctor.sysconfig, "get_path", return_value=tmp):
+                self.assertIsNone(doctor.install_command("uv", "apt", which=lambda _n: None))
+
+    def test_uv_uses_pacman_and_apk_packages(self):
+        fake = {
+            "sudo": self._abs("sudo"),
+            "pacman": self._abs("pacman"),
+            "apk": self._abs("apk"),
+        }
+        with mock.patch.object(doctor, "_is_root", return_value=False):
+            self.assertEqual(
+                doctor.install_command("uv", "pacman", which=fake.get),
+                [fake["sudo"], fake["pacman"], "-S", "--noconfirm", "uv"],
+            )
+            self.assertEqual(
+                doctor.install_command("uv", "apk", which=fake.get),
+                [fake["sudo"], fake["apk"], "add", "uv"],
+            )
+
+    def test_format_cmd_quotes_spaces_with_shlex_on_posix(self):
+        with mock.patch.object(doctor, "IS_WINDOWS", False):
+            self.assertEqual(
+                doctor._format_cmd(["/opt/my bin/python", "-m", "pip", "install", "uv"]),
+                "'/opt/my bin/python' -m pip install uv",
+            )
 
     def test_uv_prefers_pipx_when_present(self):
         pipx = self._abs("pipx")
@@ -275,7 +324,7 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(cmd, [pipx, "install", "uv"])
 
     def test_doctor_install_runs_absolute_argv0_and_shows_it_in_prompt(self):
-        abs_winget = r"C:\Users\demo\AppData\Local\Microsoft\WindowsApps\winget.exe"
+        abs_winget = self._abs("winget.exe")
         prompts = []
 
         def fake_input(prompt):
@@ -355,9 +404,12 @@ class DoctorTests(unittest.TestCase):
             self.assertEqual(ctx.exception.code, 1)
 
     def test_system32_find_is_flagged_on_windows_only(self):
+        root = Path(os.path.abspath(os.sep))
+        sys32_find = str(root / "Windows" / "System32" / "find.exe")
+        git_find = str(root / "Program Files" / "Git" / "usr" / "bin" / "find.exe")
         with mock.patch.object(doctor, "IS_WINDOWS", True):
-            self.assertTrue(doctor.shadowed_find(lambda _n: r"C:\Windows\System32\find.exe"))
-            self.assertIsNone(doctor.shadowed_find(lambda _n: r"C:\Program Files\Git\usr\bin\find.exe"))
+            self.assertTrue(doctor.shadowed_find(lambda _n: sys32_find))
+            self.assertIsNone(doctor.shadowed_find(lambda _n: git_find))
         with mock.patch.object(doctor, "IS_WINDOWS", False):
             self.assertIsNone(doctor.shadowed_find(lambda _n: "/usr/bin/find"))
 
@@ -516,6 +568,64 @@ class JunctionSamestatAndHygieneTests(unittest.TestCase):
                 msg_path = chat._drop_message(inbox, b"hello\n")
             self.assertTrue(msg_path.is_file())
             self.assertGreaterEqual(calls["n"], 2)
+
+
+class RenderMjsPathTests(unittest.TestCase):
+    def test_on_path_enforces_posix_x_ok_and_skips_relative_and_cwd_entries(self):
+        node = _tools.find_tool("node")
+        if node is None:
+            self.skipTest("node not installed")
+        render_mjs = Path(REPO_ROOT) / "bobp" / "tools" / "mermaid_render" / "render.mjs"
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            work_dir = base / "repo"
+            nonexec_dir = base / "nonexec"
+            real_dir = base / "real_bin"
+            leaf_host = base / "leaf_host"
+            for d in (work_dir, nonexec_dir, real_dir, leaf_host):
+                d.mkdir()
+            ext = ".exe" if os.name == "nt" else ""
+            cwd_chrome = work_dir / f"chrome{ext}"
+            cwd_chrome.write_text("#!/bin/sh\n", encoding="utf-8")
+            nonexec_chrome = nonexec_dir / f"chrome{ext}"
+            nonexec_chrome.write_text("#!/bin/sh\n", encoding="utf-8")
+            real_chrome = real_dir / f"chrome{ext}"
+            real_chrome.write_text("#!/bin/sh\n", encoding="utf-8")
+            if os.name != "nt":
+                cwd_chrome.chmod(0o755)
+                nonexec_chrome.chmod(0o644)
+                real_chrome.chmod(0o755)
+            has_symlink = False
+            try:
+                os.symlink(cwd_chrome, leaf_host / cwd_chrome.name)
+                has_symlink = True
+            except (OSError, NotImplementedError):
+                pass
+
+            path_parts = ["", ".", "relative_bin", str(work_dir)]
+            if has_symlink:
+                path_parts.append(str(leaf_host))
+            if os.name != "nt":
+                path_parts.append(str(nonexec_dir))
+            path_parts.append(str(real_dir))
+
+            script = (
+                f"import {{ onPath }} from {json.dumps(render_mjs.as_uri())};\n"
+                "console.log(JSON.stringify(onPath('chrome')));\n"
+            )
+            env = dict(os.environ, PATH=os.pathsep.join(path_parts))
+            res = subprocess.run(
+                [node, "--input-type=module", "-e", script],
+                cwd=work_dir,
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            found = json.loads(res.stdout.strip())
+            self.assertEqual(Path(found).resolve(), real_chrome.resolve())
 
 
 if __name__ == "__main__":

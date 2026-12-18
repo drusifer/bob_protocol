@@ -1,6 +1,19 @@
 # Agent State
 
 ## Context
+- 2026-12-18 Linux Compatibility `*fix` Step 2 `*qa uat` (Neo: `_common.py`, `_tools.py`, `doctor.py`, `render.mjs`, `audit_gate.py`, 3 test suites; Tank: `Makefile`, `docs/SDLC.md`): **PASS** (0 failures, 0 regressions; Windows branch preserved). Handed off to `@Switch *sec review`.
+  - Full suite (`bobp make test`): **491 passed, 0 failed, 5 skipped, 460 subtests passed** in 42.00s (exit 0).
+  - Live Linux build/CLI verification:
+    - `bobp make help` (exit 0) & `make help UV=/nonexistent/uv` (exit 0): POSIX descriptions shown for `deploy-forgejo` and `release` (no `(Linux/CI only)`), runs via `/usr/bin/python3` without `uv`.
+    - `bobp make deps` (exit 0): clean no-op, zero stderr / zero noisy gitleaks warning.
+    - `bobp make lint` (exit 0): out-of-the-box with zero manual args (`/usr/bin/node` auto-detected; **32/32 Mermaid blocks PASS** across 10 files); `make -n lint MERMAID_NODE=` fails closed (exit 2).
+    - `bobp make security-scan` (exit 0, 12s): `security-scan-secrets` (`/home/drusifer/.local/bin/gitleaks`, 267 commits, no leaks), `security-scan-python` (`--uvx "/home/drusifer/.local/bin/uvx"`, high gate passed, 0 accepted advisories), `security-scan-npm` (`PYX`, high gate passed, 0 accepted advisories).
+    - `bobp make build` (exit 0, 15s): built `bobp-0.7.0.tar.gz` and `bobp-0.7.0-py3-none-any.whl`.
+    - `uv run bobp doctor` (exit 0): `linux, package manager: apt`, all 5 tools (`make`, `git`, `uv`, `node`, `npm`) `ok`; `uv run bobp diff .` (exit 0, zero mirror drift).
+  - Windows preservation & hygiene probes:
+    - `make -n OS=Windows_NT LOCALAPPDATA=C:/Users/test/AppData/Local` for `deps`, `help` (renders `(Linux/CI only)` via arg `1`), `security-scan`, `test`, `build` all exit 0 with intact WinGet/cmd.exe recipes; `lint` fails closed (exit 2).
+    - CRLF check across all 15 modified files (`git diff --name-only`): **0 CRLF**.
+    - Confirmed Morpheus's 5 invariants (`write_text_safely` atomic `mode=0o600`, stdlib-only `tools/audit_gate.py` with symlink-to-cwd check, POSIX wildcard fallbacks, `| deps` order-only on `MERMAID_STAMP`, OS-aware `help`).
 - 2026-12-18 Backlog Bloop `*qa uat` (`CRLF-NORM-DEBT`, `make.py` clean trap, Switch Low hardening, Windows `chat_leader_election` & hermetic `PYTHONPATH`): **PASS** (0 failures, 0 regressions). Handed off to `@Switch *sec review`.
   - Inspected Neo's 1-file fix in `tests/test_tools_config.py:185-194` (`fake_st` now carries real `st_ino`/`st_dev` from `os.lstat(self.cfg)` so `open_nofollow` TOCTOU `samestat` passes and `load_config()` exercises the POSIX owner/mode warning path).
   - Re-verified `uv run bobp make test-q ARGS="-k tools_config"`: **16 passed, 472 deselected, 10 subtests passed** in 0.32s (exit 0). Combined with full sweep immediately prior: **464 passed, 0 failed, 25 skipped, 460 subtests passed** (skips dropped **33 → 25**, `test_chat_leader_election.py` now runs 9/9 live on Windows).
@@ -56,9 +69,9 @@
 - 2026-11-28 (Sprint 6): Sprint 6 UAT 10/10 (`docs/sprints/UAT_PLAN_SPRINT6.md`). Earlier Bob persona-authoring and Morpheus `*advise` evals passed (`build/persona-eval/morpheus-design-advice-20261030T132734Z-run1.json`).
 
 ## Current Task
-**Status:** Backlog Bloop `*qa uat` complete (100%). Verdict **PASS** (464 passed / 0 failed / 25 skipped / 460 subtests; skips 33→25; 4/4 isolated probes PASS; repo `diff .` clean). Handed off to `@Switch *sec review`.
+**Status:** Linux compatibility `*fix` Step 2 `*qa uat` complete (100%). Verdict **PASS** (491 passed / 0 failed / 5 skipped / 460 subtests; `help`/`deps`/`lint`/`security-scan`/`build`/`doctor`/`diff` all green on Linux; Windows `make -n` recipes intact; 0 CRLF). Handed off to `@Switch *sec review`.
 
 ## Next Steps
-1. Await `@Switch *sec review` and `@Morpheus *lead review` for backlog Bloop sign-off.
+1. Await `@Switch *sec review` and `@Morpheus *lead review` for Linux compatibility `*fix` sign-off.
 2. When owner is available interactively, run `/memory show` in an authenticated Gemini CLI session to close V-1.
 3. Follow up with `@Tank` if local Windows `tools/mermaid_validate/node_modules` needs install to un-skip the 6 Mermaid tests.

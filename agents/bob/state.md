@@ -10,13 +10,11 @@
 - Earlier prompt history: renamed `init` → `bob-init`, `prep-clear` → `pack`, `resume` → `unpack`; added Step 0 operating-rules load and Conductor Relay to `pack`/`bob-init`/`unpack`. Durable eval notes at `agents/bob/persona_eval_2026-10-30.md` and `agents/bob/persona_sayings_eval_2026-10-30.md`.
 
 ## Current Task
-- **Status:** Completed — Sprint 8 Phase 1 Task 1.1 (`bobp/templates/` single-source root rules, stubs, and `BOB_AGENTS` scrub).
-- **Assigned to:** Bob (handed off to `@Neo *swe impl phase-2` after Phase 1 verification/gates).
+- **Status:** Completed — `*reprompt` on `bobp/templates/root/AGENTS.md.txt` and `bobp/templates/agents/skills/bob-init/SKILL.md.txt` (plus earlier `*fix` Linux compatibility regressions).
+- **Assigned to:** Bob (`*reprompt`).
 - **Updated:** 2026-12-18.
-- **Description:** Moved `bobp/templates/agents/BOB_AGENTS.md` to `bobp/templates/root/AGENTS.md.txt`, created `CLAUDE.md.txt` and `GEMINI.md.txt` stubs, and scrubbed all 18 `BOB_AGENTS` template references.
-- **Blockers:** None for Bob; `bobp update .` and `bobp make test` wait on Neo Phase 2 (`_skill_layout.py` / `_bob_manage.py` / tests).
+- **Description:** Removed "skip full `bob-init`" from `bobp/templates/root/AGENTS.md.txt` and `bobp/templates/agents/skills/bob-init/SKILL.md.txt`. Replaced warm-boot subagent instructions with full persona initialization (`AGENTS.md`, `bob-protocol`, `agents/CHAT.md` last 10-20 messages, `agents/PROJECT.md`, `docs/SDLC.md`, persona definition, role skill, and `agents/<persona>/state.md`, without adopting Bob or spawning nested subagents). Synced via `uv run bobp update .` and verified clean with `uv run bobp diff .` (`AGENTS.md` 12,637 B; `bob-init/SKILL.md` 168 lines; 0 `skip.*bob-init` matches). No commit/tag/push made.
+- **Blockers:** None.
 
 ## Next Steps
-1. Await Phase 1 verification/gates (Trin Task 1.2, Switch Task 1.3, Morpheus Task 1.4) and address any template findings if raised.
-2. Neo proceeds with Phase 2 Task 2.1 (`bobp/tools/_skill_layout.py`, `_bob_manage.py`, `bob_install.py`, and tests; owner approved `OD-1=(a)` and `Q1=yes`).
-3. If Trin's live V-2 check triggers `OD-2` or any stub/wording refinement is needed in Phase 3, revise `bobp/templates/root/` via `*reprompt`.
+1. Await user direction (commit/push, CI workflow setup, or next task).

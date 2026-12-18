@@ -9,7 +9,7 @@ Formalizes the initialization, parallel team warm-boot, and session resume proce
 TLDR:
     Invoked via `/bob-init`, `*init`, `*bob-init`, `*startup`, `/bob-protocol init` (or delegates `/unpack` / `*unpack` to `.agents/skills/unpack/SKILL.md`). Named `bob-init` to avoid colliding with built-in `/init` slash commands in Claude Code, Codex CLI, and Gemini CLI.
     Step 0 (always first, conductor included): read root `AGENTS.md` in full — it is the conductor's own rulebook, not just the personas'.
-    Fresh session (Mode A): read CHAT.md & PROJECT.md, update `agents/bob/state.md`, post ready status and start-of-day prompt as Bob, then parallel warm-boot all persona subagents (on harnesses supporting resumable subagents) so each loads its role skill + state.md, posts its own genuine greeting, and stays warm for reuse. Fall back to a lightweight single-call greeting on harnesses without subagent resume (or skip greeting on quiet start). Display quick reference and wait for user direction.
+    Fresh session (Mode A): read CHAT.md & PROJECT.md, update `agents/bob/state.md`, post ready status and start-of-day prompt as Bob, then parallel warm-boot all persona subagents (on harnesses supporting resumable subagents) so each runs full persona initialization (`AGENTS.md`, `bob-protocol`, `CHAT.md`, `PROJECT.md`, `docs/SDLC.md`, persona definition, role skill, and `state.md`), posts its own genuine greeting, and stays warm for reuse. Fall back to a lightweight single-call greeting on harnesses without subagent resume (or skip greeting on quiet start). Display quick reference and wait for user direction.
     Cold start recovery (Mode B): delegate directly to `.agents/skills/unpack/SKILL.md` (`/unpack` or `*unpack`) so recovery skips fresh-session greetings and quick-reference overhead.
     Hard rule: Rapid Startup — NEVER run full test suites on init. Never auto-execute tasks without user direction. Never use `/compact`; use `/pack` → `/clear` → `/unpack`.
 
@@ -102,14 +102,15 @@ When starting a new session or after a sprint/task has completed:
 
 2. **Parallel Team Warm-Boot** (on harnesses that support resumable subagents — Claude Code, Codex CLI, Antigravity — unless the user asks for a quiet start):
    - Spawn all persona subagents (every folder under `agents/` with a `state.md`, so new personas are included automatically) **in parallel**.
-   - Brief each persona subagent to:
-     1. Skip full `bob-init` (it is a persona subagent).
-     2. Load its own persona definition, its role skill (`.agents/skills/<role>/SKILL.md`), `agents/PROJECT.md`, and its own `agents/<persona>/state.md`.
-     3. Post **its own genuine start-of-day greeting** to `agents/CHAT.md` (under 512 characters, in character, truthful to what the persona actually does, varying from the last greeting visible in `CHAT.md`, with a brief *why*):
+   - Brief each persona subagent to run **full persona initialization** (all of `bob-init` Steps 0–3 plus its own persona context, without adopting Bob or spawning nested subagents):
+     1. **Step 0 — Operating Rules & Core Protocol**: Read root `AGENTS.md` in full and `.agents/skills/bob-protocol/SKILL.md` so all protocol rules, automation (`bobp make`), state gates, and handoff boundaries are loaded.
+     2. **Setup & Project Context**: Verify setup and read `agents/CHAT.md` (last 10–20 messages for team history, active work, and recent greetings), `agents/PROJECT.md` (stack, commands, working rules, do-not-touch), and `docs/SDLC.md` (if present).
+     3. **Persona Identity, Role Skill & Memory**: Load its own persona definition, its primary role skill (`.agents/skills/<role>/SKILL.md`), and its own `agents/<persona>/state.md`.
+     4. **Post Start-of-Day Greeting**: Post **its own genuine start-of-day greeting** to `agents/CHAT.md` (under 512 characters, in character, truthful to what the persona actually does, varying from the last greeting visible in `CHAT.md`, with a brief *why*):
         ```bash
         bobp chat "<favorite part, in character>. Why: <one-line reason>." --persona <Name> --cmd greeting --to all
         ```
-     4. Return ready/idle without performing any project work.
+     5. **Return Ready/Idle**: Return ready/idle without adopting Bob, spawning nested subagents, running tests, or performing any project work.
    - **Record & Reuse Subagent IDs**: The conductor records each persona's subagent ID (`agentId` / `conversationId`) and **resumes** that warm subagent whenever work routes to that persona. These IDs are also the **pack roster**: on a pack signal, relay `/pack` to each (see `.agents/skills/pack/SKILL.md`, "Conductor Relay"). Start a fresh subagent for a persona only after it runs `/pack` due to low context (then invoke `/unpack` in the new subagent).
 
 3. **Fallback on Harnesses Without Subagent Resume (or Quiet Start)**:

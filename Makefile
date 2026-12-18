@@ -38,10 +38,10 @@
 #   Windows: winget (absolute path, user scope, no admin) installs uv and gitleaks
 #            into WinGet\Links, which is exactly where UV and GITLEAKS point.
 #   Linux/macOS: uv via its versioned official installer downloaded to build/,
-#            verified against UV_INSTALLER_SHA256, then run into $(HOME)/.local/bin
-#            (no sudo, no shell profile edits, updater disabled). gitleaks is NOT
-#            auto-installed (it would need sudo/a distro package); `deps` prints how
-#            and carries on, since only security-scan-secrets and install-hooks need it.
+#            verified against UV_INSTALLER_SHA256, then run into $(UV_DIR)
+#            (default $(HOME)/.local/bin; no sudo, no shell profile edits, updater
+#            disabled). gitleaks is NOT installed or checked by `deps` on POSIX
+#            (only security-scan-secrets and install-hooks require it, via NEED_GITLEAKS).
 # The first command on a bare Windows machine is installing make itself:
 #   winget install --exact --id ezwinports.make --source winget --version 4.4.1
 # then: "%LOCALAPPDATA%\Microsoft\WinGet\Links\make.exe" build   (see docs/SDLC.md §2)
@@ -61,6 +61,11 @@ UV_DEFAULT := $(WINGET_LINKS)/uv.exe
 GIT       ?= C:/Program Files/Git/cmd/git.exe
 GITLEAKS  ?= $(WINGET_LINKS)/gitleaks.exe
 GH        ?= C:/Program Files/GitHub CLI/gh.exe
+MERMAID_NODE ?=
+MERMAID_NPM  ?=
+HELP_RUN     = $(PYX)
+HELP_IS_WIN := 1
+UVX          = $(dir $(UV))uvx.exe
 WINGET_INSTALL = "$(WINGET)" install --exact --id $(1) --version $(2) --source winget --scope user --accept-package-agreements --accept-source-agreements --disable-interactivity
 INSTALL_UV       = $(call WINGET_INSTALL,astral-sh.uv,$(UV_VERSION))
 INSTALL_GITLEAKS = $(call WINGET_INSTALL,Gitleaks.Gitleaks,$(GITLEAKS_VERSION))
@@ -70,16 +75,21 @@ ENSURE   = if not exist "$(1)" $(2)
 REQUIRE  = if not exist "$(1)" (echo $(2)& exit /b 1)
 else
 $(if $(HOME),,$(error HOME is not set))
-SHELL     := /bin/sh
-CURL      ?= /usr/bin/curl
-UV_DEFAULT := $(HOME)/.local/bin/uv
-GIT       ?= /usr/bin/git
-GITLEAKS  ?= /usr/local/bin/gitleaks
-GH        ?= /usr/bin/gh
-UV_DIR = $(patsubst %/uv,%,$(UV))
+SHELL        := /bin/sh
+CURL         ?= $(firstword $(wildcard /usr/bin/curl /usr/local/bin/curl /opt/homebrew/bin/curl) /usr/bin/curl)
+UV_DEFAULT   := $(firstword $(wildcard $(HOME)/.local/bin/uv $(HOME)/.cargo/bin/uv /usr/local/bin/uv /usr/bin/uv /opt/homebrew/bin/uv) $(HOME)/.local/bin/uv)
+GIT          ?= $(firstword $(wildcard /usr/bin/git /usr/local/bin/git /opt/homebrew/bin/git) /usr/bin/git)
+GITLEAKS     ?= $(firstword $(wildcard $(HOME)/.local/bin/gitleaks /usr/local/bin/gitleaks /usr/bin/gitleaks /opt/homebrew/bin/gitleaks) /usr/local/bin/gitleaks)
+GH           ?= $(firstword $(wildcard /usr/bin/gh /usr/local/bin/gh /opt/homebrew/bin/gh $(HOME)/.local/bin/gh) /usr/bin/gh)
+MERMAID_NODE ?= $(firstword $(wildcard /usr/bin/node /usr/local/bin/node /opt/homebrew/bin/node))
+MERMAID_NPM  ?= $(firstword $(wildcard /usr/bin/npm /usr/local/bin/npm /opt/homebrew/bin/npm))
+HELP_PY      := $(firstword $(wildcard /usr/bin/python3 /usr/local/bin/python3 /opt/homebrew/bin/python3))
+HELP_RUN      = $(if $(HELP_PY),"$(HELP_PY)",$(PYX))
+HELP_IS_WIN  := 0
+UV_DIR        = $(patsubst %/,%,$(dir $(UV)))
+UVX           = $(dir $(UV))uvx
 SHA256_CHECK = if [ -x /usr/bin/sha256sum ]; then /usr/bin/sha256sum -c -; elif [ -x /bin/sha256sum ]; then /bin/sha256sum -c -; elif [ -x /usr/bin/shasum ]; then /usr/bin/shasum -a 256 -c -; else echo "deps: need sha256sum or shasum to verify build/uv-installer.sh" >&2; exit 1; fi
 INSTALL_UV       = mkdir -p build && "$(CURL)" --proto '=https' --tlsv1.2 -LsSf -o build/uv-installer.sh https://releases.astral.sh/github/uv/releases/download/$(UV_VERSION)/uv-installer.sh && printf '%s  %s\n' "$(UV_INSTALLER_SHA256)" build/uv-installer.sh | ( $(SHA256_CHECK) ) && /usr/bin/env UV_INSTALL_DIR="$(UV_DIR)" UV_NO_MODIFY_PATH=1 UV_DISABLE_UPDATE=1 /bin/sh build/uv-installer.sh
-INSTALL_GITLEAKS = echo "deps: gitleaks not found at $(GITLEAKS); install it (https://github.com/gitleaks/gitleaks) or set GITLEAKS=<full path>. Needed only by security-scan-secrets and install-hooks." >&2
 ENSURE   = test -x "$(1)" || { $(2); }
 REQUIRE  = test -x "$(1)" || { echo "$(2)" >&2; exit 1; }
 endif
@@ -102,13 +112,13 @@ PY  = "$(UV)" run $(UV_PY) --locked --extra dev python
 PYX = "$(UV)" run $(UV_PY) --no-project python
 
 # Node.js is NOT a bobp build input. It is needed only by the dev-only
-# `lint-mermaid` target (mermaid's parser, tools/mermaid_validate). There is no
-# default and no PATH lookup: the developer must supply the full paths, e.g.
+# `lint-mermaid` target (mermaid's parser, tools/mermaid_validate). On POSIX,
+# MERMAID_NODE and MERMAID_NPM probe fixed standard paths (/usr/bin,
+# /usr/local/bin, /opt/homebrew/bin) with no fallback and no PATH lookup; on
+# Windows they default to empty. When unset, `lint`/`lint-mermaid` fail closed:
 #   make MERMAID_NODE="C:/Program Files/nodejs/node.exe" MERMAID_NPM="C:/Program Files/nodejs/npm.cmd" lint
 # Caveat: npm's own launcher still locates `node` itself; that is npm's behavior,
 # outside this Makefile.
-MERMAID_NODE ?=
-MERMAID_NPM  ?=
 NEED_NODE = $(if $(and $(MERMAID_NODE),$(MERMAID_NPM)),,$(error lint-mermaid is dev-only: set MERMAID_NODE and MERMAID_NPM to the full paths of node and npm))
 
 # ── Platform-specific file helpers ─────────────────────────────────────────────
@@ -140,7 +150,7 @@ MERMAID_DIAGRAMS := $(wildcard agents/*.diagram.md agents/*/*.diagram.md agents/
 
 .PHONY: deps install-hooks security-scan security-scan-secrets security-scan-python security-scan-npm release install install-evals system-install test test-q lint lint-mermaid build clean distclean help
 
-$(MERMAID_STAMP): $(MERMAID_DIR)/package.json
+$(MERMAID_STAMP): $(MERMAID_DIR)/package.json | deps
 	$(NEED_NODE)
 	cd $(MERMAID_DIR) && "$(MERMAID_NPM)" install
 	$(call TOUCH,$(MERMAID_STAMP))
@@ -148,7 +158,9 @@ $(MERMAID_STAMP): $(MERMAID_DIR)/package.json
 deps: ## Install missing build tools (uv; gitleaks on Windows) at their pinned paths; no-op when present
 	@$(call ENSURE,$(UV),$(INSTALL_UV))
 	@$(call REQUIRE,$(UV),deps: uv is still missing at $(UV) - set UV to the full path of uv)
+ifeq ($(OS),Windows_NT)
 	@$(call ENSURE,$(GITLEAKS),$(INSTALL_GITLEAKS))
+endif
 
 install: deps ## Install bobp and dev dependencies into the uv-managed .venv (uv fetches Python 3.15 if needed)
 	"$(UV)" sync $(UV_PY) --locked --extra dev
@@ -179,9 +191,10 @@ clean: ## Reset the dev environment: remove build/, dist/, *.egg-info, and the .
 
 distclean: clean ## Alias of clean (kept so existing docs and habits keep working)
 
-# Reads the "## " comments off the targets with stdlib Python (no grep/awk).
+# Reads the "## " comments off the targets for the active OS with stdlib Python (no grep/awk).
+# Uses fixed system python3 on POSIX (when present) so `make help` works before `deps` installs uv.
 help: ## Show available make targets
-	@$(PYX) -c "import re,sys; d={}; [d.setdefault(m.group(1), m.group(2)) for f in sys.argv[1:] for l in open(f, encoding='utf-8') for m in [re.match(r'^([a-zA-Z_-]+):.*?## (.*)$$', l)] if m]; [print('  \033[36m' + k.ljust(15) + '\033[0m ' + v) for k, v in d.items()]" $(MAKEFILE_LIST)
+	@$(HELP_RUN) -c "import re,sys; w=sys.argv[1]=='1'; st=[]; d={}; [st.append(w if s.startswith('ifeq') and 'Windows_NT' in s else None) if s.startswith(('ifeq ','ifeq(','ifneq ','ifneq(','ifdef ','ifndef ')) else (st.__setitem__(-1, not st[-1]) if s=='else' and st and st[-1] is not None else (st.pop() if s=='endif' and st else (d.setdefault(m.group(1), m.group(2)) if all(x is not False for x in st) and (m:=re.match(r'^([a-zA-Z_-]+):.*?## (.*)$$', l)) else None))) for f in sys.argv[2:] for l in open(f, encoding='utf-8') for s in [l.strip()]]; [print('  \033[36m' + k.ljust(15) + '\033[0m ' + v) for k, v in d.items()]" $(HELP_IS_WIN) $(MAKEFILE_LIST)
 
 # ── Publish to the pi-patch Forgejo registry (forge.pi-patch.lan) ──────────────
 # POSIX-only (runs a .sh script): Linux/macOS/CI. Stub on Windows.
@@ -208,7 +221,7 @@ endif
 # --npm/--uvx absolute path overrides. pip-audit runs through uvx. Mermaid's
 # tools have no lockfile, so they cannot be audited reproducibly (documented gap
 # in docs/SDLC.md).
-NEED_GITLEAKS = $(PYX) -c "import os,sys; sys.exit(0 if os.path.exists(sys.argv[1]) else 'gitleaks not found at ' + sys.argv[1] + ': set GITLEAKS=<full path> (https://github.com/gitleaks/gitleaks)')" "$(GITLEAKS)"
+NEED_GITLEAKS = $(PYX) -c "import os,sys; p=sys.argv[1]; sys.exit(0 if os.path.isfile(p) and os.access(p, os.X_OK) else 'gitleaks not found at ' + p + ': set GITLEAKS=<full path> (https://github.com/gitleaks/gitleaks)')" "$(GITLEAKS)"
 
 security-scan: security-scan-secrets security-scan-python security-scan-npm ## Scan for leaked secrets and vulnerable dependencies
 
@@ -224,10 +237,10 @@ security-scan-secrets: deps ## Scan git history for committed secrets (gitleaks,
 security-scan-python: install ## Audit locked Python dependencies (pip-audit; user-accepted, expiring advisories are noted, not blocking)
 	@$(call MKDIR_P,build)
 	"$(UV)" export --locked --extra dev --no-hashes --no-emit-project -o build/requirements-audit.txt
-	$(PY) tools/audit_gate.py --ecosystem python --requirements build/requirements-audit.txt --accepted agents/switch/accepted-risks.json
+	$(PY) tools/audit_gate.py --ecosystem python --requirements build/requirements-audit.txt --accepted agents/switch/accepted-risks.json $(if $(wildcard $(UVX)),--uvx "$(UVX)")
 
 security-scan-npm: deps ## Audit the packaged persona-eval npm lockfile (high and above; user-accepted advisories are noted, not blocking)
-	$(PY) tools/audit_gate.py --ecosystem npm --prefix bobp/tools/persona_eval_assets --accepted agents/switch/accepted-risks.json --level high
+	$(PYX) tools/audit_gate.py --ecosystem npm --prefix bobp/tools/persona_eval_assets --accepted agents/switch/accepted-risks.json --level high
 
 # ── Publish to public PyPI via GitHub trusted publishing ───────────────────────
 # Creating a GitHub Release triggers .github/workflows/release.yml, which builds

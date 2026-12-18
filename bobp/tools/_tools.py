@@ -17,6 +17,8 @@ TLDR:
 """
 
 import os
+import re
+import shlex
 import stat
 import sys
 from pathlib import Path
@@ -88,9 +90,11 @@ def load_config() -> "dict[str, str]":
             return {}
         if _IS_POSIX and hasattr(os, "geteuid"):
             if info.st_uid != os.geteuid() or (info.st_mode & 0o022):
+                safe_path = printable(str(path))
                 print(
-                    f"Warning: ignoring {printable(str(path))} "
-                    "(untrusted owner or group/world-writable permissions).",
+                    f"Warning: ignoring {safe_path} "
+                    "(untrusted owner or group/world-writable permissions). "
+                    f"Fix with: chmod 600 {shlex.quote(safe_path)}",
                     file=sys.stderr,
                 )
                 return {}
@@ -149,7 +153,7 @@ def save_config(updates: "dict[str, str]") -> Path:
     if _IS_POSIX and not parent_existed:
         os.chmod(path.parent, 0o700)
     body = "".join(f"{key}: '{value.replace(chr(39), chr(39) * 2)}'\n" for key, value in sorted(merged.items()))
-    write_text_safely(path, CONFIG_HEADER + body)
+    write_text_safely(path, CONFIG_HEADER + body, mode=0o600 if _IS_POSIX else None)
     if _IS_POSIX:
         os.chmod(path, 0o600)
     return path
@@ -202,7 +206,7 @@ def safe_which(
         candidates = [name]
 
     for raw_entry in raw_path.split(os.pathsep):
-        entry = raw_entry.strip().strip('"')
+        entry = raw_entry.strip().strip('"') if win else raw_entry
         if not entry or entry == ".":
             continue
         entry_path = Path(entry)
@@ -215,9 +219,15 @@ def safe_which(
         if resolved_dir == resolved_cwd:
             continue
         for cand in candidates:
-            candidate = resolved_dir / cand
-            if candidate.is_file() and (win or os.access(candidate, os.X_OK)):
-                return str(candidate)
+            candidate = entry_path / cand
+            if not (candidate.is_file() and (win or os.access(candidate, os.X_OK))):
+                continue
+            try:
+                if candidate.resolve().parent == resolved_cwd:
+                    continue
+            except OSError:
+                continue
+            return os.path.normpath(str(candidate))
     return None
 
 
@@ -271,6 +281,19 @@ def missing_message(name: str) -> str:
     )
 
 
+_NVM_VERSION_RE = re.compile(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?")
+
+
+def _nvm_sort_key(bin_dir: Path) -> "tuple[int, tuple[int, int, int], str]":
+    """Sort NVM version dirs numerically by semver (v22 > v9), with safe fallback for non-numeric names."""
+    name = bin_dir.parent.name
+    match = _NVM_VERSION_RE.match(name)
+    if match:
+        nums = tuple(int(part) if part is not None else 0 for part in match.groups())
+        return (1, nums, name)
+    return (0, (0, 0, 0), name)
+
+
 def _candidate_dirs() -> "list[Path]":
     """Usual install locations searched by `bobp doctor` (never by normal commands)."""
     home = Path.home()
@@ -285,11 +308,20 @@ def _candidate_dirs() -> "list[Path]":
         dirs += [home / "AppData" / "Local" / "Volta" / "bin", home / "scoop" / "shims",
                  home / ".local" / "bin"]
     else:
-        dirs += [Path("/usr/local/bin"), Path("/usr/bin"), Path("/opt/homebrew/bin"),
-                 home / ".local" / "bin", home / ".volta" / "bin", home / ".cargo" / "bin"]
+        dirs += [
+            Path("/usr/local/bin"),
+            Path("/usr/bin"),
+            Path("/opt/homebrew/bin"),
+            Path("/home/linuxbrew/.linuxbrew/bin"),
+            home / ".local" / "bin",
+            home / ".local" / "share" / "mise" / "shims",
+            home / ".asdf" / "shims",
+            home / ".volta" / "bin",
+            home / ".cargo" / "bin",
+        ]
         nvm = home / ".nvm" / "versions" / "node"
         if nvm.is_dir():
-            dirs += sorted(nvm.glob("*/bin"), reverse=True)
+            dirs += sorted(nvm.glob("*/bin"), key=_nvm_sort_key, reverse=True)
     return [d for d in dirs if d.is_dir()]
 
 

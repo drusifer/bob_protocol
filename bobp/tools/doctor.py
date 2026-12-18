@@ -18,10 +18,14 @@ TLDR:
 """
 
 import argparse
+import importlib.util
 import os
+import shlex
 import subprocess
 import sys
+import sysconfig
 from dataclasses import dataclass
+from pathlib import Path
 
 try:
     from . import _tools
@@ -65,7 +69,8 @@ PACKAGES = {
     "sh": {"winget": "Git.Git", "scoop": "git", "choco": "git"},
     "git": {"winget": "Git.Git", "scoop": "git", "choco": "git", "brew": "git",
             "apt": "git", "dnf": "git", "pacman": "git", "apk": "git", "zypper": "git"},
-    "uv": {"winget": "astral-sh.uv", "scoop": "uv", "choco": "uv", "brew": "uv"},
+    "uv": {"winget": "astral-sh.uv", "scoop": "uv", "choco": "uv", "brew": "uv",
+           "pacman": "uv", "apk": "uv"},
     "node": {"winget": "OpenJS.NodeJS.LTS", "scoop": "nodejs-lts", "choco": "nodejs-lts",
              "brew": "node", "apt": "nodejs", "dnf": "nodejs", "pacman": "nodejs",
              "apk": "nodejs", "zypper": "nodejs"},
@@ -137,12 +142,25 @@ def install_command(tool_key: str, manager: "str | None", which=None) -> "list[s
     return None
 
 
-def _uv_pip_command(which=None) -> "list[str]":
+def _is_externally_managed() -> bool:
+    """Return True if the active Python is marked PEP 668 EXTERNALLY-MANAGED."""
+    for key in ("stdlib", "platstdlib"):
+        dir_path = sysconfig.get_path(key)
+        if dir_path and (Path(dir_path) / "EXTERNALLY-MANAGED").is_file():
+            return True
+    return False
+
+
+def _uv_pip_command(which=None) -> "list[str] | None":
     """uv has no distro package on most Linux managers; install it as a Python tool instead."""
     pipx = _resolve_abs("pipx", which)
     if pipx:
         return [pipx, "install", "uv"]
+    if importlib.util.find_spec("pip") is None:
+        return None
     in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
+    if not in_venv and _is_externally_managed():
+        return None
     # --user is rejected inside a virtualenv; there, install into the active environment.
     return [sys.executable, "-m", "pip", "install", *([] if in_venv else ["--user"]), "uv"]
 
@@ -182,7 +200,7 @@ def shadowed_find(which=None) -> "str | None":
 
 
 def _format_cmd(cmd: "list[str]") -> str:
-    return subprocess.list2cmdline(cmd) if IS_WINDOWS else " ".join(cmd)
+    return subprocess.list2cmdline(cmd) if IS_WINDOWS else shlex.join(cmd)
 
 
 def build_report(results, manager) -> "tuple[list[str], list[Tool]]":

@@ -203,6 +203,46 @@ def test_resolve_tool_posix_skips_cwd_and_non_executable(tmp_path: Path) -> None
     assert found == str(real_npm.resolve())
 
 
+def test_resolve_tool_preserves_symlinked_dir_and_blocks_cwd_symlinks(tmp_path: Path) -> None:
+    work_dir = tmp_path / "repo"
+    real_bin = tmp_path / "versions" / "v22" / "bin"
+    symlink_dir = tmp_path / "current_bin"
+    cwd_link_dir = tmp_path / "cwd_link_dir"
+    leaf_host_dir = tmp_path / "leaf_host_bin"
+    for d in (work_dir, real_bin, leaf_host_dir):
+        d.mkdir(parents=True)
+
+    real_npm = real_bin / "npm"
+    real_npm.write_text("#!/bin/sh\n", encoding="utf-8")
+    cwd_npm = work_dir / "npm"
+    cwd_npm.write_text("#!/bin/sh\n", encoding="utf-8")
+    if sys.platform != "win32":
+        real_npm.chmod(0o755)
+        cwd_npm.chmod(0o755)
+
+    try:
+        os.symlink(real_bin, symlink_dir)
+        os.symlink(work_dir, cwd_link_dir)
+        os.symlink(cwd_npm, leaf_host_dir / "npm")
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks not available")
+
+    # Symlinked PATH dir is preserved in output.
+    found = gate.resolve_tool("npm", path_env=str(symlink_dir), cwd=work_dir, is_windows=False)
+    assert found == str(symlink_dir / "npm")
+
+    # Both symlink-to-cwd dir and leaf symlink pointing into cwd are rejected.
+    poisoned = os.pathsep.join([str(cwd_link_dir), str(leaf_host_dir)])
+    with pytest.raises(FileNotFoundError):
+        gate.resolve_tool("npm", path_env=poisoned, cwd=work_dir, is_windows=False)
+
+    # Legitimate symlinked dir after poisoned entries still resolves cleanly.
+    combined = os.pathsep.join([str(cwd_link_dir), str(leaf_host_dir), str(symlink_dir)])
+    assert gate.resolve_tool("npm", path_env=combined, cwd=work_dir, is_windows=False) == str(
+        symlink_dir / "npm"
+    )
+
+
 def test_resolve_tool_explicit_requires_absolute_existing_file(tmp_path: Path) -> None:
     tool = tmp_path / "npm.cmd"
     tool.write_text("@echo off\n", encoding="utf-8")

@@ -78,7 +78,7 @@ def resolve_tool(
         candidates = [name]
 
     for raw_entry in raw_path.split(os.pathsep):
-        entry = raw_entry.strip().strip('"')
+        entry = raw_entry.strip().strip('"') if win else raw_entry
         if not entry or entry == ".":
             continue
         entry_path = Path(entry)
@@ -91,9 +91,15 @@ def resolve_tool(
         if resolved_dir == resolved_cwd:
             continue
         for cand in candidates:
-            candidate = resolved_dir / cand
-            if candidate.is_file() and (win or os.access(candidate, os.X_OK)):
-                return str(candidate)
+            candidate = entry_path / cand
+            if not (candidate.is_file() and (win or os.access(candidate, os.X_OK))):
+                continue
+            try:
+                if candidate.resolve().parent == resolved_cwd:
+                    continue
+            except OSError:
+                continue
+            return os.path.normpath(str(candidate))
 
     raise FileNotFoundError(
         f"{name} executable not found on PATH (ignoring current working directory)"

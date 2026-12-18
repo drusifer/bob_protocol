@@ -1,6 +1,17 @@
 # Agent State
 
 ## Context
+- 2026-12-18 (`*devops sdlc` — Linux compatibility fixes to `Makefile` & `docs/SDLC.md`, keeping Windows intact):
+  - POSIX `else` branch in `Makefile` now probes fixed non-cwd standard locations via `$(firstword $(wildcard ...) <fallback>)` (zero `PATH` lookup) for `CURL`, `UV_DEFAULT` (`~/.local/bin`, `~/.cargo/bin`, `/usr/local/bin`, `/usr/bin`, `/opt/homebrew/bin`), `GIT`, `GITLEAKS` (`~/.local/bin` first, resolving this Linux host's `/home/drusifer/.local/bin/gitleaks`), and `GH`; probes `MERMAID_NODE`/`MERMAID_NPM` (`/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin`) with NO fallback so `NEED_NODE` still fails closed when absent (Windows `MERMAID_NODE ?=` / `MERMAID_NPM ?=` unchanged).
+  - Made `UV_DIR = $(patsubst %/,%,$(dir $(UV)))` safe for custom `UV` basenames.
+  - Hardened `NEED_GITLEAKS` to check `os.path.isfile(p) and os.access(p, os.X_OK)` (works on Linux & Windows).
+  - Scoped `deps` gitleaks `ENSURE` to `ifeq ($(OS),Windows_NT)` so POSIX non-scan targets emit zero gitleaks stderr noise (`NEED_GITLEAKS` handles `security-scan-secrets` / `install-hooks`).
+  - Added order-only `| deps` to `$(MERMAID_STAMP)` so `lint` bootstraps `uv` when missing without re-running `npm install` on every `lint`.
+  - Derived `UVX` from `UV` (`$(dir $(UV))uvx.exe` on Windows, `$(dir $(UV))uvx` on POSIX) and passed `$(if $(wildcard $(UVX)),--uvx "$(UVX)")` in `security-scan-python`; switched `security-scan-npm` from `$(PY)` to `$(PYX)`.
+  - Made `help` OS-aware (`HELP_IS_WIN` tracking `ifeq ($(OS),Windows_NT)` / `else` / `endif`, so Linux shows POSIX `deploy-forgejo`/`release` descriptions and Windows shows `(Linux/CI only)` stubs) and used fixed POSIX `HELP_PY` (`/usr/bin/python3`, `/usr/local/bin/python3`, `/opt/homebrew/bin/python3`, fallback `$(PYX)`) so `make help` works before `deps` installs `uv`.
+  - Updated `docs/SDLC.md` §§ 2, 3, and 9 in lockstep (LF + UTF-8 verified, `CR_count=0` on both files).
+  - Validated (no `bobp make`, preserving Neo's `build/build.out`): `make -n` on Linux (`deps`, `deps UV=/opt/custom/uv-0.13`, `help`, `lint`, `MERMAID_NODE= lint` fail-closed, `security-scan`, `install-hooks`, `test`, `build`, `release`) and simulated Windows (`OS=Windows_NT LOCALAPPDATA=C:/Users/test/AppData/Local`); `/bin/sh -n` passed on all 9 Linux targets; `make help` and `make help UV=/nonexistent/uv` passed live on Linux; simulated `HELP_IS_WIN=1` verified Windows stubs.
+  - 2026-12-18 (`*devops sdlc` footer polish): Trin's full live Linux verification PASSED (`491 passed, 0 failed, 5 skipped, 460 subtests`; `bobp make help`, `deps`, `lint` 32/32 Mermaid blocks, `security-scan` secrets/python/npm, `build`, `uv run bobp doctor`, `diff`, simulated Windows `make -n`), Switch cleared security (`No blocking findings`), and Morpheus approved (`LOOP_FIX`). Updated `docs/SDLC.md` §9 and `Last verified` footer to record both live Debian `aarch64` Linux verification and preserved Windows 11 history.
 - 2026-12-18 (`*devops sdlc-check` — backlog Bloop hardening rebuild & V-2 live pass SDLC update):
   - Rebuilt `dist/bobp-0.7.0*` via `uv run bobp make build` (exit 0, zero setuptools package warnings) after Neo's backlog hardening fixes (`CRLF-NORM-DEBT`, `bobp/tools/make.py` in-memory `deque` tail fix for `clean` `build/build.out` `FileNotFoundError`, Windows junction/`open_nofollow` `samestat`/`printable()` hardening, Windows `chat_leader_election` 9/9 live coverage).
   - Independently verified rebuilt artifacts via `zipfile`/`tarfile`:
@@ -82,7 +93,7 @@
 - Toolchain & gates: uv + Python 3.15 dev (`pyproject.toml` `>=3.10,<4`, `uv.lock`); `Makefile` targets (`install`, `install-evals`, `system-install`, `test`, `test-q`, `lint`, `lint-mermaid`, `build`, `clean`, `distclean`, `help`, `deploy-forgejo`, `install-hooks`, `security-scan*`, `release`). Only `.github/workflows/release.yml` runs on GitHub Releases (OIDC trusted publishing to PyPI `pypi` env, actions pinned to commit SHAs).
 
 ## Current Task
-**Status:** `*devops sdlc-check` (`0.7.0` backlog hardening rebuild + SDLC §9/footer update) **PASS**: rebuilt `dist/bobp-0.7.0-py3-none-any.whl` (149 entries) & `dist/bobp-0.7.0.tar.gz` (251 entries) verified clean (0 `node_modules`, 0 `BOB_AGENTS`, all 3 root templates); `docs/SDLC.md` §9 & `Last verified` updated for `make.py` `deque` fix, `464p/0f/25s/460sub`, Windows `chat_leader_election` 9/9 live, and `V-2`/`V-3` live PASS (`V-1` Gemini CLI interactive OAuth pending owner). No commit/tag/push.
+**Status:** `*devops sdlc` Linux compatibility fixes & `docs/SDLC.md` §9 / `Last verified` footer complete — live Debian `aarch64` Linux verification PASS (`491p/0f/5s/460sub`, `help`, `deps`, `lint` 32/32, `security-scan`, `build`, `doctor`, `diff`, simulated Windows `make -n`), Switch security PASS, Morpheus approved, Windows 11 history preserved. Standing by for commit/release instructions.
 
 ## Next Steps
 Cold-start plan:

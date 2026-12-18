@@ -68,6 +68,13 @@ levels, split it. Do not inflate a level because a task is important or estimate
 - [ ] **Task C.4:** Sprint retrospective & backlog grooming. (*Owner: {one accountable owner} | Trace: N/A — closeout | Verification: Retros posted in CHAT.md*)
 - [ ] **Task C.5:** Sprint launch & release announcement. (*Owner: Cypher | Trace: N/A — release decision | Verification: Cypher launch decision and announcement recorded in `agents/CHAT.md`*)
 
+---
+
+## Active Work / Bloobs (Outside Sprint Phases)
+
+<!-- Lightweight multi-persona tasks (*fix, *impl, *refactor, *deploy) registered by Mouse via `*sm add` and updated via `*sm update` so briefs and CHAT.md handoffs cite stable Task IDs instead of redefining scope. -->
+- [ ] **FIX-1:** {Concise scope, file boundaries, and guardrails}. (*Owner: {Persona} | Level: L1–L4 | Trace: {user request / defect} | Verification: `{exact command or check}`*)
+
 <!-- RUBRIC-START -->
 ## Check — PLAN
 

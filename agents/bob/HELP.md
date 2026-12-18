@@ -135,6 +135,8 @@ Role skill `.agents/skills/sm/SKILL.md` · prefix: `*sm`
 |---------|--------|
 | `*sm status` | Current sprint progress |
 | `*sm plan <sprint>` | Create or update a sprint plan |
+| `*sm add <id> <desc>` | Register an active Bloop task in root `task.md` |
+| `*sm update <task> <change>` | Update a task's scope, guardrails, or owner after a plan change |
 | `*sm tasks` | List active tasks |
 | `*sm next` | Identify and assign the next task |
 | `*sm blocked` | Report and triage a blocker |

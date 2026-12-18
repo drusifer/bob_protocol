@@ -107,6 +107,8 @@ Invoke a persona directly — bypasses `*chat` routing.
 | Trigger | Action |
 |---------|--------|
 | `*sm plan sprint` | Break sprint into short phases (1-3 tasks each) |
+| `*sm add <id> <desc>` | Register an active Bloop task in root `task.md` |
+| `*sm update <task> <change>` | Update a task in `task.md` when the plan changes |
 | `*sm status` | Report current sprint progress |
 | `*sm tasks` | List all active tasks |
 | `*sm next` | Identify the next task to work on |

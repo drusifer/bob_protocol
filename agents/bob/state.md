@@ -10,11 +10,11 @@
 - Earlier prompt history: renamed `init` → `bob-init`, `prep-clear` → `pack`, `resume` → `unpack`; added Step 0 operating-rules load and Conductor Relay to `pack`/`bob-init`/`unpack`. Durable eval notes at `agents/bob/persona_eval_2026-10-30.md` and `agents/bob/persona_sayings_eval_2026-10-30.md`.
 
 ## Current Task
-- **Status:** Completed — `*reprompt` on `bobp/templates/root/AGENTS.md.txt` and `bobp/templates/agents/skills/bob-init/SKILL.md.txt` (plus earlier `*fix` Linux compatibility regressions).
+- **Status:** Completed — `*reprompt` for Task-ID inter-agent comms & Mouse single-owner plan updates (`*sm add` / `*sm update`).
 - **Assigned to:** Bob (`*reprompt`).
 - **Updated:** 2026-12-18.
-- **Description:** Removed "skip full `bob-init`" from `bobp/templates/root/AGENTS.md.txt` and `bobp/templates/agents/skills/bob-init/SKILL.md.txt`. Replaced warm-boot subagent instructions with full persona initialization (`AGENTS.md`, `bob-protocol`, `agents/CHAT.md` last 10-20 messages, `agents/PROJECT.md`, `docs/SDLC.md`, persona definition, role skill, and `agents/<persona>/state.md`, without adopting Bob or spawning nested subagents). Synced via `uv run bobp update .` and verified clean with `uv run bobp diff .` (`AGENTS.md` 12,637 B; `bob-init/SKILL.md` 168 lines; 0 `skip.*bob-init` matches). No commit/tag/push made.
+- **Description:** Updated 9 packaged templates (`bobp/templates/root/AGENTS.md.txt`, `sm/SKILL.md.txt`, `mouse/PERSONA.md`, `bloop/SKILL.md.txt`, `chat/SKILL.md.txt`, `bob-protocol/SKILL.md.txt`, `_template_task.md`, `HELP.md`, `SHORTHAND_GUIDE.md`) so multi-persona briefs and `CHAT.md` handoffs cite canonical Task IDs in root `task.md` (deltas only) and all plan/scope/guardrail changes route through Mouse (`*sm add` / `*sm update`). Synced 11 installed artifacts via `uv run bobp update .` (`uv run bobp diff .` clean; `AGENTS.md` 13,167 B). Uncommitted pending user direction.
 - **Blockers:** None.
 
 ## Next Steps
-1. Await user direction (commit/push, CI workflow setup, or next task).
+1. Await user direction (commit/push, or additional protocol refinements).

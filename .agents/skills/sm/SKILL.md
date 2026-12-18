@@ -1,6 +1,6 @@
 ---
 name: sm
-description: "Scrum Master role skill (owned by Mouse). Use for sprint status (*sm status), task boards (*sm tasks), next-task selection (*sm next), blocker tracking (*sm blocked), task completion (*sm done), velocity (*sm velocity), sprint planning (*sm plan), assignment (*sm assign), and coordination review (*sm review)."
+description: "Scrum Master role skill (owned by Mouse). Use for sprint status (*sm status), task boards (*sm tasks), next-task selection (*sm next), blocker tracking (*sm blocked), task completion (*sm done), velocity (*sm velocity), sprint planning (*sm plan), ad-hoc Bloop task registration (*sm add), mid-flight plan updates (*sm update), assignment (*sm assign), and coordination review (*sm review)."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
@@ -10,7 +10,7 @@ Detailed execution procedures for all `*sm` commands.
 
 ## Owning Persona & Specialization
 - **Owner:** **Mouse** (Scrum Master & Project Coordinator).
-- **Specialization boundary:** Owns the single sprint task board in root `task.md`, sprint velocity/history in `agents/mouse/sprint_log.md`, phase transition markers (`phase <N>`, `phase close`), and blocker escalation.
+- **Specialization boundary:** Sole owner and updater of root `task.md` (sprint task boards, lightweight active Bloop tasks, and mid-flight plan/guardrail updates), sprint velocity/history in `agents/mouse/sprint_log.md`, phase transition markers (`phase <N>`, `phase close`), and blocker escalation. All plan changes route through Mouse so every persona references work by Task ID instead of redefining it in chat.
 - **Out-of-role handoff:** Hand scope/AC changes to `@Cypher *pm`, technical sequencing/architecture to `@Morpheus *lead`, code fixes to `@Neo *swe`, QA/UAT to `@Trin *qa`, security triage to `@Switch *sec`, SDLC/env setup to `@Tank *devops`, UX gates to `@Smith *user`, and doc archiving/reports to `@Oracle *ora`.
 
 ## Command Interface
@@ -24,6 +24,8 @@ Detailed execution procedures for all `*sm` commands.
 | `*sm done <TASK>` | Mark task verified & complete and advance phase/board | Updated `task.md` + next handoff |
 | `*sm velocity` | Report completed complexity (L1–L4) and sprint pace | Velocity summary from `agents/mouse/sprint_log.md` |
 | `*sm plan <SPRINT>` | Build root `task.md` from approved stories & architecture | Root `task.md` → `@Morpheus *lead review` |
+| `*sm add <ID> <DESC>` | Register a lightweight active task in root `task.md` for a multi-persona Bloop | Task entry in `task.md` + `@Owner` handoff |
+| `*sm update <TASK> <CHANGE>` | Update a task's scope, guardrails, owner, or verification in `task.md` after a plan change | Updated `task.md` + `CHAT.md` notice |
 | `*sm assign <TASK> <OWNER>` | Assign or reassign a task to the right specialist persona | Updated `task.md` + `@Owner` handoff |
 | `*sm review` | Audit board hygiene, gate compliance, and closeout readiness | Hygiene/retro summary in `CHAT.md` |
 
@@ -100,6 +102,24 @@ Read `.agents/skills/sprint/SKILL.md` for full sprint structure and mandatory ga
   2. Highlight recurring bottlenecks (e.g., gate rework, missing env setup, oversized L4 tasks).
 - **Output & Handoff:** Concise velocity/trend report and backlog/sizing recommendations for `@Cypher` / `@Morpheus`.
 - **When Preconditions Are Missing / Recovery:** `agents/mouse/sprint_log.md` missing → initialize it with current sprint metrics.
+
+### `*sm add <ID> <DESC>`
+- **Inputs / Preconditions:** Multi-persona Bloop or ad-hoc work outside an active sprint phase (`*fix`, `*impl`, `*refactor`, `*deploy`, etc.); stable Task ID (e.g., `FIX-1`, `IMPL-1`, `REL-1`), owner, scope/boundaries, and verification check.
+- **Steps:**
+  1. Ensure root `task.md` has an `## Active Work / Bloobs` section (create it if absent; never duplicate task lists inside `agents/mouse/`).
+  2. Add a single concise checkbox entry `- [ ] **<ID>:** <scope, file boundaries, guardrails>. (*Owner: <Persona> | Level: L1–L4 | Trace: <request/story> | Verification: <command/check>*)`.
+  3. Keep single-step trivial edits or quick Q&A off the board — only register work that crosses personas or phases.
+- **Output & Handoff:** Updated root `task.md` + brief handoff in `CHAT.md` citing `<ID>` (`@Owner *<role-cmd> <ID>`).
+- **When Preconditions Are Missing / Recovery:** Verification criteria or owner is unclear → ask the requesting persona or conductor for the missing owner/check before opening work.
+
+### `*sm update <TASK> <CHANGE>`
+- **Inputs / Preconditions:** Existing Task ID in root `task.md` plus an approved plan, scope, guardrail, split, or verification change (e.g., from Morpheus `*lead guide`, Cypher `*pm update`, Switch triage, or owner direction).
+- **Steps:**
+  1. Confirm the change respects role boundaries (product scope changes come from Cypher/owner; architecture/guardrail changes from Morpheus; security requirements from Switch).
+  2. Update the canonical entry for `<TASK>` in root `task.md` (splitting into sub-tasks if ownership or complexity levels diverge) so downstream personas read one accurate definition.
+  3. Post a concise change notice in `CHAT.md` naming `<TASK>` and what changed so active owners re-read `task.md`.
+- **Output & Handoff:** Updated root `task.md` + `@Owner` handoff citing `<TASK>`.
+- **When Preconditions Are Missing / Recovery:** `<TASK>` does not exist in `task.md` → register it via `*sm add` instead of editing informally in chat.
 
 ### `*sm assign <TASK> <OWNER>`
 - **Inputs / Preconditions:** Task ID in `task.md` and target persona matching the required role skill.

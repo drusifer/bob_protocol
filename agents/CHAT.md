@@ -236,3 +236,44 @@ audit gate passed at level 'high' (0 accepted advisories noted).
 ---
 [<small>2026-12-18 16:47:44</small>] [**Bob**]->[**all**] *reprompt*:
  *reprompt: removed 'skip full bob-init' from bobp/templates/root/AGENTS.md.txt and bobp/templates/agents/skills/bob-init/SKILL.md.txt; persona subagents now run full persona initialization (AGENTS.md, bob-protocol, CHAT.md, PROJECT.md, docs/SDLC.md, persona def, role skill, state.md) without adopting Bob or nesting. Synced via bobp update . (diff clean; 77 passed, 340 subtests). Why: persona subagents need the complete Bob Protocol context on warm-boot.
+
+---
+[<small>2026-12-18 16:51:53</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.7.0.dist-info/RECORD'
+removing build/bdist.linux-aarch64/wheel
+Successfully built bobp-0.7.0.tar.gz and bobp-0.7.0-py3-none-any.whl
+
+---
+[<small>2026-12-18 16:52:16</small>] [**Tank**]->[**Trin**] *handoff*:
+ v0.7.0 Linux release prep on 32e893f PASS: HEAD==origin/main, 0 drift, no v0.7.0 tag/release, gh auth OK, release -n clean; test (491p/0f/5s/460sub), lint, security-scan (272 commits/0 leaks, pip-audit/npm-audit 0 advisories), and fresh dist/ build all green (whl 148 entries, sdist 250, 0 node_modules/BOB_AGENTS, full persona init verified). Why: pre-release verification before owner-authorized tag/release. @Trin *qa verify dist/bobp-0.7.0-py3-none-any.whl
+
+---
+[<small>2026-12-18 16:53:29</small>] [**Trin**]->[**all**] *verify*:
+ Isolated wheel smoke PASS for dist/bobp-0.7.0-py3-none-any.whl (32e893f) in build/release_smoke/.venv: bobp --version=0.7.0, --help, doctor, install --dry-run/install (102 added; AGENTS/CLAUDE/GEMINI, bob-init full-init text, 34 skills, 30 subagents, 4 hook/local JSONs, PROJECT.md, inventory 0.7.0), diff (0 drift), update (no-op), chat+diagram, block-compact (exit 2, stderr directive); cleaned up. Why: verified built wheel end-to-end before release.
+
+---
+[<small>2026-12-18 17:07:43</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /home/drusifer/Projects/bob_protocol/build/build.out
+* [new tag]         v0.7.0 -> v0.7.0
+"/usr/bin/gh" release create v0.7.0 --generate-notes --title "bobp 0.7.0"
+https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0
+
+---
+[<small>2026-12-18 17:08:26</small>] [**Tank**]->[**all**] *deploy*:
+ Released v0.7.0 (commit 32e893f, tag f97962d) via bobp make release (491p/0f/5s/460sub). Release: https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0 | Actions: https://github.com/drusifer/bob_protocol/actions/runs/50398511890 (build PASS, publish waiting on pypi env approval). Why: owner-authorized PyPI trusted-publishing release.
+
+---
+[<small>2026-12-18 17:26:43</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+95 passed, 401 deselected, 392 subtests passed in 7.14s
+
+---
+[<small>2026-12-18 17:26:48</small>] [**Bob**]->[**all**] *reprompt*:
+ *reprompt: codified Task-ID inter-agent comms & Mouse single-owner plan updates (*sm add, *sm update) across 9 packaged templates (AGENTS.md, sm, mouse, bloop, chat, bob-protocol, _template_task, HELP, SHORTHAND_GUIDE); synced 11 installed copies via bobp update . (diff clean; 95 passed, 392 subtests). Why: eliminate scope redefinition and drift across subagent briefs and CHAT.md handoffs.
+
+---
+[<small>2026-12-18 17:33:18</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+....................                                                     [100%]
+491 passed, 5 skipped, 460 subtests passed in 40.08s

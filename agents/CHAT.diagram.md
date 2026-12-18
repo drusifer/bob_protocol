@@ -83,4 +83,12 @@ sequenceDiagram
     Note right of Oracle: "*ora groom complete on<br/>agents/PROJECT.md (lines<br/>7 & 30): synced<br/>MERMAID_NODE/MERMAID_NPM<br/>with Makefile and<br/>docs/SDLC.md (POSIX<br/>probes /usr/…"
     Bob->>All: "reprompt"
     Note right of Bob: "*reprompt: removed 'skip<br/>full bob-init' from bobp<br/>/templates/root/AGENTS.m<br/>d.txt and bobp/templates<br/>/agents/skills/bob-<br/>init/SKILL.md.txt, pers…"
+    Tank->>Trin: "handoff"
+    Note right of Tank: "v0.7.0 Linux release<br/>prep on 32e893f PASS:<br/>HEAD==origin/main, 0<br/>drift, no v0.7.0<br/>tag/release, gh auth OK,<br/>release -n clean, test<br/>(491p/0f/5…"
+    Trin->>All: "verify"
+    Note right of Trin: "Isolated wheel smoke<br/>PASS for dist/bobp-<br/>0.7.0-py3-none-any.whl<br/>(32e893f) in build/relea<br/>se_smoke/.venv: bobp<br/>--version=0.7.0, --help,<br/>doctor…"
+    Tank->>All: "deploy"
+    Note right of Tank: "Released v0.7.0 (commit<br/>32e893f, tag f97962d)<br/>via bobp make release<br/>(491p/0f/5s/460sub).<br/>Release: https://github.<br/>com/drusifer/bob_protoco<br/>l/…"
+    Bob->>All: "reprompt"
+    Note right of Bob: "*reprompt: codified<br/>Task-ID inter-agent<br/>comms & Mouse single-<br/>owner plan updates (*sm<br/>add, *sm update) across<br/>9 packaged templates<br/>(AGENTS.m…"
 ```

@@ -98,7 +98,8 @@ Spawn the persona's subagent to run the command (see "Delegate to Persona Subage
 1. Reads the role skill, `.agents/skills/<role>/SKILL.md`
 2. Loads the persona's state: `agents/<name>/state.md` (context, current task, and resume plan in one file)
 3. Reads `agents/PROJECT.md`, if it exists, for project facts and rules
-4. Executes the command
+4. When working on a tracked sprint or Bloop task, reads the assigned Task ID in root `task.md` instead of relying on restated scope in chat (if the plan must change, routes the update through `@Mouse *sm update <TASK_ID>` first)
+5. Executes the command
 
 ### Step 5: Perform ONE Action
 Execute one focused task. **Short iterations are key** — complete one thing, then stop.
@@ -112,7 +113,7 @@ bobp chat "<response>" --persona <Name> --cmd <command> --to <recipient>
 **Do not switch personas until both steps below are complete.**
 
 1. Write `agents/[persona]/state.md` — what was learned/decided, progress %, what's next, and exact resume instructions for a cold start, all in one file
-2. Post handoff: `bobp chat "<summary> @Next *command" --persona <Name> --cmd handoff --to <next>`
+2. Post handoff (referencing Task ID + deltas only for tracked work): `bobp chat "<TASK_ID>: <summary/delta> @Next *command <TASK_ID>" --persona <Name> --cmd handoff --to <next>`
 
 ---
 

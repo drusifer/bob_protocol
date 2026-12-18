@@ -1,6 +1,11 @@
 # Agent State
 
 ## Context
+- 2026-12-18 (`*devops deploy` — Owner-authorized PyPI release `v0.7.0` from `32e893f`):
+  - Executed `uv run bobp make release` (exit 0; full test suite `491 passed, 5 skipped, 460 subtests passed in 42.21s`).
+  - Annotated tag `v0.7.0` (`f97962d36d1e22e54b30d3382c1530f5bb0f4502` → commit `32e893f2c444b6194ceb94853bcebc6ab46c8759`) pushed to `origin` and verified via `git rev-parse` / `git ls-remote`.
+  - GitHub Release `bobp 0.7.0` published at `2026-12-18T22:07:43Z`: `https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0`.
+  - GitHub Actions `Release to PyPI` (`release.yml`) run `50398511890`: `https://github.com/drusifer/bob_protocol/actions/runs/50398511890` — `build` job **completed/success** (`155494579440`), `publish` job **waiting** (`155494778726`) for owner reviewer approval in GitHub `pypi` environment.
 - 2026-12-18 (`*devops sdlc` — Linux compatibility fixes to `Makefile` & `docs/SDLC.md`, keeping Windows intact):
   - POSIX `else` branch in `Makefile` now probes fixed non-cwd standard locations via `$(firstword $(wildcard ...) <fallback>)` (zero `PATH` lookup) for `CURL`, `UV_DEFAULT` (`~/.local/bin`, `~/.cargo/bin`, `/usr/local/bin`, `/usr/bin`, `/opt/homebrew/bin`), `GIT`, `GITLEAKS` (`~/.local/bin` first, resolving this Linux host's `/home/drusifer/.local/bin/gitleaks`), and `GH`; probes `MERMAID_NODE`/`MERMAID_NPM` (`/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin`) with NO fallback so `NEED_NODE` still fails closed when absent (Windows `MERMAID_NODE ?=` / `MERMAID_NPM ?=` unchanged).
   - Made `UV_DIR = $(patsubst %/,%,$(dir $(UV)))` safe for custom `UV` basenames.
@@ -93,12 +98,12 @@
 - Toolchain & gates: uv + Python 3.15 dev (`pyproject.toml` `>=3.10,<4`, `uv.lock`); `Makefile` targets (`install`, `install-evals`, `system-install`, `test`, `test-q`, `lint`, `lint-mermaid`, `build`, `clean`, `distclean`, `help`, `deploy-forgejo`, `install-hooks`, `security-scan*`, `release`). Only `.github/workflows/release.yml` runs on GitHub Releases (OIDC trusted publishing to PyPI `pypi` env, actions pinned to commit SHAs).
 
 ## Current Task
-**Status:** `*devops sdlc` Linux compatibility fixes & `docs/SDLC.md` §9 / `Last verified` footer complete — live Debian `aarch64` Linux verification PASS (`491p/0f/5s/460sub`, `help`, `deps`, `lint` 32/32, `security-scan`, `build`, `doctor`, `diff`, simulated Windows `make -n`), Switch security PASS, Morpheus approved, Windows 11 history preserved. Standing by for commit/release instructions.
+**Status:** `*devops deploy` `v0.7.0` released on GitHub from `32e893f` (`https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0`). Actions run `50398511890` (`https://github.com/drusifer/bob_protocol/actions/runs/50398511890`): `build` **success**, `publish` **waiting** for owner approval in the GitHub `pypi` environment.
 
 ## Next Steps
 Cold-start plan:
 1. Read root `AGENTS.md`, last ~20 `agents/CHAT.md` messages, `agents/PROJECT.md`, this file. No greetings, no test suites. Run targets only via `uv run bobp make <target>`; edit with Edit/Write; generated files only via `bobp/templates/` + `uv run bobp update .`.
-2. Stand by for local commit / owner review (`V-1 Gemini CLI` live check, and explicit owner authorization before any push/tag/PyPI release).
+2. Release follow-up for `v0.7.0`: after owner approves the `pypi` environment deployment on Actions run `50398511890`, verify `bobp==0.7.0` is live on PyPI (and update `docs/SDLC.md` §7 release history if desired on next doc pass).
 3. Remaining open items: (a) Linux gitleaks: auto-install with sudo apt-get or keep hint-only (and Switch note 10 Linux `GITLEAKS` path); (b) should `deps` also install Node for lint (currently no); (c) ship the deps/bootstrap pattern to bobp users via `bobp/templates` — not done; (d) verify real bare Windows + Linux `deps` install and `clean` when requested.
 4. Verify on a real bare Windows VM/sandbox (owner-run) and on Linux: first command, deps install, build. Then update SDLC §9 and `Last verified`.
 5. Hand Neo the wheel node_modules leak (exclude `*node_modules*` in setuptools package discovery).

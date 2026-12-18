@@ -58,6 +58,6 @@ Run through `bobp make <target>` where a Makefile target exists; `docs/SDLC.md` 
 - `bobp/__init__.py` (`__version__`) and PyPI releases — require explicit user authorization.
 
 ## Known traps
-- `bobp make clean` (and its alias `bobp make distclean`) removes `build/`, `dist/`, `*.egg-info`, and `.venv`, causing the `bobp make` wrapper to raise `FileNotFoundError` for `build/build.out` after cleaning finishes; run `clean`/`distclean` and `install` as separate commands (`docs/SDLC.md` §9).
+- `bobp make clean` (and its alias `bobp make distclean`) removes `build/`, `dist/`, `*.egg-info`, and `.venv`. `bobp/tools/make.py` now buffers the output tail in memory so removing `build/` no longer raises `FileNotFoundError` for `build/build.out`, but on Windows run `clean`/`distclean` from outside the project `.venv` because deleting `.venv` while running `uv run bobp` inside it can hit locked `.exe` files (`docs/SDLC.md` §9).
 - Packaged skill mirrors under `bobp/templates/agents/skills/` use `SKILL.md.txt` and relative links resolve at their installed locations, not inside `bobp/templates/`.
 - HTML rubric check blocks (`RUBRIC-START` / `RUBRIC-END`) belong only in `agents/templates/` (and their `bobp/templates/` mirrors), never in live `docs/` or `task.md`.

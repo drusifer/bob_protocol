@@ -38,6 +38,50 @@ def printable(text: str, limit: int = 200) -> str:
     return cleaned if len(cleaned) <= limit else cleaned[:limit] + "..."
 
 
+def is_junction(path) -> bool:
+    """Return True if `path` is a Windows directory junction (Python 3.12+); False elsewhere."""
+    return bool(getattr(os.path, "isjunction", lambda _p: False)(path))
+
+
+def normalize_lf(text: str) -> str:
+    """Normalise CRLF line endings to LF for cross-platform file comparison (ADR-AGS-4)."""
+    return text.replace("\r\n", "\n")
+
+
+def file_matches_lf(path: Path, expected_text: str, *, max_bytes: int = 1024 * 1024) -> bool:
+    """True if `path` is a regular file (not a symlink) matching `expected_text` after CRLF->LF."""
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_BINARY", 0)
+    )
+    try:
+        fd = open_nofollow(path, flags)
+    except OSError:
+        return False
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return False
+        chunks: list[bytes] = []
+        total = 0
+        limit = max_bytes + 1
+        while total < limit:
+            chunk = os.read(fd, min(65536, limit - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        if total > max_bytes:
+            return False
+        return normalize_lf(b"".join(chunks).decode("utf-8")) == normalize_lf(expected_text)
+    except (OSError, UnicodeDecodeError):
+        return False
+    finally:
+        os.close(fd)
+
+
 def check_dir_chain(
     root: Path,
     rel_parts: "tuple[str, ...]",
@@ -46,7 +90,7 @@ def check_dir_chain(
     error_cls: "type[Exception]" = SafeIOError,
     purpose: str = "access files",
 ) -> None:
-    """Verify every directory component in `rel_parts` under `root` is not a symlink or non-dir."""
+    """Verify every directory component in `rel_parts` under `root` is not a symlink, junction, or non-dir."""
     current = root
     for part in rel_parts:
         current = current / part
@@ -60,9 +104,9 @@ def check_dir_chain(
             raise error_cls(
                 f"Cannot inspect {printable(str(current))}: {printable(str(exc))}"
             ) from exc
-        if stat.S_ISLNK(st.st_mode):
+        if stat.S_ISLNK(st.st_mode) or is_junction(current):
             raise error_cls(
-                f"{printable(str(current))} is a symlink; refusing to {purpose} through it."
+                f"{printable(str(current))} is a symlink or junction; refusing to {purpose} through it."
             )
         if not stat.S_ISDIR(st.st_mode):
             raise error_cls(f"{printable(str(current))} exists and is not a directory.")
@@ -177,11 +221,31 @@ def open_nofollow(path, flags: int, mode: int = 0o777) -> int:
 
     POSIX gets this atomically from O_NOFOLLOW (the caller's flags already carry
     it). Windows has no O_NOFOLLOW, so a symlink or junction at the leaf is
-    refused up front with the same ELOOP error the callers already handle.
+    refused up front with the same ELOOP error, followed by a post-open
+    `os.path.samestat(fstat, lstat)` identity check to narrow TOCTOU races.
     """
     if not hasattr(os, "O_NOFOLLOW"):
-        if stat.S_ISLNK(_lstat_mode(path)) or getattr(os.path, "isjunction", lambda _p: False)(path):
+        if stat.S_ISLNK(_lstat_mode(path)) or is_junction(path):
             raise OSError(errno.ELOOP, "Too many levels of symbolic links", os.fspath(path))
+        fd = os.open(path, flags, mode)
+        try:
+            st_fd = os.fstat(fd)
+            st_path = os.lstat(path)
+            if (
+                stat.S_ISLNK(st_path.st_mode)
+                or is_junction(path)
+                or not os.path.samestat(st_fd, st_path)
+            ):
+                raise OSError(errno.ELOOP, "Too many levels of symbolic links", os.fspath(path))
+        except OSError as exc:
+            os.close(fd)
+            if exc.errno == errno.ELOOP:
+                raise
+            raise OSError(errno.ELOOP, "Too many levels of symbolic links", os.fspath(path)) from exc
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
     return os.open(path, flags, mode)
 
 
@@ -263,7 +327,7 @@ def find_project_root(start: "Path | None" = None) -> Path:
     root = find_project_root_or_none(start)
     if root is None:
         current = (start or Path.cwd()).resolve()
-        print(f"Error: Could not find agents/ directory from {current}", file=sys.stderr)
+        print(f"Error: Could not find agents/ directory from {printable(str(current))}", file=sys.stderr)
         sys.exit(1)
     return root
 

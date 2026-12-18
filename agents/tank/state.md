@@ -1,6 +1,12 @@
 # Agent State
 
 ## Context
+- 2026-12-18 (`*devops sdlc-check` — backlog Bloop hardening rebuild & V-2 live pass SDLC update):
+  - Rebuilt `dist/bobp-0.7.0*` via `uv run bobp make build` (exit 0, zero setuptools package warnings) after Neo's backlog hardening fixes (`CRLF-NORM-DEBT`, `bobp/tools/make.py` in-memory `deque` tail fix for `clean` `build/build.out` `FileNotFoundError`, Windows junction/`open_nofollow` `samestat`/`printable()` hardening, Windows `chat_leader_election` 9/9 live coverage).
+  - Independently verified rebuilt artifacts via `zipfile`/`tarfile`:
+    - `dist/bobp-0.7.0-py3-none-any.whl`: **149 entries**, `bobp/templates/root/{AGENTS,CLAUDE,GEMINI}.md.txt` all `True`, `BOB_AGENTS=[]`, `node_modules=[]`.
+    - `dist/bobp-0.7.0.tar.gz`: **251 entries**, `bobp-0.7.0/bobp/templates/root/{AGENTS,CLAUDE,GEMINI}.md.txt` all `True`, `BOB_AGENTS=[]`, `node_modules=[]`.
+  - Updated `docs/SDLC.md` §9 and `Last verified` footer (LF + UTF-8): marked `make.py` `build/build.out` `FileNotFoundError` trap fixed via in-memory `collections.deque` (retaining the Windows/active-`.venv` `clean` guidance), updated `0.7.0` verification counts (`464 passed, 0 failed, 25 skipped, 460 subtests`; Windows `chat_leader_election` 9/9 live; `V-2 Claude Code 2.1.352` & `V-3 Codex CLI` live PASS; `V-1 Gemini CLI` interactive OAuth remains owner check). Did NOT commit, tag, push, or touch `agents/PROJECT.md` / `task.md`.
 - 2026-12-18 (`*devops sdlc-check` + owner-authorized bump `0.6.0` -> `0.7.0`, Task C.1 — **PASS**):
   - Bumped `bobp/__init__.py` `__version__ = "0.7.0"` (LF + UTF-8).
   - Ran `uv run bobp update .` (`agents/.bobp-inventory` updated to `version: 0.7.0`), `uv run bobp diff .` (0 drift), `uv run bobp --version` (`bobp 0.7.0`).
@@ -76,12 +82,12 @@
 - Toolchain & gates: uv + Python 3.15 dev (`pyproject.toml` `>=3.10,<4`, `uv.lock`); `Makefile` targets (`install`, `install-evals`, `system-install`, `test`, `test-q`, `lint`, `lint-mermaid`, `build`, `clean`, `distclean`, `help`, `deploy-forgejo`, `install-hooks`, `security-scan*`, `release`). Only `.github/workflows/release.yml` runs on GitHub Releases (OIDC trusted publishing to PyPI `pypi` env, actions pinned to commit SHAs).
 
 ## Current Task
-**Status:** Task C.1 (`*devops sdlc-check` + `0.7.0` bump) **PASS**: `bobp/__init__.py` & `agents/.bobp-inventory` at `0.7.0`, `bobp diff .` 0 drift, `make test` `448p/0f/33s/460sub`, `make security-scan` all 3 green (no overrides), `.githooks` active, rebuilt `bobp-0.7.0` wheel (149) & sdist (251) have 0 `node_modules` and all 3 root templates, `docs/SDLC.md` updated (`Last verified: 2026-12-18` for `0.7.0`). Ready for Mouse/Oracle closeout and local commit (no push/tag/release).
+**Status:** `*devops sdlc-check` (`0.7.0` backlog hardening rebuild + SDLC §9/footer update) **PASS**: rebuilt `dist/bobp-0.7.0-py3-none-any.whl` (149 entries) & `dist/bobp-0.7.0.tar.gz` (251 entries) verified clean (0 `node_modules`, 0 `BOB_AGENTS`, all 3 root templates); `docs/SDLC.md` §9 & `Last verified` updated for `make.py` `deque` fix, `464p/0f/25s/460sub`, Windows `chat_leader_election` 9/9 live, and `V-2`/`V-3` live PASS (`V-1` Gemini CLI interactive OAuth pending owner). No commit/tag/push.
 
 ## Next Steps
 Cold-start plan:
 1. Read root `AGENTS.md`, last ~20 `agents/CHAT.md` messages, `agents/PROJECT.md`, this file. No greetings, no test suites. Run targets only via `uv run bobp make <target>`; edit with Edit/Write; generated files only via `bobp/templates/` + `uv run bobp update .`.
-2. After local Sprint 8 `0.7.0` commit, stand by for owner authorization before any push/tag/PyPI release (`bobp make release`).
+2. Stand by for local commit / owner review (`V-1 Gemini CLI` live check, and explicit owner authorization before any push/tag/PyPI release).
 3. Remaining open items: (a) Linux gitleaks: auto-install with sudo apt-get or keep hint-only (and Switch note 10 Linux `GITLEAKS` path); (b) should `deps` also install Node for lint (currently no); (c) ship the deps/bootstrap pattern to bobp users via `bobp/templates` — not done; (d) verify real bare Windows + Linux `deps` install and `clean` when requested.
 4. Verify on a real bare Windows VM/sandbox (owner-run) and on Linux: first command, deps install, build. Then update SDLC §9 and `Last verified`.
 5. Hand Neo the wheel node_modules leak (exclude `*node_modules*` in setuptools package discovery).

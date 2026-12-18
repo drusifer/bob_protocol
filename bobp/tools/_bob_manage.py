@@ -34,6 +34,7 @@ from ._common import (
     INVENTORY_NAME,
     find_persona_dirs,
     find_project_root,
+    normalize_lf,
     read_regular_safe,
     write_text_safely,
 )
@@ -54,7 +55,7 @@ def templates_dir() -> Path:
 
 def _require_dir(path: Path, label: str) -> None:
     if not path.is_dir():
-        print(f"Error: {label} {path} does not exist", file=sys.stderr)
+        print(f"Error: {label} {_skill_layout.printable(str(path))} does not exist", file=sys.stderr)
         sys.exit(1)
 
 
@@ -203,7 +204,7 @@ def install(target: Path, force: bool = False, *, dry_run: bool = False) -> None
     _require_dir(target, "target")
     if (target / "agents").exists() and not force:
         print(
-            f"Error: {target}/agents already exists. "
+            f"Error: {_skill_layout.printable(str(target))}/agents already exists. "
             "Use `bobp update` to refresh an existing install, or pass --force.",
             file=sys.stderr,
         )
@@ -228,11 +229,12 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat", force: bool = F
     previously_owned = _skill_layout.read_manifest(agents_dir)
     previously_owned |= {name for name, _ in _skill_layout.template_skills(tmpl)}
     previously_owned |= set(_skill_layout.persona_names(tmpl)) | set(_skill_layout.RETIRED_SKILLS)
+    safe_target = _skill_layout.printable(str(target))
     if dry_run:
         action_noun = "install" if verb == "Install" else "update"
-        print(f"Dry-run: previewing BobProtocol {action_noun} in {target} (no changes will be written)...")
+        print(f"Dry-run: previewing BobProtocol {action_noun} in {safe_target} (no changes will be written)...")
     else:
-        print(f"{verb}ing BobProtocol in {target}...")
+        print(f"{verb}ing BobProtocol in {safe_target}...")
         if agents_dir.is_dir():
             # Keep state.md from very old <name>.docs/ folders before anything else.
             _rename_docs_folders(agents_dir)
@@ -318,17 +320,19 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat", force: bool = F
     _regen_chat_diagram(agents_dir)
 
     write_stamp(agents_dir)
-    print(f"\nDone. BobProtocol {verb.lower()}{'ed'} in {target}")
+    print(f"\nDone. BobProtocol {verb.lower()}{'ed'} in {safe_target}")
 
 
 def pull(src: Path, *, dry_run: bool = False) -> None:
     _require_dir(src, "source")
     root = find_project_root()
     agents_dir = root / "agents"
+    safe_src = _skill_layout.printable(str(src))
+    safe_root = _skill_layout.printable(str(root))
     if dry_run:
-        print(f"Dry-run: previewing BobProtocol pull from {src} into {root}...")
+        print(f"Dry-run: previewing BobProtocol pull from {safe_src} into {safe_root}...")
     else:
-        print(f"Pulling BobProtocol updates from {src}...")
+        print(f"Pulling BobProtocol updates from {safe_src}...")
     owned = _skill_layout.read_manifest(agents_dir)
     updated: list[Path] = []
     for name in sorted(owned):
@@ -351,7 +355,7 @@ def pull(src: Path, *, dry_run: bool = False) -> None:
             print(f"  would update {_skill_layout.printable(path.relative_to(root).as_posix())}")
         print(f"Dry-run complete: {len(updated)} file(s) would be updated. No files were modified.")
         return
-    print(f"\nDone. BobProtocol pulled from {src}")
+    print(f"\nDone. BobProtocol pulled from {safe_src}")
 
 
 def clean(*, dry_run: bool = False, yes: bool = False) -> None:
@@ -399,20 +403,20 @@ def clean(*, dry_run: bool = False, yes: bool = False) -> None:
 def diff(target: Path) -> None:
     _require_dir(target, "target")
     tmpl = templates_dir()
-    print(f"Diffing BobProtocol template vs {target}")
+    print(f"Diffing BobProtocol template vs {_skill_layout.printable(str(target))}")
     print()
     for rel, source in _skill_layout.package_files(tmpl).items():
         installed = read_regular_safe(target, rel, _subagent_layout.MAX_SUBAGENT_BYTES)
         if installed is None:
             print(f"Only in template: {rel}")
-        elif installed != source.read_text(encoding="utf-8"):
+        elif normalize_lf(installed) != normalize_lf(source.read_text(encoding="utf-8")):
             print(f"Files differ: {rel}")
     for name, source in _skill_layout.template_skills(tmpl):
         rel = f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}/SKILL.md"
         installed = read_regular_safe(target, rel, _subagent_layout.MAX_SUBAGENT_BYTES)
         if installed is None:
             print(f"Only in template: {rel}")
-        elif installed != (source / "SKILL.md.txt").read_text(encoding="utf-8"):
+        elif normalize_lf(installed) != normalize_lf((source / "SKILL.md.txt").read_text(encoding="utf-8")):
             print(f"Files differ: {rel}")
     _print_lines(_skill_layout.diff_root_rules(target, tmpl))
     with _exit_on_layout_error():

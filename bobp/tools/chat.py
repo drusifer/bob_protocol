@@ -41,10 +41,10 @@ except ImportError:  # Windows: no fcntl, use msvcrt byte-range locking
 
 try:
     from . import chat_diagram  # imported as bobp.tools.chat
-    from ._common import SafeIOError, find_project_root, printable, open_nofollow, replace_with_retry
+    from ._common import SafeIOError, find_project_root, is_junction, open_nofollow, printable, replace_with_retry
 except ImportError:
     import chat_diagram  # run directly as a script
-    from _common import SafeIOError, find_project_root, printable, open_nofollow, replace_with_retry
+    from _common import SafeIOError, find_project_root, is_junction, open_nofollow, printable, replace_with_retry
 
 
 INBOX_DIR_NAME = ".chat-inbox"
@@ -99,8 +99,8 @@ def _validate_dir(path: Path, *, must_exist: bool) -> bool:
     except OSError as exc:
         raise SafeIOError(f"Cannot inspect {printable(str(path))}: {printable(str(exc))}") from exc
 
-    if stat.S_ISLNK(st.st_mode):
-        raise SafeIOError(f"{printable(str(path))} is a symlink; refusing to write through it.")
+    if stat.S_ISLNK(st.st_mode) or is_junction(path):
+        raise SafeIOError(f"{printable(str(path))} is a symlink or junction; refusing to write through it.")
     if not stat.S_ISDIR(st.st_mode):
         raise SafeIOError(f"{printable(str(path))} exists and is not a directory.")
     return True
@@ -192,13 +192,18 @@ def _drop_message(inbox_dir: Path, payload: bytes) -> Path:
     """Atomically write `payload` to `<inbox_dir>/<ns>-<pid>-<rand>.msg` via `.tmp` + `os.replace`."""
     open_flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 
-    for _ in range(MAX_DROP_RETRIES):
+    for attempt in range(MAX_DROP_RETRIES):
         _validate_dir(inbox_dir, must_exist=False)
         try:
             os.mkdir(inbox_dir, 0o700)
         except FileExistsError:
             if not _validate_dir(inbox_dir, must_exist=False):
                 continue
+        except PermissionError:
+            if os.name == "nt" and attempt < MAX_DROP_RETRIES - 1:
+                time.sleep(0.01 * (attempt + 1))
+                continue
+            raise
 
         stamp = f"{time.time_ns():020d}-{os.getpid()}-{secrets.token_hex(6)}"
         tmp_path = inbox_dir / f".{stamp}.tmp"
@@ -459,7 +464,7 @@ def main():
         print(f"Error: {printable(str(exc))}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"{action} {chat_file}:")
+    print(f"{action} {printable(chat_file)}:")
     print(formatted_line.strip())
 
 

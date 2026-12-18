@@ -34,7 +34,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import _inventory
-from ._common import INVENTORY_NAME, default_file_mode, open_nofollow, printable, replace_with_retry, write_text_safely
+from ._common import (
+    INVENTORY_NAME,
+    default_file_mode,
+    file_matches_lf,
+    normalize_lf,
+    open_nofollow,
+    printable,
+    replace_with_retry,
+    write_text_safely,
+)
 
 SKILLS_DIR = Path(".agents") / "skills"
 # Where Claude Code itself looks. Older bobp versions linked skills here, and an
@@ -254,8 +263,17 @@ def _file_matches(path: Path, data: bytes) -> bool:
         os.close(fd)
 
 
+def _skill_file_matches(dest: Path, src: Path) -> bool:
+    raw = src.read_bytes()
+    try:
+        expected_text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return _file_matches(dest, raw)
+    return file_matches_lf(dest, expected_text, max_bytes=max(MAX_AGENTS_MD_BYTES, len(raw) * 2))
+
+
 def _skill_matches(src: Path, dest: Path) -> bool:
-    """True if the installed skill is exactly the packaged one: same files, same bytes, no links."""
+    """True if the installed skill matches the packaged one (CRLF-normalised for text, no links)."""
     if dest.is_symlink() or not dest.is_dir():
         return False
     expected = {
@@ -271,7 +289,7 @@ def _skill_matches(src: Path, dest: Path) -> bool:
             return False
         found.update((here / name).relative_to(dest).as_posix() for name in filenames)
     return found == set(expected) and all(
-        _file_matches(dest / rel, path.read_bytes()) for rel, path in expected.items()
+        _skill_file_matches(dest / rel, path) for rel, path in expected.items()
     )
 
 
@@ -530,8 +548,8 @@ def place_files(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Actio
             )
         if dest.is_dir() and not dest.is_symlink():
             raise SkillLayoutError(f"{printable(str(dest))} is a directory.")
-        text = source.read_text(encoding="utf-8")
-        if _file_matches(dest, text.encode("utf-8")):
+        text = normalize_lf(source.read_text(encoding="utf-8"))
+        if file_matches_lf(dest, text, max_bytes=MAX_AGENTS_MD_BYTES):
             continue
         actions.append(Action("replace" if os.path.lexists(dest) else "create", rel))
         if not dry_run:
@@ -594,41 +612,7 @@ def _read_regular(path: Path) -> "str | None":
 
 def _root_rule_text(tmpl: Path, tmpl_name: str) -> str:
     """Read a packaged root rules template normalised to LF line endings."""
-    return (tmpl / "root" / tmpl_name).read_text(encoding="utf-8").replace("\r\n", "\n")
-
-
-def _file_matches_lf(path: Path, expected_text: str) -> bool:
-    """True if `path` is a regular file (not a symlink) matching `expected_text` after CRLF->LF."""
-    flags = (
-        os.O_RDONLY
-        | getattr(os, "O_NONBLOCK", 0)
-        | getattr(os, "O_NOFOLLOW", 0)
-        | getattr(os, "O_BINARY", 0)
-    )
-    try:
-        fd = open_nofollow(path, flags)
-    except OSError:
-        return False
-    try:
-        st = os.fstat(fd)
-        if not stat.S_ISREG(st.st_mode):
-            return False
-        chunks: list[bytes] = []
-        total = 0
-        limit = MAX_AGENTS_MD_BYTES + 1
-        while total < limit:
-            chunk = os.read(fd, min(65536, limit - total))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            total += len(chunk)
-        if total > MAX_AGENTS_MD_BYTES:
-            return False
-        return b"".join(chunks).decode("utf-8").replace("\r\n", "\n") == expected_text
-    except (OSError, UnicodeDecodeError):
-        return False
-    finally:
-        os.close(fd)
+    return normalize_lf((tmpl / "root" / tmpl_name).read_text(encoding="utf-8"))
 
 
 def plan_root_rules(project: Path, tmpl: Path) -> "list[tuple[str, str, str]]":
@@ -641,7 +625,7 @@ def plan_root_rules(project: Path, tmpl: Path) -> "list[tuple[str, str, str]]":
             status = "create"
         elif dest.is_dir() and not dest.is_symlink():
             status = "directory"
-        elif _file_matches_lf(dest, packaged):
+        elif file_matches_lf(dest, packaged, max_bytes=MAX_AGENTS_MD_BYTES):
             status = "current"
         else:
             status = "replace"
@@ -704,7 +688,7 @@ def diff_root_rules(project: Path, tmpl: Path) -> "list[str]":
         dest = project / name
         if not os.path.lexists(dest):
             lines.append(f"Only in template: {name}")
-        elif not _file_matches_lf(dest, packaged):
+        elif not file_matches_lf(dest, packaged, max_bytes=MAX_AGENTS_MD_BYTES):
             lines.append(f"Files differ: {name}")
     return lines
 

@@ -13,7 +13,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from bobp.tools import _common, _tools, block_compact, chat, doctor
+from bobp.tools import _bob_manage, _common, _tools, block_compact, chat, doctor, make
+
+REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+
+
+def _hermetic_env(**extra: str) -> dict[str, str]:
+    env = dict(os.environ, **extra)
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = REPO_ROOT if not existing else f"{REPO_ROOT}{os.pathsep}{existing}"
+    return env
 
 
 class WriteTextSafelyTests(unittest.TestCase):
@@ -124,7 +133,7 @@ class ChatConcurrencyTests(unittest.TestCase):
     def test_parallel_posts_all_land_exactly_once_with_lf_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "agents").mkdir()
-            env = dict(os.environ, PYTHONUTF8="1", BOBP_NO_VERSION_CHECK="1")
+            env = _hermetic_env(PYTHONUTF8="1", BOBP_NO_VERSION_CHECK="1")
             procs = [
                 subprocess.Popen(
                     [sys.executable, "-m", "bobp.tools.chat", f"parallel post {i} \U0001f4c5",
@@ -199,7 +208,7 @@ class BlockCompactStdinTests(unittest.TestCase):
         proc = subprocess.Popen(
             [sys.executable, "-m", "bobp.cli", "block-compact", "--on-stop"],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            env=dict(os.environ, BOBP_NO_VERSION_CHECK="1"),
+            env=_hermetic_env(BOBP_NO_VERSION_CHECK="1"),
         )
         try:
             rc = proc.wait(timeout=20)  # stdin is never written to or closed
@@ -351,6 +360,162 @@ class DoctorTests(unittest.TestCase):
             self.assertIsNone(doctor.shadowed_find(lambda _n: r"C:\Program Files\Git\usr\bin\find.exe"))
         with mock.patch.object(doctor, "IS_WINDOWS", False):
             self.assertIsNone(doctor.shadowed_find(lambda _n: "/usr/bin/find"))
+
+
+class MakeWrapperCleanTrapTests(unittest.TestCase):
+    def test_tail_returns_empty_list_when_log_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(make.tail(Path(tmp) / "missing.out", 10), [])
+
+    def test_make_survives_when_recipe_deletes_build_dir_and_keeps_deque_tail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "agents").mkdir()
+            build_dir = root / "build"
+
+            # Fake child process prints 12 lines; a wrapper removes build/build.out as soon
+            # as the file handle closes (simulating POSIX `make clean` deleting build/ during run).
+            class FakeProc:
+                def __init__(self, _cmd, **_kwargs):
+                    self._lines = [f"clean step {i}\n".encode() for i in range(12)]
+                    self.stdout = io.BytesIO(b"".join(self._lines))
+                    self.stderr = io.BytesIO(b"")
+                    self.returncode = 0
+
+                def wait(self):
+                    return 0
+
+            real_open = open
+
+            class AutoDeletingFile:
+                def __init__(self, path, *args, **kwargs):
+                    self._path = Path(path)
+                    self._f = real_open(path, *args, **kwargs)
+
+                def __enter__(self):
+                    return self._f
+
+                def __exit__(self, *exc):
+                    self._f.close()
+                    if self._path.name == "build.out":
+                        self._path.unlink(missing_ok=True)
+                        try:
+                            self._path.parent.rmdir()
+                        except OSError:
+                            pass
+
+            posted: list[str] = []
+            out = io.StringIO()
+            with mock.patch.object(make, "find_project_root", return_value=root), \
+                    mock.patch.object(make, "find_make", return_value="/usr/bin/make"), \
+                    mock.patch.object(make.subprocess, "Popen", FakeProc), \
+                    mock.patch("builtins.open", side_effect=AutoDeletingFile), \
+                    mock.patch.object(make, "post_chat", side_effect=lambda msg, _r: posted.append(msg)), \
+                    mock.patch.object(sys, "argv", ["bobp make", "clean"]), \
+                    mock.patch.object(sys, "stdout", out):
+                with self.assertRaises(SystemExit) as ctx:
+                    make.main()
+
+            self.assertEqual(ctx.exception.code, 0)
+            self.assertFalse((build_dir / "build.out").exists())
+            self.assertIn("clean step 11", out.getvalue())
+            self.assertNotIn("clean step 1\n", out.getvalue())  # deque capped to TAIL_LINES=10
+            self.assertEqual(len(posted), 1)
+            self.assertIn("Build PASSED | make clean", posted[0])
+            self.assertIn("clean step 11", posted[0])
+
+
+class JunctionSamestatAndHygieneTests(unittest.TestCase):
+    def test_check_dir_chain_and_chat_validate_dir_reject_junctions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            junc = root / "agents"
+            junc.mkdir()
+            with mock.patch.object(_common, "is_junction", side_effect=lambda p: Path(p) == junc), \
+                    mock.patch.object(chat, "is_junction", side_effect=lambda p: Path(p) == junc):
+                with self.assertRaises(_common.SafeIOError) as c1:
+                    _common.check_dir_chain(root, ("agents",))
+                self.assertIn("junction", str(c1.exception).lower())
+
+                with self.assertRaises(_common.SafeIOError) as c2:
+                    chat._validate_dir(junc, must_exist=True)
+                self.assertIn("junction", str(c2.exception).lower())
+
+    def test_open_nofollow_rejects_post_open_samestat_mismatch_and_closes_fd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p1 = Path(tmp) / "a.txt"
+            p2 = Path(tmp) / "b.txt"
+            p1.write_text("a\n", encoding="utf-8")
+            p2.write_text("b\n", encoding="utf-8")
+            st2 = os.lstat(p2)
+            saved = getattr(os, "O_NOFOLLOW", None)
+            if saved is not None:
+                del os.O_NOFOLLOW
+            closed: list[int] = []
+            real_close = os.close
+
+            def track_close(fd: int) -> None:
+                closed.append(fd)
+                real_close(fd)
+
+            try:
+                # lstat returns a different inode than fstat(fd) -> must close fd and raise ELOOP.
+                with mock.patch.object(_common.os, "lstat", return_value=st2), \
+                        mock.patch.object(_common.os, "close", side_effect=track_close):
+                    with self.assertRaises(OSError) as ctx:
+                        _common.open_nofollow(p1, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+                self.assertEqual(ctx.exception.errno, errno.ELOOP)
+                self.assertEqual(len(closed), 1)
+            finally:
+                if saved is not None:
+                    os.O_NOFOLLOW = saved
+
+    def test_bob_manage_sanitizes_target_in_headers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_target = mock.MagicMock(wraps=root)
+            fake_target.__str__.return_value = f"{tmp}\x1b[31mEVIL\x07"
+            fake_target.is_dir.return_value = True
+            fake_target.__truediv__.side_effect = root.__truediv__
+            out = io.StringIO()
+            with mock.patch.object(_bob_manage, "_preflight"), \
+                    mock.patch.object(_bob_manage, "_require_dir"), \
+                    mock.patch.object(_bob_manage._skill_layout, "read_manifest", return_value=set()), \
+                    mock.patch.object(_bob_manage._skill_layout, "remove_legacy_links", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "remove_legacy_copies", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "remove_claude_skill_copies", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "repair_permissions", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "place_files", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "remove_obsolete_skills", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "place_skills", return_value=[]), \
+                    mock.patch.object(_bob_manage._subagent_layout, "place_subagents", return_value=[]), \
+                    mock.patch.object(_bob_manage._hook_layout, "place_hooks", return_value=[]), \
+                    mock.patch.object(_bob_manage._hook_layout, "place_allow_rules", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "remove_old_records", return_value=[]), \
+                    mock.patch.object(_bob_manage._old_makefiles, "remove_old_makefiles", return_value=[]), \
+                    mock.patch.object(_bob_manage._subagent_layout, "fix_gitignore", return_value=([], "")), \
+                    mock.patch.object(_bob_manage._skill_layout, "place_root_rules", return_value=[]), \
+                    mock.patch.object(sys, "stdout", out):
+                _bob_manage.update(fake_target, dry_run=True)
+            self.assertNotIn("\x1b", out.getvalue())
+            self.assertNotIn("\x07", out.getvalue())
+
+    def test_chat_drop_message_retries_after_mkdir_rmdir_race(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            inbox = Path(tmp) / chat.INBOX_DIR_NAME
+            real_mkdir = os.mkdir
+            calls = {"n": 0}
+
+            def racing_mkdir(path, mode=0o777):
+                calls["n"] += 1
+                if calls["n"] == 1:
+                    raise FileExistsError("raced with rmdir")
+                return real_mkdir(path, mode)
+
+            with mock.patch.object(chat.os, "mkdir", side_effect=racing_mkdir):
+                msg_path = chat._drop_message(inbox, b"hello\n")
+            self.assertTrue(msg_path.is_file())
+            self.assertGreaterEqual(calls["n"], 2)
 
 
 if __name__ == "__main__":

@@ -29,6 +29,8 @@ from ._common import (
     INVENTORY_NAME,
     check_dir_chain,
     dir_chain_is_safe,
+    file_matches_lf,
+    normalize_lf,
     printable,
     read_regular_safe,
     write_text_safely,
@@ -348,7 +350,7 @@ def place_subagents(project: Path, tmpl: Path, dry_run: bool = False) -> "list[A
             actions.append(Action("skipped", rel, "is a directory"))
             continue
         installed.add(rel)
-        if _skill_layout._file_matches(dest, compiled[rel].encode("utf-8")):
+        if file_matches_lf(dest, compiled[rel], max_bytes=MAX_SUBAGENT_BYTES):
             continue
         actions.append(Action("replace" if os.path.lexists(dest) else "create", rel))
         if not dry_run:
@@ -533,7 +535,7 @@ def diff_subagents(project: Path, tmpl: Path) -> "list[str]":
         target_text = _read_regular_safe(project, rel, MAX_SUBAGENT_BYTES)
         if target_text is None:
             lines.append(f"Only in template: {printable(rel)}")
-        elif target_text != compiled[rel]:
+        elif normalize_lf(target_text) != normalize_lf(compiled[rel]):
             lines.append(f"Files differ: {printable(rel)}")
     return lines
 

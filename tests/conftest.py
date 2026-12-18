@@ -8,16 +8,27 @@ there: the watchdog becomes a no-op and the rest of each test still runs.
 import os
 import signal
 import sys
+from pathlib import Path
 
 import pytest
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 
 
 @pytest.fixture(autouse=True)
 def _isolated_bobp_config(tmp_path_factory, monkeypatch):
-    """Never let a developer's real ~/.config/bobp or BOBP_* variables change test results."""
+    """Never let a developer's real ~/.config/bobp or BOBP_* variables change test results.
+
+    Also pin PYTHONPATH to this repository root so subprocess-spawning tests always import
+    this working tree rather than an installed site-packages bobp (Switch note 8).
+    """
     monkeypatch.setenv("BOBP_CONFIG", str(tmp_path_factory.mktemp("bobpcfg") / "config.yaml"))
     for name in ("NODE", "NPM", "MAKE", "GIT", "PROMPTFOO", "UV"):
         monkeypatch.delenv(f"BOBP_{name}", raising=False)
+    existing = os.environ.get("PYTHONPATH", "")
+    monkeypatch.setenv(
+        "PYTHONPATH", _REPO_ROOT if not existing else f"{_REPO_ROOT}{os.pathsep}{existing}"
+    )
 
 if os.name == "nt":
     _real_signal = signal.signal

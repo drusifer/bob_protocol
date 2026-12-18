@@ -111,19 +111,23 @@
 - **Preconditions and data:** Synced repository root; Gemini CLI `0.33.0` (`C:\Users\drusi\AppData\Roaming\npm\gemini.cmd`).
 - **Steps:** Run non-interactive read-only probe `"" | gemini.cmd -p "Without calling any tools or reading any files, quote Core Operational Principle 11 verbatim from your already-loaded GEMINI.md / project memory." --output-format json`.
 - **Expected observable outcome:** Gemini CLI loads `GEMINI.md` → `@AGENTS.md` at session start and quotes Principle 11 without reading files.
-- **Actual outcome:** Gemini CLI `0.33.0` prompted for interactive Google OAuth authorization (`Please visit the following URL to authorize the application ... Enter the authorization code:`) and could not authenticate non-interactively in this headless shell. (Note: `GEMINI.md` matches the exact `@AGENTS.md` import spec, and the Antigravity host harness expanded `GEMINI.md` → `@AGENTS.md`.)
+- **Actual outcome:** Re-probed 2026-12-18 (post-reset pass): Gemini CLI `0.33.0` still prompts for interactive Google OAuth browser authorization (`Please visit the following URL to authorize the application ... Enter the authorization code:`) and cannot authenticate non-interactively in this headless shell. Stopped cleanly without bypassing auth. (Note: `GEMINI.md` matches the exact `@AGENTS.md` import spec, and the Antigravity host harness expanded `GEMINI.md` → `@AGENTS.md`.)
 - **Verdict:** BLOCKED
 - **Evidence / issue:** External environment/auth gap — interactive Google OAuth login required on this host. Owner follow-up: run `/memory show` in an authenticated Gemini CLI session and confirm Principle 11 appears.
 
 ### UAT-10 (Live V-2): Claude Code `/memory` loads operating rules via `@AGENTS.md` (single vs. double load / OD-2)
 
 - **Linked criterion:** `STORY-AGS-2` AC 2, Architecture §2 & §8 V-2, `OD-2`.
-- **Preconditions and data:** Synced repository root; Claude Code `2.1.352` (`C:\Users\drusi\.local\bin\claude.exe`).
-- **Steps:** Run zero-tool read-only probe `claude -p --model haiku --tools "" --no-session-persistence --output-format json "..."` asking to quote Principle 11 verbatim and report whether `# All Agents' General Instructions` appears once or twice.
+- **Preconditions and data:** Synced repository root; Claude Code `2.1.352` (`C:\Users\drusi\.local\bin\claude.exe`); rate limit reset.
+- **Steps:**
+  1. Run zero-tool read-only probe `"" | claude -p --model haiku --tools "" --no-session-persistence --output-format json "..."` asking to quote Core Operational Principle 11 verbatim, check heading count, and list loaded instruction files.
+  2. Run second zero-tool probe asking for exact `Contents of ...` headers and exact count of `Core Operational Principles (DRY)` across all loaded memory blocks.
 - **Expected observable outcome:** Claude Code quotes Principle 11 verbatim without opening any file and reports load count (1 = PASS; 2 = open until owner decides `OD-2`).
-- **Actual outcome:** Claude Code `2.1.352` returned HTTP 429 rate-limit error (`api_error: "usage_limit_reached"`, `"You've hit your 5-hour limit · resets 5:20am (America/New_York)"`).
-- **Verdict:** BLOCKED
-- **Evidence / issue:** External rate-limit gap (HTTP 429 until 5:20am America/New_York). Owner follow-up: run `/memory` in Claude Code after reset to verify Principle 11 loads and record 1x vs. 2x load (`OD-2`).
+- **Actual outcome:** Re-verified live 2026-12-18 after rate-limit reset (exit 0 on both probes, `claude-haiku-5-5`, zero tools, 1 turn each):
+  1. Session `4d75bae7-b9a2-4bd5-9a72-28c3bf37c37a` (3.3s): quoted Core Operational Principle 11 verbatim (`"**Edit Files With Edit Tools, Not Shell Rewrites**: Change file contents with the harness's dedicated edit/write tools (e.g. Edit, Write), which are reviewable and fail loudly on a mismatch. Do not use \`sed -i\`, \`awk\`, \`perl -pi\`, or shell redirects/heredocs to modify files in place. Read-only use of these tools for inspection is fine."`) without reading any files; reported `# All Agents' General Instructions` count = **1**. (HTML marker comment `<!-- ... -->` is stripped by Claude Code's memory loader as expected.)
+  2. Session `6bba732c-e53d-4238-ab8a-74207724da24` (2.58s): confirmed exact loaded headers `Contents of C:\Users\drusi\VSCode_Projects\BobProtocol\CLAUDE.md (project instructions, checked into the codebase):` and `Contents of C:\Users\drusi\VSCode_Projects\BobProtocol\AGENTS.md (project instructions, checked into the codebase):` with exact occurrence count of `Core Operational Principles (DRY)` = **1** (single deduplicated load; zero double-load overhead).
+- **Verdict:** PASS
+- **Evidence / issue:** Live Claude Code `2.1.352` sessions `4d75bae7-b9a2-4bd5-9a72-28c3bf37c37a` and `6bba732c-e53d-4238-ab8a-74207724da24` (`--tools ""`, 0 tool calls). **OD-2 resolved (PASS):** rules load exactly once (1x), so keeping the `CLAUDE.md` `@AGENTS.md` stub incurs zero double-load overhead.
 
 ### UAT-11 (Live V-3): Codex CLI loads root `AGENTS.md` without truncation
 
@@ -137,10 +141,10 @@
 
 ## Results and Handoff
 
-- **Passed / failed / blocked:** **9 PASS** (`UAT-1..UAT-8`, `UAT-11` / V-3) / **0 FAIL** / **2 BLOCKED** (`UAT-9` / V-1 Gemini CLI OAuth, `UAT-10` / V-2 Claude Code HTTP 429 rate limit). Full regression suite: **448 passed, 0 failed, 33 skipped, 460 subtests passed** (78.27s).
+- **Passed / failed / blocked:** **10 PASS** (`UAT-1..UAT-8`, `UAT-10` / V-2, `UAT-11` / V-3) / **0 FAIL** / **1 BLOCKED** (`UAT-9` / V-1 Gemini CLI interactive OAuth). Full regression suite: **448 passed, 0 failed, 33 skipped, 460 subtests passed** (78.27s).
 - **Open issues and impact:**
   - **V-1 (`UAT-9`, BLOCKED — env/auth, owner):** Gemini CLI `0.33.0` requires interactive Google OAuth sign-in on this host before `/memory show` can be verified live.
-  - **V-2 (`UAT-10`, BLOCKED — env/rate-limit, owner):** Claude Code `2.1.352` hit HTTP 429 5-hour usage limit (resets 5:20am America/New_York); re-check `/memory` after reset to confirm single vs. double load (`OD-2`).
-  - **Code/test defects:** None (0 failures across all 8 offline/CLI acceptance scenarios, live V-3, and all 448 automated tests).
-- **Overall verdict:** **PASS (offline/automated acceptance & live V-3 verified; V-1 and V-2 honestly blocked by external host OAuth / API rate limit, non-blocking for offline gate).**
-- **Handoff evidence:** `docs/sprints/UAT_PLAN_SPRINT8.md`, `build/build.out` (448 passed, 0 failed, 33 skipped, 460 subtests), and `agents/CHAT.md` handoff to `@Switch *sec review`.
+  - **V-2 (`UAT-10`, CLOSED — PASS):** Live Claude Code `2.1.352` verified Principle 11 loaded verbatim with zero tools and **1x single load** (`OD-2` cleanly resolved; keep `CLAUDE.md` `@AGENTS.md` stub).
+  - **Code/test defects:** None (0 failures across all 8 offline/CLI acceptance scenarios, live V-2 and V-3, and all 448 automated tests).
+- **Overall verdict:** **PASS (offline/automated acceptance, live V-2 Claude Code 1x load / OD-2, and live V-3 Codex CLI all verified; V-1 Gemini CLI remains honestly blocked on interactive host OAuth sign-in).**
+- **Handoff evidence:** `docs/sprints/UAT_PLAN_SPRINT8.md`, `build/build.out` (448 passed, 0 failed, 33 skipped, 460 subtests), live Claude Code sessions `4d75bae7-b9a2-4bd5-9a72-28c3bf37c37a` / `6bba732c-e53d-4238-ab8a-74207724da24`, live Codex CLI session `01a2883d-ab83-79d1-b74f-ec0fb5eda51a`, and `agents/CHAT.md`.

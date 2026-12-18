@@ -1,5 +1,7 @@
 """Phase 1 of sprint 3: skills are placed as real directories in .agents/skills/."""
 
+import contextlib
+import io
 import os
 import tempfile
 import unittest
@@ -140,6 +142,44 @@ class UpdateTests(unittest.TestCase):
             root_agents = (target / "AGENTS.md").read_text(encoding="utf-8")
             self.assertIn(".agents/skills/bob-init/SKILL.md", root_agents)
             self.assertNotIn(".agents/skills/init/SKILL.md", root_agents)
+
+    def test_crlf_non_root_packaged_files_do_not_churn_update_or_diff(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            _install(target)
+            non_root_files = (
+                ".agents/skills/swe/SKILL.md",
+                ".agents/skills/sprint/references/sprint-close.md",
+                ".claude/agents/neo.md",
+                ".codex/agents/neo.toml",
+                ".gemini/agents/neo.md",
+                "agents/docs/STARTUP.md",
+                "agents/templates/_template_task.md",
+                "agents/bob/HELP.md",
+            )
+            for rel in non_root_files:
+                path = target / rel
+                path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+
+            upd_out = io.StringIO()
+            with contextlib.redirect_stdout(upd_out):
+                _bob_manage.update(target)
+            self.assertIn("No changes.", upd_out.getvalue())
+
+            diff_out = io.StringIO()
+            with contextlib.redirect_stdout(diff_out):
+                _bob_manage.diff(target)
+            self.assertNotIn("Files differ:", diff_out.getvalue())
+            self.assertNotIn("Only in template:", diff_out.getvalue())
+
+            # Actual semantic drift is still detected and rewritten with LF.
+            drifted = target / "agents" / "docs" / "STARTUP.md"
+            drifted.write_text("drifted\r\n", encoding="utf-8", newline="")
+            upd2_out = io.StringIO()
+            with contextlib.redirect_stdout(upd2_out):
+                _bob_manage.update(target)
+            self.assertIn("~ agents/docs/STARTUP.md", upd2_out.getvalue())
+            self.assertNotIn(b"\r\n", drifted.read_bytes())
 
 
 class SafetyTests(unittest.TestCase):

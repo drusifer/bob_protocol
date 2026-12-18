@@ -1,11 +1,19 @@
 # Agent State
 
 ## Context
-- 2026-12-18 Sprint 8 (`AGENTS.md` Single Source of Operating Rules) `*qa uat` (Tasks 1.2/2.2/3.2/C.3; report `docs/sprints/UAT_PLAN_SPRINT8.md`): **PASS (offline/automated acceptance + live V-3; V-1 & V-2 honestly BLOCKED by external host auth/rate-limit)**.
+- 2026-12-18 Backlog Bloop `*qa uat` (`CRLF-NORM-DEBT`, `make.py` clean trap, Switch Low hardening, Windows `chat_leader_election` & hermetic `PYTHONPATH`): **PASS** (0 failures, 0 regressions). Handed off to `@Switch *sec review`.
+  - Inspected Neo's 1-file fix in `tests/test_tools_config.py:185-194` (`fake_st` now carries real `st_ino`/`st_dev` from `os.lstat(self.cfg)` so `open_nofollow` TOCTOU `samestat` passes and `load_config()` exercises the POSIX owner/mode warning path).
+  - Re-verified `uv run bobp make test-q ARGS="-k tools_config"`: **16 passed, 472 deselected, 10 subtests passed** in 0.32s (exit 0). Combined with full sweep immediately prior: **464 passed, 0 failed, 25 skipped, 460 subtests passed** (skips dropped **33 → 25**, `test_chat_leader_election.py` now runs 9/9 live on Windows).
+  - All 4 isolated probes under `build/trin_backlog_probe/` (cleaned up) **PASS**:
+    - CRLF-NORM-DEBT: CRLF `.agents/skills/chat/SKILL.md`, `.claude/agents/neo.md`, `agents/docs/BOB_PROTOCOL.md` → `bobp update` prints `No changes.` (bytes kept CRLF) and `bobp diff` exits 0 with zero drift.
+    - Real Windows directory junction (`_winapi.CreateJunction` + `os.rmdir` cleanup): `is_junction` True; `_common.check_dir_chain`, `chat._validate_dir`, `_common.open_nofollow` (`ELOOP`), and CLI `bobp update` (exit 1) all reject junction with outside target intact.
+    - `make.py` clean/distclean trap: target deleting `build/` exits 0 with zero `FileNotFoundError`, prints tail from in-memory `tail_buf`, posts to `agents/CHAT.md`.
+    - Repo `uv run bobp diff .`: exit 0, zero drift.
+- 2026-12-18 Sprint 8 (`AGENTS.md` Single Source of Operating Rules) `*qa uat` + live V-1/V-2 re-check (Tasks 1.2/2.2/3.2/C.3; report `docs/sprints/UAT_PLAN_SPRINT8.md`): **PASS (10 PASS / 0 FAIL / 1 external-env BLOCKED)**.
   - Scratch-repo UAT probes under `build/trin_ags_uat/` (cleaned up): **8/8 PASS** (`UAT-1..UAT-8`) covering templates/stubs/zero `BOB_AGENTS`/`AGENTS.md` 12,160 B (< 24 KiB)/dogfood parity (`update . --dry-run` no changes, `diff .` clean), `install --dry-run` (fresh + `agents/` exit-1 guard + overwrite preview), install over hand-written `AGENTS.md`+`CLAUDE.md` (exact notice wording, placement after `Apply complete:` before `.gitignore`/Codex note, conditional `git show HEAD:AGENTS.md`, `bobp update <dir> --dry-run`, zero new `.bak`, existing `.bak` untouched), `update --dry-run` over single file (`Commit these files first`, no git-recovery claim), directory `AGENTS.md` skip + exit 0, symlinked root files replaced safely as links with outside targets untouched (`STORY-AGS-3 AC 6` / SEC-006), legacy `agents/BOB_AGENTS.md` + `GEMINI.md` symlink migration, and CRLF checkout idempotency + diff clean.
-  - Live harness probes (`UAT-9..11`): **V-3 (Codex CLI `0.179.0`) LIVE PASS** (zero-tool read-only exec quoted Principle 11 verbatim + trailing marker without truncation); **V-1 (Gemini CLI `0.33.0`) BLOCKED** (requires interactive Google OAuth login); **V-2 (Claude Code `2.1.352`) BLOCKED** (HTTP 429 `usage_limit_reached` until 5:20am America/New_York; OD-2 remains open for owner post-reset).
+  - Live harness probes (`UAT-9..11`): **V-2 (Claude Code `2.1.352`) LIVE PASS — 1x single load (`OD-2` RESOLVED!)** (sessions `4d75bae7-b9a2-4bd5-9a72-28c3bf37c37a` & `6bba732c-e53d-4238-ab8a-74207724da24`, `--tools ""`, quoted Principle 11 verbatim, loaded `CLAUDE.md` + `AGENTS.md` headers with `Core Operational Principles (DRY)` count = **1**); **V-3 (Codex CLI `0.179.0`) LIVE PASS** (zero-tool read-only exec quoted Principle 11 verbatim + trailing marker without truncation); **V-1 (Gemini CLI `0.33.0`) BLOCKED** (re-probed; still requires interactive Google OAuth browser sign-in).
   - Full regression suite (`uv run bobp make test`): **448 passed, 0 failed, 33 skipped, 460 subtests passed** in 78.27s (exit 0).
-  - Authored `docs/sprints/UAT_PLAN_SPRINT8.md` (UAT rubric self-check: `COVER`/`STEPS`/`FAIL`/`DATA`/`EVID` all PASS; template check block stripped). Handed off to `@Switch *sec review`.
+  - Updated `docs/sprints/UAT_PLAN_SPRINT8.md` (UAT rubric self-check: `COVER`/`STEPS`/`FAIL`/`DATA`/`EVID` all PASS; template check block stripped).
 - 2026-12-18 `*qa uat SEC-019 SEC-020 SEC-021` (`*fix` Step 2 re-verification after Neo fixed 4 stale `shutil.which` test files): **PASS** (0 failures, 0 regressions). Handed off to `@Switch *sec review SEC-019 SEC-020 SEC-021` and `@Morpheus *lead review`.
   - Inspected Neo's 4-file test diff (`tests/test_chat_report.py`, `tests/test_persona_eval.py`, `tests/test_persona_eval_runner.py`, `tests/test_tldr.py`): all stale `shutil.which` mocks replaced with module-level `find_tool` patches using host-absolute `str(tmp_path / name)` or `None`; verified 0 remaining stale `shutil.which` test mocks across `tests/*.py`.
   - Focused re-verification (`uv run bobp make test-q`): `-k test_chat_report` **25 passed** (4.82s); `-k test_persona_eval` **108 passed** (10.80s, covering `test_persona_eval.py`, `test_persona_eval_runner.py`, `test_persona_eval_workspace.py`); `-k test_tldr` **4 passed** (1.44s). Prior SEC suites: `tools_config` **16 passed, 10 subtests** (0.33s); `windows_portability` **22 passed** (0.71s); `chat_leader_election` **1 passed, 8 skipped** (0.46s). Full suite baseline (Neo post-fix + Trin pre-fix 428p + all 13 fixed): **441 passed, 0 failed, 33 skipped, 458 subtests**.
@@ -48,9 +56,9 @@
 - 2026-11-28 (Sprint 6): Sprint 6 UAT 10/10 (`docs/sprints/UAT_PLAN_SPRINT6.md`). Earlier Bob persona-authoring and Morpheus `*advise` evals passed (`build/persona-eval/morpheus-design-advice-20261030T132734Z-run1.json`).
 
 ## Current Task
-**Status:** Sprint 8 (`AGENTS.md` single-source) `*qa uat` + `docs/sprints/UAT_PLAN_SPRINT8.md` complete (100%). Verdict **PASS** (9 PASS / 0 FAIL / 2 external-env BLOCKED V-1 & V-2; full suite 448 passed, 0 failed, 33 skipped, 460 subtests). Handed off to `@Switch *sec review`.
+**Status:** Backlog Bloop `*qa uat` complete (100%). Verdict **PASS** (464 passed / 0 failed / 25 skipped / 460 subtests; skips 33→25; 4/4 isolated probes PASS; repo `diff .` clean). Handed off to `@Switch *sec review`.
 
 ## Next Steps
-1. Await `@Switch *sec review`, `@Morpheus *lead review`, and `@Smith *user test` for Sprint 8 closeout.
-2. When owner is available (after Claude Code 429 reset & Gemini OAuth login), assist if re-running live V-1 (`/memory show`) and V-2 (`/memory` 1x vs 2x for OD-2).
+1. Await `@Switch *sec review` and `@Morpheus *lead review` for backlog Bloop sign-off.
+2. When owner is available interactively, run `/memory show` in an authenticated Gemini CLI session to close V-1.
 3. Follow up with `@Tank` if local Windows `tools/mermaid_validate/node_modules` needs install to un-skip the 6 Mermaid tests.

@@ -23,14 +23,12 @@
 - 2026-11-28: Sprint 6 reviews APPROVE; Sprint 4 `bobp merge` arch.
 
 ## Current Task
-**Status:** Sprint 8 code & architecture review (`*lead review sprint-8`, Tasks 1.4/2.4/3.4) — **APPROVED** (`rubric LOOP_IMPL: TFIRST=PASS VERIF=PASS MODUL=PASS REGRESS=PASS BUDGET=PASS`) + delegated closeout decision recorded.
-- Sprint 8 verification (`bobp/templates/root/{AGENTS,CLAUDE,GEMINI}.md.txt`, `_skill_layout.py`, `_bob_manage.py`, `bob_install.py`, `pyproject.toml`, `tests/test_skill_spec.py`, `docs/sprints/UAT_PLAN_SPRINT8.md`):
-  - `ADR-AGS-1..6` all satisfied cleanly: single 12,160 B `AGENTS.md.txt` (<24 KiB budget, 0 `../` links, all sections + Principles 1–11, single session-start & delegation paragraphs, trailing marker), exact 3-part `@AGENTS.md` stubs, zero `BOB_AGENTS` in templates/installed copies, `agents/BOB_AGENTS.md` retired via `RETIRED_FILES`, `_file_matches_lf` CRLF-normalised compare, `place_root_rules` last in `actions` (after `.gitignore`), `root_rules_notice` immediately after totals before `.gitignore`/Codex note, `bobp install --dry-run` keeping `agents/` exit-1 guard & skipping `tldr` hint, `check_overwrite_policy()` OD-1=(a) no-op seam in preflight.
-  - Cleanup items verified: `pyproject.toml` `exclude = ["tests*", "*node_modules*"]`, `_hook_layout.py` `"\ufeff"` cleanup, `uv run bobp diff .` zero drift, 448p/0f/33s green, Switch `Severity: Info | Verdict: No blocking findings`.
-- Delegated owner decision (`*lead decide`, V-1/V-2 & 0.7.0 closeout):
-  - **APPROVE closing Sprint 8, bumping `bobp/__init__.py` to `0.7.0`, and committing locally (no push/PyPI release).**
-  - All offline/CLI scenarios (`UAT-1..UAT-8`), full suite (448p), security gate, and live V-3 (Codex CLI) PASS; V-1 (Gemini interactive OAuth) and V-2 (Claude 429 until 5:20am) are pure external env blocks honestly recorded in `docs/sprints/UAT_PLAN_SPRINT8.md` as owner pre-push/pre-release live follow-up checks (including `OD-2` 1x vs. 2x load in Claude Code).
+**Status:** Hardening & backlog Bloop code review (`*lead review`, `git diff 86ba346 -- bobp/ tests/`) — **APPROVED** (`rubric LOOP_IMPL: TFIRST=PASS VERIF=PASS MODUL=PASS REGRESS=PASS BUDGET=PASS`).
+- Verified Neo's 14-file hardening/debt-closure diff (`_common.py`, `_skill_layout.py`, `_subagent_layout.py`, `_bob_manage.py`, `chat.py`, `make.py`, and tests):
+  - **DRY `_common.py` extraction:** `is_junction()`, `normalize_lf()`, and `file_matches_lf()` shared across `_skill_layout.py`, `_subagent_layout.py`, `_bob_manage.py`, and `chat.py` — closes `CRLF-NORM-DEBT` across all non-root packaged files (skills with binary fallback, subagents, docs, templates, HELP) with zero churn.
+  - **Windows/TOCTOU hardening:** `check_dir_chain()` & `chat._validate_dir()` reject Windows junctions; `open_nofollow()` adds post-open `os.path.samestat(fstat, lstat)` verification closing the fd on mismatch; `chat._drop_message()` retries transient Windows `PermissionError` during mkdir/rmdir races.
+  - **Hygiene & traps:** `printable()` applied across `_bob_manage.py`, `_common.find_project_root`, and `chat.py`; `make.py` streams `collections.deque(maxlen=TAIL_LINES)` and guards `OSError` on `out_file`/deleted `build/`, closing the `clean`/`distclean` `build/build.out` trap cleanly.
+  - **Tests & verification:** Hermetic `PYTHONPATH` pinning in `conftest.py` + subprocess helpers; `test_chat_leader_election.py` 9/9 live on Windows (skips 33 → 25); 464 passed / 0 failed / 25 skipped / 460 subtests; Switch `Info | No blocking findings`; **live V-2 (Claude Code `2.1.352`) PASS with 1x single deduplicated load (OD-2 closed)**.
 
 ## Next Steps
-1. Hand off to Stage 3 Closeout (`@Tank *devops sdlc-check`, `@Smith *user test`, `@Mouse *sprint retro` + archive `task.md`, `@Cypher *pm launch SPRINT_8`, bump `0.7.0`, local commit with explicit staged paths excluding `.Makefile.un~` / `Makefile~`).
-2. When the owner returns (before pushing or running `bobp make release`), run live V-1 (`/memory show` in authenticated Gemini CLI) and V-2 (`/memory` in Claude Code after 5:20am reset to resolve `OD-2`).
+1. Ready for doc refresh / final closeout / local commit as directed by conductor (only V-1 Gemini CLI interactive OAuth remains as an external live follow-up).

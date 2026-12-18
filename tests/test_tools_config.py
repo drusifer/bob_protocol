@@ -182,14 +182,16 @@ class ResolveTests(unittest.TestCase):
             self.assertEqual(_tools.load_config(), {"node": "/usr/bin/node"})
 
         # Cross-platform coverage for foreign owner and group/world-writable bits.
-        real_fstat = os.fstat
+        real_st = os.lstat(self.cfg)
         for label, uid, mode in (
             ("group_writable", 1000, stat.S_IFREG | 0o660),
             ("world_writable", 1000, stat.S_IFREG | 0o602),
             ("foreign_owner", 2000, stat.S_IFREG | 0o600),
         ):
             with self.subTest(case=label):
-                fake_st = mock.Mock(st_mode=mode, st_uid=uid)
+                fake_st = mock.Mock(
+                    st_mode=mode, st_uid=uid, st_ino=real_st.st_ino, st_dev=real_st.st_dev
+                )
                 err = io.StringIO()
                 with mock.patch.object(_tools, "_IS_POSIX", True), \
                         mock.patch.object(_tools.os, "geteuid", lambda: 1000, create=True), \
@@ -197,7 +199,6 @@ class ResolveTests(unittest.TestCase):
                         mock.patch.object(sys, "stderr", err):
                     self.assertEqual(_tools.load_config(), {})
                 self.assertIn("Warning: ignoring", err.getvalue())
-        self.assertIsNotNone(real_fstat)
 
     def test_save_config_sets_strict_permissions_on_posix(self):
         nested_cfg = self.dir / "new_bobp_dir" / "config.yaml"

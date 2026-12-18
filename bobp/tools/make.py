@@ -28,6 +28,7 @@ import queue
 import shutil
 import subprocess
 import threading
+from collections import deque
 from pathlib import Path
 
 # ── Constants ────────────────────────────────────────────────────────────────
@@ -78,16 +79,16 @@ def drain(stream, out_file, verbosity, is_stderr):
 
 
 def tail(path, n):
-    with open(path, 'rb') as f:
-        # Efficient tail: seek from end
-        try:
+    try:
+        with open(path, 'rb') as f:
+            # Efficient tail: seek from end
             f.seek(0, 2)
             size = f.tell()
             block = min(size, 8192)
             f.seek(-block, 2)
             lines = f.read().decode(errors='replace').splitlines()
-        except OSError:
-            lines = []
+    except OSError:
+        lines = []
     return lines[-n:]
 
 
@@ -198,6 +199,9 @@ def main():
 
     cmd = [make_exe, target] + extra_args
 
+    tail_buf = deque(maxlen=TAIL_LINES)
+    tail_buf.append(header.rstrip('\r\n'))
+
     with open(build_path, 'w', encoding='utf-8', errors='replace', newline='\n') as out_file:
         out_file.write(header)
         out_file.flush()
@@ -224,8 +228,12 @@ def main():
                 open_streams -= 1
                 continue
             decoded = line.decode(errors='replace')
-            out_file.write(decoded)
-            out_file.flush()
+            tail_buf.extend(decoded.splitlines())
+            try:
+                out_file.write(decoded)
+                out_file.flush()
+            except OSError:
+                pass
             if should_echo(decoded, is_stderr, verbosity):
                 dest = sys.stderr if is_stderr else sys.stdout
                 dest.write(decoded)
@@ -236,7 +244,7 @@ def main():
 
     # ── Post-run ─────────────────────────────────────────────────────────────
 
-    tail_lines = tail(build_path, TAIL_LINES)
+    tail_lines = list(tail_buf)
 
     print(f'\n=== last {TAIL_LINES} lines: {build_path} ===')
     print('\n'.join(tail_lines))

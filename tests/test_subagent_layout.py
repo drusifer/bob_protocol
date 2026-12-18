@@ -40,9 +40,14 @@ def _parse_yaml_frontmatter(text: str) -> "tuple[dict[str, str], str]":
     return data, body
 
 
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+
+
 def _run_cli(*args: str, cwd: "Path | None" = None, env: "dict[str, str] | None" = None):
     merged_env = os.environ.copy()
     merged_env["BOBP_NO_VERSION_CHECK"] = "1"
+    existing = merged_env.get("PYTHONPATH", "")
+    merged_env["PYTHONPATH"] = _REPO_ROOT if not existing else f"{_REPO_ROOT}{os.pathsep}{existing}"
     if env:
         merged_env.update(env)
     return subprocess.run(

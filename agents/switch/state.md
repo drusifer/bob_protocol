@@ -1,6 +1,13 @@
 # Agent State
 
 ## Context
+- 2026-12-18 (`*sec review` code & hardening backlog Bloop, `git diff 86ba346 -- bobp/ tests/`): **PASS (`No blocking findings`)**.
+  - **Entry checks:** `git config --get core.hooksPath` is `.githooks`; `agents/switch/accepted-risks.json` is `[]`.
+  - **Security scan (`uv run bobp make -vv security-scan`, NO overrides): PASS (exit 0)** — gitleaks `174 commits scanned, no leaks found`; pip-audit PASS (0 accepted); npm audit PASS (0 accepted).
+  - **SAST:** `Python: GAP, no Python SAST scanner in make security-scan (gitleaks/pip-audit/npm-audit PASS; _common.py, _skill_layout.py, _subagent_layout.py, _bob_manage.py, chat.py, make.py & tests reviewed by hand)`.
+  - **Verified changes:** `_common.py` (`is_junction`, `normalize_lf`, `file_matches_lf` with `open_nofollow` + `S_ISREG` + bounded read, `check_dir_chain` junction check, `open_nofollow` post-open `samestat` + symlink/junction re-check closing `fd` on mismatch, `find_project_root` `printable`); `_skill_layout.py`/`_subagent_layout.py`/`_bob_manage.py` (CRLF-normalized comparison on non-root packaged files, `printable` sanitization on printed paths); `chat.py` (`_validate_dir` junction check, `_drop_message` `rmdir` & bounded Windows `PermissionError` retries, `printable` on `OSError`/paths); `make.py` (bounded `deque(maxlen=TAIL_LINES)` + `OSError` guards for mid-run `build/` removal); `tests/` (Windows `chat_leader_election` 9/9 live, hermetic `PYTHONPATH`, `samestat` mock fix).
+  - **Closed earlier Low/Info notes:** Portability notes **1** (junctions), **2** (Windows post-open `samestat`), **8** (hermetic `PYTHONPATH`), **9** (`chat.py` `printable`); Chat review notes **1, 2, 3**; Sprint 8 `_bob_manage` `printable()` note.
+  - Handed off to `@Morpheus *lead review`.
 - 2026-12-18 (`*sec review` Sprint 8 — `AGENTS.md` Single Source of Operating Rules, Tasks 1.3/2.3/3.3): **PASS (`No blocking findings`)**.
   - **Entry checks:** `git config --get core.hooksPath` is now `.githooks` (verified; Tank ran `install-hooks`); `agents/switch/accepted-risks.json` is `[]`.
   - **Security scan (`uv run bobp make -vv security-scan`, NO overrides): PASS (exit 0)** — gitleaks `172 commits scanned, no leaks found`; pip-audit PASS (0 accepted); npm audit PASS (0 accepted).
@@ -41,7 +48,8 @@
 
 ## Current Task
 **Status (2026-12-18, latest):**
-- **Sprint 8 (`AGENTS.md` Single Source of Operating Rules): PASS (`No blocking findings`)**. SEC-005/006/007, OD-1=(a) (zero `git` subprocesses), `core.hooksPath=.githooks`, and `uv run bobp make -vv security-scan` PASS (no overrides: gitleaks 172 commits, pip-audit, npm audit). Handed off to `@Morpheus *lead review sprint-8`.
+- **Code & Hardening Backlog Bloop (`git diff 86ba346 -- bobp/ tests/`): PASS (`No blocking findings`)**. Closed portability notes 1, 2, 8, 9, chat notes 1–3, and Sprint 8 `_bob_manage` `printable()` note; `uv run bobp make -vv security-scan` PASS (gitleaks 174 commits, pip-audit, npm audit). Handed off to `@Morpheus *lead review`.
+- **Sprint 8 (`AGENTS.md` Single Source of Operating Rules): PASS (`No blocking findings`)**. SEC-005/006/007, OD-1=(a) (zero `git` subprocesses), `core.hooksPath=.githooks`.
 - **Portability diff (`SEC-019`, `SEC-020`, `SEC-021`): PASS (`No blocking findings`)**. All three findings Closed.
 - **Bootstrap `deps` + `tools/audit_gate.py`: PASS (`No blocking findings`)**. SEC-022 Closed, SEC-023 Fixed (dry-run verified; live Linux run pending), notes 1–5 & 9 resolved. Open policy/follow-up items: Note 7 (User decision on implicit install vs opt-out) and live Linux `deps` run.
 - **Allow-rules (`place_allow_rules` + `fix_gitignore` `ignore_paths`): PASS (`No blocking findings`)**.

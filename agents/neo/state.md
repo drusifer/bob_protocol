@@ -18,12 +18,25 @@
 - **Recent fix (2026-12-02):** Removed brittle hardcoded npm eval package version assertions (`promptfoo@0.125.1`, `@openai/codex-sdk@0.156.1`) from `tests/test_persona_eval.py::test_global_runtime_error_lists_exact_install_command`; now asserts `npm install --global`, `promptfoo`, and `@openai/codex-sdk` without pinned version strings. Audited the rest of `tests/test_persona_eval.py` — no other hardcoded npm eval package versions found. `bobp make test-q ARGS="-k persona_eval"` passed (108 passed, 257 deselected in 2.48s). Uncommitted.
 
 ## Current Task
-- **Latest (2026-12-18, done, handed to `@Tank *devops sdlc-check`):**
-  - **Packaging fix (`MANIFEST.in`, `pyproject.toml`) for `node_modules` leak in 0.7.0 dist:**
-    - `MANIFEST.in`: added `prune bobp/tools/mermaid_render/node_modules`, `prune bobp/tools/persona_eval_assets/node_modules`, and `*/node_modules/*` to `global-exclude`.
-    - `pyproject.toml`: added `"bobp.*.node_modules*"` to `[tool.setuptools.packages.find] exclude` and added `[tool.setuptools.exclude-package-data]` excluding `node_modules` globally and under `bobp/tools/{mermaid_render,persona_eval_assets}/node_modules/`.
-    - Verified via `uv run bobp make build`: `dist/bobp-0.7.0-py3-none-any.whl` (149 entries) and `dist/bobp-0.7.0.tar.gz` (251 entries) both have **0** `node_modules` entries and retain all 3 `bobp/templates/root/{AGENTS,CLAUDE,GEMINI}.md.txt` files. Pure LF + UTF-8.
+- **Latest (2026-12-18, done, handed to `@Trin *qa uat`):**
+  1. **`CRLF-NORM-DEBT` (`_common.py`, `_skill_layout.py`, `_subagent_layout.py`, `_bob_manage.py`):**
+     - Added shared `normalize_lf()` and `file_matches_lf()` (`open_nofollow` + `O_NONBLOCK` + `O_BINARY` + `S_ISREG` + bounded read) in `_common.py`.
+     - Extended CRLF-normalised comparison to skills (`_skill_matches` with binary fallback), `place_files`, subagents (`place_subagents`, `diff_subagents`), and `_bob_manage.diff` (keeping LF writes on create/replace); deduplicated root-rules helper.
+  2. **`make.py` `clean` `build/build.out` `FileNotFoundError` trap:**
+     - Maintained `collections.deque(maxlen=TAIL_LINES)` while streaming child output and used `list(tail_buf)` for post-run summary/chat instead of re-reading `build/build.out`; guarded `out_file.write/flush` and `tail()` against `OSError`.
+  3. **Switch Low hardening notes (`_common.py`, `chat.py`, `_bob_manage.py`):**
+     - Added `is_junction()` in `_common.py` and wired it into `check_dir_chain()` and `chat._validate_dir()`.
+     - Added Windows post-open `os.path.samestat(os.fstat(fd), os.lstat(path))` + symlink/junction identity check in `_common.py::open_nofollow` (closing `fd` and raising `ELOOP` on mismatch or `lstat` `OSError`).
+     - Added `printable()` sanitization to `_bob_manage.py` (`_require_dir`, `install`, `_update` headers/`Done.`, `pull`, `diff`), `chat.py::main` (`chat_file`), and `_common.py::find_project_root`.
+     - Hardened `chat.py::_drop_message` mkdir/rmdir race (kept `FileExistsError` -> `_validate_dir` retry + added transient Windows `PermissionError` retry).
+  4. **Windows `chat_leader_election` coverage & hermetic `PYTHONPATH`:**
+     - Enabled all 9 tests in `tests/test_chat_leader_election.py` on Windows (cross-platform `chat._try_lock`/`_unlock`, symlink skip guard if unavailable) and pinned `PYTHONPATH=<repo root>` in `tests/conftest.py` + standalone `unittest` subprocess helpers (`test_chat_leader_election`, `test_windows_portability`, `test_hook_layout`, `test_subagent_layout`, `test_block_compact`).
+  5. **TDD Red → Green validation (`uv run bobp make test-q`):**
+     - Red: `MakeWrapperCleanTrapTests` failed with `FileNotFoundError` at `make.py:81`.
+     - Green: `test_windows_portability` 28p, `test_chat_leader_election` 9p/0s (live on Windows!), `test_skill_layout` 15p/1s, `test_subagent_layout` 17p/1s/52sub, `test_bob_manage` 14p, `test_legacy_migration` 25p/1s/2sub, `test_hook_layout` 18p/1s/16sub, `test_block_compact` 12p/1s. `bobp diff .` zero drift; all edited files LF + UTF-8.
+     - Follow-up mock fix (Trin regression sweep): updated `tests/test_tools_config.py::test_load_config_rejects_foreign_owner_or_group_world_writable_on_posix` to pass `st_ino=real_st.st_ino, st_dev=real_st.st_dev` on `fake_st` so `open_nofollow`'s new Windows `samestat` check passes before `load_config()` prints the POSIX owner/mode warning; `-k tools_config` -> 16 passed, 10 subtests (1.93s).
 - **Earlier today (2026-12-18, done & verified):**
+  - Packaging fix (`MANIFEST.in`, `pyproject.toml`): eliminated `node_modules` leak from 0.7.0 wheel/sdist (0 `node_modules`, all 3 `bobp/templates/root/*.txt` present).
   1. **Sprint 8 Tasks 2.1 + 3.1 (`AGENTS.md` Single Source of Operating Rules; OD-1=(a), Q1=yes `@AGENTS.md` stubs):**
      - `bobp/tools/_skill_layout.py`: added `ROOT_RULES` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `ROOT_RULES_BUDGET_BYTES = 24 * 1024`, `ROOT_DIR_SKIP_NOTE`, `plan_root_rules()`, `check_overwrite_policy()` (no-op seam per OD-1=(a) / ADR-AGS-6), `place_root_rules()`, `root_rules_notice()`, `diff_root_rules()`, and CRLF-normalised bounded no-follow `_file_matches_lf()`; added `"agents/BOB_AGENTS.md"` to `RETIRED_FILES`; removed `BOB_AGENTS_MD`, `ROOT_AGENTS_POINTER_TEXT`, `place_bob_agents_md()`, `ensure_root_agents_md()`, and old exclusions.
      - `bobp/tools/_bob_manage.py` & `bobp/tools/bob_install.py`: wired `_preflight` (`plan_root_rules` + `check_overwrite_policy`), placed `place_root_rules` after `.gitignore` action append directly above totals (STORY-AGS-3 AC 3), printed `root_rules_notice` immediately after `Apply complete:` / `Plan:` before `.gitignore` and Codex note, added `bobp install --dry-run` (preserving `agents/` exit-1 guard and skipping `bobp tldr` hint on dry-run; ADR-AGS-5), updated `_bobp_written_files`, `pull` (`AGENTS.md`), and `diff` (`diff_root_rules`).
@@ -60,13 +73,13 @@
 ## Next Steps
 Cold-start plan (assume zero memory):
 1. Run `/unpack`, then read root `AGENTS.md`, this file, and the last ~20 messages of `agents/CHAT.md`.
-1a. Packaging fix (`MANIFEST.in`, `pyproject.toml`): eliminated `node_modules` leak from `dist/bobp-0.7.0-py3-none-any.whl` and `dist/bobp-0.7.0.tar.gz` (0 `node_modules`, all 3 `bobp/templates/root/*.txt` present); handed to `@Tank *devops sdlc-check`.
+1a. Code & hardening backlog (`CRLF-NORM-DEBT`, `make.py` deque tail trap, junction + Windows `samestat`, `printable()` terminal hygiene, `chat.py` mkdir/rmdir race, Windows `test_chat_leader_election` + hermetic `PYTHONPATH`): done, TDD Red → Green across 8 targeted suites (including 9/9 live Windows `test_chat_leader_election`), handed to `@Trin *qa uat`.
 2. Files touched on 2026-12-18 (all uncommitted, LF, utf-8):
+   - Backlog hardening: `bobp/tools/_common.py`, `bobp/tools/_skill_layout.py`, `bobp/tools/_subagent_layout.py`, `bobp/tools/_bob_manage.py`, `bobp/tools/make.py`, `bobp/tools/chat.py`, `tests/conftest.py`, `tests/test_skill_layout.py`, `tests/test_windows_portability.py`, `tests/test_chat_leader_election.py`, `tests/test_hook_layout.py`, `tests/test_subagent_layout.py`, `tests/test_block_compact.py`
    - Packaging: `MANIFEST.in`, `pyproject.toml`
-   - Sprint 8: `bobp/tools/_skill_layout.py`, `bobp/tools/_bob_manage.py`, `bobp/tools/bob_install.py`, `bobp/tools/_hook_layout.py`, `tests/test_legacy_migration.py`, `tests/test_permissions.py`, `tests/test_role_migration.py`, `tests/test_skill_spec.py`, `tests/test_bob_manage.py`, `tests/test_cli_help.py`, `tests/test_hook_layout.py`, plus dogfood-synced `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, removed `agents/BOB_AGENTS.md`, synced skills/subagents/docs.
-   - SEC-019/020/021 + mock cleanup + audit_gate + allow-rules + earlier Windows fixes.
+   - Sprint 8 + SEC-019/020/021 + audit_gate + allow-rules + earlier Windows fixes.
 3. Rules: LF only, utf-8 on every file op, Edit/Write tools only for file changes, no rm/rmdir experiments, no WSL, do not touch `Makefile`, `docs/SDLC.md`, `README.md`, or `agents/PROJECT.md` unless directed.
-- **Waiting on:** `@Tank *devops sdlc-check`.
+- **Waiting on:** `@Trin *qa uat` (and `@Switch` / `@Morpheus` review if scheduled).
 
 ---
 *Last updated: 2026-12-18*

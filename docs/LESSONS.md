@@ -71,3 +71,20 @@ When blocking `PreCompact:auto` in Claude Code, record a validated per-session o
 ### Evidence and Scope
 - **References:** `bobp/tools/block_compact.py`, `.claude/settings.json`, `tests/test_claude_compact_live.py`
 - **Applies when:** authoring Claude Code lifecycle hooks that require the model to run an automated recovery action after a blocked auto-event.
+
+## [2026-12-18] Resolve external executables without searching CWD or relative PATH entries
+
+> **Tags:** #Security #Windows #Portability #Switch #Neo
+
+### Context
+Windows+Linux portability work added runtime tool discovery (`bobp/tools/_tools.py`, `bobp/tools/doctor.py`) and cross-platform dependency audit execution (`tools/audit_gate.py`) for commands run inside user or cloned repositories.
+
+### Observation and Cause
+Security review (SEC-019 / CWE-427) flagged that raw `shutil.which` on Windows searches the current working directory before `PATH` and honors empty or relative `PATH` entries (such as `.`). Confirmed cause: resolving tools via `shutil.which` inside an untrusted repository checkout lets a repo-supplied binary (e.g., `git.exe`, `make.exe`, or `npm.cmd`) hijack execution.
+
+### Rule
+Never resolve external executables with raw `shutil.which` in project-facing CLI or audit tools. Use `bobp.tools._tools.safe_which` / `find_tool` (or `tools/audit_gate.py:resolve_tool`), which walks `PATH` (plus `PATHEXT` on Windows) directly, skips empty, `.`, relative, and resolved-CWD entries, and requires absolute paths—and mock `find_tool` rather than `shutil.which` in unit tests.
+
+### Evidence and Scope
+- **References:** `bobp/tools/_tools.py` (`safe_which`, `resolve`), `bobp/tools/doctor.py`, `tools/audit_gate.py` (`resolve_tool`), `tests/test_tools_config.py`, `tests/test_windows_portability.py`
+- **Applies when:** adding or modifying any Python code that locates or executes external binaries (`git`, `make`, `uv`, `uvx`, `node`, `npm`, or package managers) from a project working directory on Windows or Linux.

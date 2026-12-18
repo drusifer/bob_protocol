@@ -25,9 +25,9 @@ import textwrap
 from collections import namedtuple
 
 try:
-    from ._common import find_project_root
+    from ._common import find_project_root, write_text_safely
 except ImportError:
-    from _common import find_project_root
+    from _common import find_project_root, write_text_safely
 from pathlib import Path
 
 Entry = namedtuple("Entry", "ts persona to cmd body")
@@ -442,10 +442,16 @@ def render(chat_text, include_builds=False):
 
 
 def regenerate(chat_file, diagram_file, include_builds=False):
-    """Read chat_file and (re)write diagram_file. Used as a post-write hook by chat.py."""
+    """Read chat_file and (re)write diagram_file. Used as a post-write hook by chat.py.
+
+    The diagram is written to a temp file and renamed over diagram_file, never
+    truncated in place: on Windows, truncating a file that Defender, the search
+    indexer or a previewer has mapped fails with [Errno 22], whereas the rename
+    is retried until that holder lets go.
+    """
     chat_file, diagram_file = Path(chat_file), Path(diagram_file)
-    text = chat_file.read_text()
-    diagram_file.write_text(render(text, include_builds=include_builds))
+    text = chat_file.read_text(encoding="utf-8")
+    write_text_safely(diagram_file, render(text, include_builds=include_builds))
 
 
 def main():
@@ -473,14 +479,14 @@ def main():
         print(f"Error: Could not find {chat_path}")
         sys.exit(1)
 
-    output = render(chat_path.read_text(), include_builds=args.include_builds)
+    output = render(chat_path.read_text(encoding="utf-8"), include_builds=args.include_builds)
 
     if args.print_only:
         print(output)
         return
 
     out_path = Path(args.out)
-    out_path.write_text(output)
+    out_path.write_text(output, encoding="utf-8", newline="\n")
     print(f"Wrote {out_path}")
 
 

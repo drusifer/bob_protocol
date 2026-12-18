@@ -14,7 +14,7 @@ import os
 import stat
 from pathlib import Path
 
-from ._common import write_text_safely
+from ._common import open_nofollow, replace_with_retry, write_text_safely
 from ._skill_layout import Action
 
 MARKERS = ("MKF_ACTIVE", "agents/tools/mkf.py", "install_bob:")
@@ -24,9 +24,9 @@ MAX_BYTES = 1024 * 1024
 
 def _read(path: Path) -> "str | None":
     """Exact text of a small regular file (never through a link), else None."""
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(path, flags)
+        fd = open_nofollow(path, flags)
     except OSError:
         return None
     try:
@@ -87,5 +87,5 @@ def remove_old_makefiles(project: Path, dry_run: bool = False) -> "list[Action]"
         actions.append(Action("remove", "Makefile.prj", "your Makefile, renamed by an old install"))
         actions.append(Action("create", "Makefile", "renamed back from Makefile.prj"))
         if not dry_run:
-            os.replace(prj, makefile)
+            replace_with_retry(prj, makefile)
     return actions

@@ -30,19 +30,19 @@ class DiscoverFilesTests(unittest.TestCase):
         self.root = Path(tmp.name)
         for rel in ("a.py", "b.md", "data.json", "ignored/c.py", ".hidden/d.md", "build/e.py"):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / rel).write_text("x\n")
+            (self.root / rel).write_text("x\n", encoding="utf-8", newline="\n")
         os.symlink("/etc/hosts", self.root / "link.md")
 
     def names(self):
         return [Path(f).relative_to(self.root).as_posix() for f in tldr.discover_files(self.root)]
 
     def test_git_repository_lists_tracked_and_unignored_files_only(self):
-        (self.root / ".gitignore").write_text("ignored/\nbuild/\n")
+        (self.root / ".gitignore").write_text("ignored/\nbuild/\n", encoding="utf-8", newline="\n")
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         self.assertEqual(self.names(), [".hidden/d.md", "a.py", "b.md"])
 
     def test_without_git_the_tree_is_walked_and_links_are_not_followed(self):
-        with patch.object(tldr.shutil, "which", return_value=None):
+        with patch.object(tldr, "find_tool", return_value=None):
             self.assertEqual(self.names(), [".hidden/d.md", "a.py", "b.md", "ignored/c.py"])
 
 
@@ -51,8 +51,8 @@ class MainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "agents").mkdir()
-            (root / "has.py").write_text(WITH_TLDR)
-            (root / "none.md").write_text("# Nothing here\n")
+            (root / "has.py").write_text(WITH_TLDR, encoding="utf-8", newline="\n")
+            (root / "none.md").write_text("# Nothing here\n", encoding="utf-8", newline="\n")
             out = io.StringIO()
             with patch.object(tldr, "find_project_root", return_value=root), \
                     patch.object(tldr, "discover_files",

@@ -322,12 +322,12 @@ def compile_subagents(tmpl: Path) -> "dict[str, str]":
     for name in _skill_layout.persona_names(tmpl):
         src = tmpl / "agents" / name / _skill_layout.PERSONA_FILE
         if src.is_symlink():
-            raise ValueError(f"{printable(str(src))}: persona source must not be a symlink.")
+            raise ValueError(f"{printable(src.as_posix())}: persona source must not be a symlink.")
         try:
             raw = src.read_text(encoding="utf-8")
             parsed_name, description, body = parse_persona_skill(raw, expected_name=name)
         except ValueError as exc:
-            raise ValueError(f"{printable(str(src))}: {printable(str(exc))}") from exc
+            raise ValueError(f"{printable(src.as_posix())}: {printable(str(exc))}") from exc
         for harness in HARNESS_ORDER:
             hdir, ext = HARNESS_SPECS[harness]
             rel = f"{hdir}/{parsed_name}{ext}"
@@ -381,6 +381,22 @@ def _parse_gitignore_rules(text: str) -> "list[tuple[str, bool]]":
     return rules
 
 
+def _ignored_by(rules: "list[tuple[str, bool]]", rel: str) -> bool:
+    """Do `rules` ignore file `rel` (`<top>/<name>`), by its directory or by a file pattern?
+
+    Conservative: an unrecognised pattern counts as not ignoring, so the caller appends
+    a redundant but harmless explicit rule.
+    """
+    top = rel.split("/", 1)[0]
+    dir_ignored = file_ignored = False
+    for pattern, negated in rules:
+        if pattern in (top, f"{top}/"):
+            dir_ignored = not negated
+        elif pattern in (f"{top}/*", f"{top}/**", rel):
+            file_ignored = not negated
+    return dir_ignored or file_ignored
+
+
 def _gitignore_exclusions(project: Path) -> "dict[str, list[bool]]":
     """Per subagent dir: is the harness dir, its `agents/` dir, or the agent files ignored?"""
     text = _read_regular_safe(project, ".gitignore", MAX_GITIGNORE_BYTES)
@@ -411,6 +427,7 @@ def fix_gitignore(
     dry_run: bool = False,
     *,
     extra_paths: "tuple[str, ...]" = (),
+    ignore_paths: "tuple[str, ...]" = (),
 ) -> "tuple[list[str], str]":
     """Append rules to `<project>/.gitignore` so Git (and harnesses) see subagents & managed files.
 
@@ -418,11 +435,18 @@ def fix_gitignore(
     Never appends `<top>/*` unless `<top>/` itself is currently ignored (avoiding
     clobbering earlier negations like `!.claude/agents/`), and always pairs `!<top>/`
     with `<top>/*` so unrelated local files (e.g. `.claude/settings.local.json`)
-    remain ignored. Returns `(rules appended, warning)`. A missing file is not created.
+    remain ignored. Each of `ignore_paths` (per-user files such as
+    `.claude/settings.local.json`) is appended unless the rules already ignore it.
+    Returns `(rules appended, warning)`. A missing file is created only to hold
+    `ignore_paths`; without them it is left missing.
     """
     path = project / ".gitignore"
     if not os.path.lexists(path):
-        return [], ""
+        if not ignore_paths:
+            return [], ""
+        if not dry_run:
+            write_text_safely(path, "\n".join(ignore_paths) + "\n")
+        return list(ignore_paths), ""
     text = _read_regular_safe(project, ".gitignore", MAX_GITIGNORE_BYTES)
     if text is None:
         return [], (
@@ -484,6 +508,11 @@ def fix_gitignore(
                 added += [f"!{hdir}", f"!{hdir}**"]
             for rel in hidden_extras:
                 added.append(f"!{rel}")
+
+    rules_after = rules + _parse_gitignore_rules("\n".join(added))
+    for rel in ignore_paths:
+        if not _ignored_by(rules_after, rel):
+            added.append(rel)
 
     if added and not dry_run:
         eol = "\r\n" if "\r\n" in text else "\n"

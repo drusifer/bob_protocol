@@ -56,7 +56,7 @@ class ChatLeaderElectionTests(unittest.TestCase):
         agents.mkdir(parents=True, exist_ok=True)
         chat_md = agents / "CHAT.md"
         if create_chat:
-            chat_md.write_text("# Chat Log\n", encoding="utf-8")
+            chat_md.write_text("# Chat Log\n", encoding="utf-8", newline="\n")
         return chat_md
 
     @unittest.skipIf(fcntl is None, "requires POSIX fcntl")
@@ -138,7 +138,7 @@ class ChatLeaderElectionTests(unittest.TestCase):
                 " ORPHAN-RECOVERED-MSG\n"
             )
             orphan_file = inbox_dir / "00000000000000000001-99999-aabbccddeeff.msg"
-            orphan_file.write_text(orphan_entry, encoding="utf-8")
+            orphan_file.write_text(orphan_entry, encoding="utf-8", newline="\n")
 
             res = _run_chat(proj, "NEW-FOLLOWUP-MSG", persona="Neo", cmd="chat", to="Oracle")
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
@@ -237,7 +237,7 @@ class ChatLeaderElectionTests(unittest.TestCase):
             root = Path(tmp)
             proj = root / "proj"
             victim = root / "victim.md"
-            victim.write_text("DO NOT TOUCH\n", encoding="utf-8")
+            victim.write_text("DO NOT TOUCH\n", encoding="utf-8", newline="\n")
             self._make_project(proj, create_chat=False)
             os.symlink(victim, proj / "agents" / "CHAT.md")
 
@@ -252,7 +252,7 @@ class ChatLeaderElectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             self._make_project(proj)
-            (proj / "agents" / chat.INBOX_DIR_NAME).write_text("not a dir\n", encoding="utf-8")
+            (proj / "agents" / chat.INBOX_DIR_NAME).write_text("not a dir\n", encoding="utf-8", newline="\n")
 
             res = _run_chat(proj, "should fail", persona="Neo")
             self.assertNotEqual(res.returncode, 0)
@@ -264,7 +264,7 @@ class ChatLeaderElectionTests(unittest.TestCase):
             root = Path(tmp)
             proj = root / "proj"
             secret = root / "secret.txt"
-            secret.write_text("TOP-SECRET-CONTENT\n", encoding="utf-8")
+            secret.write_text("TOP-SECRET-CONTENT\n", encoding="utf-8", newline="\n")
             chat_md = self._make_project(proj)
             inbox_dir = proj / "agents" / chat.INBOX_DIR_NAME
             inbox_dir.mkdir(mode=0o700)

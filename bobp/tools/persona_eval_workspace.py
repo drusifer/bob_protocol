@@ -166,17 +166,17 @@ def write_run(
     response = result.get("response") if isinstance(result.get("response"), dict) else {}
     output = response.get("output", "")
     (outputs / "response.txt").write_text(
-        output if isinstance(output, str) else json.dumps(output, indent=2), encoding="utf-8"
+        output if isinstance(output, str) else json.dumps(output, indent=2), encoding="utf-8", newline="\n"
     )
     if artifact is not None and artifact.is_file() and not artifact.is_symlink():
         shutil.copyfile(artifact, outputs / artifact.name)
 
     (run_dir / "timing.json").write_text(
-        json.dumps(timing_from_result(result), indent=2) + "\n", encoding="utf-8"
+        json.dumps(timing_from_result(result), indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     (run_dir / "grading.json").write_text(
         json.dumps(grading_from_result(result, declared_assertions), indent=2) + "\n",
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
 
 
@@ -221,7 +221,7 @@ def write_benchmark(iteration_dir: Path) -> dict[str, Any]:
             for metric in ("pass_rate", "time_seconds", "tokens")
         }
     benchmark = {"run_summary": summary}
-    (iteration_dir / "benchmark.json").write_text(json.dumps(benchmark, indent=2) + "\n", encoding="utf-8")
+    (iteration_dir / "benchmark.json").write_text(json.dumps(benchmark, indent=2) + "\n", encoding="utf-8", newline="\n")
     return benchmark
 
 

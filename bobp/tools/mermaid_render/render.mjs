@@ -17,8 +17,8 @@
  * first and only falls back to Puppeteer's bundled browser if none is found.
  * Honors PUPPETEER_EXECUTABLE_PATH if the caller has already set it.
  */
-import { execFileSync, execFile } from "node:child_process";
-import { writeFileSync, unlinkSync, existsSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { writeFileSync, unlinkSync, existsSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import os from "node:os";
@@ -33,23 +33,53 @@ const CANDIDATE_BROWSERS = [
   "chrome",
 ];
 
-function findSystemChrome() {
-  if (process.env.PUPPETEER_EXECUTABLE_PATH) {
-    return process.env.PUPPETEER_EXECUTABLE_PATH;
+// Fixed install locations that are not on PATH, used only on Windows.
+function windowsBrowserPaths() {
+  const bases = [process.env["ProgramFiles"], process.env["ProgramFiles(x86)"], process.env["LOCALAPPDATA"]];
+  const rels = [
+    ["Google", "Chrome", "Application", "chrome.exe"],
+    ["Microsoft", "Edge", "Application", "msedge.exe"],
+  ];
+  return bases.filter(Boolean).flatMap((base) => rels.map((rel) => path.join(base, ...rel)));
+}
+
+function isFile(candidate) {
+  try {
+    return statSync(candidate).isFile();
+  } catch {
+    return false;
   }
-  for (const name of CANDIDATE_BROWSERS) {
-    try {
-      const found = execFileSync("which", [name], { encoding: "utf8" }).trim();
-      if (found) return found;
-    } catch {
-      // not found under this name, try the next
+}
+
+// Look `name` up on PATH ourselves: `which` does not exist on Windows.
+function onPath(name) {
+  const exts = process.platform === "win32"
+    ? ["", ...(process.env.PATHEXT || ".EXE").split(";").filter(Boolean)]
+    : [""];
+  for (const dir of (process.env.PATH || "").split(path.delimiter).filter(Boolean)) {
+    for (const ext of exts) {
+      const candidate = path.join(dir, name + ext);
+      if (isFile(candidate)) return candidate;
     }
   }
   return null;
 }
 
+function findSystemChrome() {
+  if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+    return process.env.PUPPETEER_EXECUTABLE_PATH;
+  }
+  for (const name of CANDIDATE_BROWSERS) {
+    const found = onPath(name);
+    if (found) return found;
+  }
+  return process.platform === "win32" ? windowsBrowserPaths().find(isFile) ?? null : null;
+}
+
+// mermaid-cli's JS entry point, run with the current node: the .bin/mmdc shim
+// is a shell script on Windows (spawn fails with ENOENT) and a .cmd needs a shell.
 function findMmdc() {
-  const local = path.join(__dirname, "node_modules", ".bin", "mmdc");
+  const local = path.join(__dirname, "node_modules", "@mermaid-js", "mermaid-cli", "src", "cli.js");
   if (existsSync(local)) return local;
   return null;
 }
@@ -82,12 +112,12 @@ if (chromePath) {
 } else {
   console.error(
     "No system Chrome/Chromium found (checked: " + CANDIDATE_BROWSERS.join(", ") +
-    ", and PUPPETEER_EXECUTABLE_PATH) — falling back to mermaid-cli's bundled " +
+    ", and PUPPETEER_EXECUTABLE_PATH; on Windows also the usual Chrome/Edge folders) — falling back to mermaid-cli's bundled " +
     "browser, which has been unreliable on some platforms (e.g. ARM64)."
   );
 }
 
-execFile(mmdc, args, (err, stdout, stderr) => {
+execFile(process.execPath, [mmdc, ...args], (err, stdout, stderr) => {
   if (puppeteerConfigPath) {
     try { unlinkSync(puppeteerConfigPath); } catch {}
   }

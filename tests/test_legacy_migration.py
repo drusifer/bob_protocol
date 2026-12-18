@@ -1,6 +1,10 @@
 """Phase 2 of sprint 3: no links, legacy migration, and a real root AGENTS.md."""
 
+import contextlib
+import io
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,7 +23,7 @@ def _install(target: Path) -> None:
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def _symlinks(root: Path) -> "list[str]":
@@ -68,9 +72,10 @@ class LegacyMigrationTests(unittest.TestCase):
     def test_only_bobp_links_are_removed(self):
         _update(self.root)
         self.assertEqual(_symlinks(self.root), [".cursorrules"])
-        self.assertEqual((self.root / "GEMINI.md").read_text(), "my own gemini notes\n")
+        self.assertIn("@AGENTS.md", (self.root / "GEMINI.md").read_text(encoding="utf-8"))
         self.assertEqual(os.readlink(self.root / ".cursorrules"), "/etc/hosts")
-        self.assertTrue(Path("/etc/hosts").exists())
+        if os.name != "nt":  # /etc/hosts is the POSIX stand-in for "somewhere outside the project"
+            self.assertTrue(Path("/etc/hosts").exists())
 
     def test_empty_github_directory_left_by_bobp_is_removed(self):
         _update(self.root)
@@ -82,40 +87,43 @@ class LegacyMigrationTests(unittest.TestCase):
         self.assertTrue((self.root / ".github" / "CODEOWNERS").is_file())
         self.assertFalse((self.root / ".github" / "copilot-instructions.md").exists())
 
-    def test_root_agents_link_is_replaced_by_the_pointer_and_old_rules_are_deleted(self):
+    def test_root_agents_link_is_replaced_by_full_rules_and_old_rules_are_deleted(self):
         _update(self.root)
         agents_md = self.root / "AGENTS.md"
         self.assertTrue(agents_md.is_file() and not agents_md.is_symlink())
-        self.assertIn("agents/BOB_AGENTS.md", agents_md.read_text())
+        text = agents_md.read_text(encoding="utf-8")
+        self.assertIn("Core Operational Principles", text)
+        self.assertNotIn("BOB_AGENTS", text)
         self.assertFalse((self.root / "agents" / "AGENTS.md").exists())
+        self.assertFalse((self.root / "agents" / "BOB_AGENTS.md").exists())
         self.assertFalse(os.path.lexists(self.root / "agents" / "AGENT.md"))
 
     def test_packaged_skills_are_refreshed_and_old_copies_removed(self):
         _update(self.root)
         make = self.root / ".agents" / "skills" / "make"
         self.assertTrue(make.is_dir() and not make.is_symlink())
-        self.assertNotEqual((make / "SKILL.md").read_text(), "old make\n")
+        self.assertNotEqual((make / "SKILL.md").read_text(encoding="utf-8"), "old make\n")
         self.assertFalse((self.root / "agents" / "skills" / "make").exists())
         self.assertIn("make", _skill_layout.read_manifest(self.root / "agents"))
 
     def test_project_own_files_are_left_where_they_are(self):
         _update(self.root)
         self.assertEqual(
-            (self.root / "agents" / "skills" / "myown" / "SKILL.md").read_text(), "project skill\n"
+            (self.root / "agents" / "skills" / "myown" / "SKILL.md").read_text(encoding="utf-8"), "project skill\n"
         )
-        self.assertEqual((self.root / "agents" / "foo" / "SKILL.md").read_text(), "project persona\n")
-        self.assertEqual((self.root / "agents" / "foo" / "state.md").read_text(), "foo memory\n")
+        self.assertEqual((self.root / "agents" / "foo" / "SKILL.md").read_text(encoding="utf-8"), "project persona\n")
+        self.assertEqual((self.root / "agents" / "foo" / "state.md").read_text(encoding="utf-8"), "foo memory\n")
 
     def test_persona_skill_is_deleted_and_memory_stays(self):
         _update(self.root)
         self.assertFalse((self.root / "agents" / "neo" / "SKILL.md").exists())
-        self.assertEqual((self.root / "agents" / "neo" / "state.md").read_text(), "neo memory\n")
+        self.assertEqual((self.root / "agents" / "neo" / "state.md").read_text(encoding="utf-8"), "neo memory\n")
         self.assertFalse((self.root / ".agents" / "skills" / "neo").exists())
         self.assertTrue((self.root / ".agents" / "skills" / "swe" / "SKILL.md").is_file())
 
     def test_chat_history_is_left_as_written(self):
         _update(self.root)
-        self.assertIn("agents/skills/make/SKILL.md", (self.root / "agents" / "CHAT.md").read_text())
+        self.assertIn("agents/skills/make/SKILL.md", (self.root / "agents" / "CHAT.md").read_text(encoding="utf-8"))
 
     def test_second_update_changes_nothing(self):
         _update(self.root)
@@ -160,13 +168,13 @@ class LinkSafetyTests(unittest.TestCase):
 
     def test_link_pointing_outside_agents_is_never_removed(self):
         outside = Path(self._tmp.name) / "outside.md"
-        outside.write_text("keep\n")
+        outside.write_text("keep\n", encoding="utf-8", newline="\n")
         os.symlink(outside, self.root / "GEMINI.md")
         os.symlink("README.md", self.root / "CHATGPT.md")  # inside project, not agents/
         actions = _skill_layout.remove_legacy_links(self.root)
         self.assertTrue((self.root / "GEMINI.md").is_symlink())
         self.assertTrue((self.root / "CHATGPT.md").is_symlink())
-        self.assertEqual(outside.read_text(), "keep\n")
+        self.assertEqual(outside.read_text(encoding="utf-8"), "keep\n")
         self.assertEqual([a.kind for a in actions], ["skipped", "skipped"])
 
     def test_dotdot_escape_through_agents_is_not_treated_as_inside(self):
@@ -176,12 +184,12 @@ class LinkSafetyTests(unittest.TestCase):
 
     def test_real_files_and_directories_are_never_touched(self):
         for name in ("AGENT.md", "GEMINI.md", ".cursorrules", "CHATGPT.md"):
-            (self.root / name).write_text("mine\n")
+            (self.root / name).write_text("mine\n", encoding="utf-8", newline="\n")
         (self.root / ".agents").mkdir()
-        (self.root / ".agents" / "keep.txt").write_text("keep\n")
+        (self.root / ".agents" / "keep.txt").write_text("keep\n", encoding="utf-8", newline="\n")
         _skill_layout.remove_legacy_links(self.root)
         for name in ("AGENT.md", "GEMINI.md", ".cursorrules", "CHATGPT.md"):
-            self.assertEqual((self.root / name).read_text(), "mine\n")
+            self.assertEqual((self.root / name).read_text(encoding="utf-8"), "mine\n")
         self.assertTrue((self.root / ".agents" / "keep.txt").is_file())
 
     def test_self_referencing_link_does_not_loop_or_get_removed(self):
@@ -196,7 +204,7 @@ class LinkSafetyTests(unittest.TestCase):
 
         bad = "bad\x1b[31mname\x07"
         (self.root / "agents" / "skills" / bad).mkdir(parents=True)
-        (self.root / "agents" / "skills" / bad / "SKILL.md").write_text("x\n")
+        (self.root / "agents" / "skills" / bad / "SKILL.md").write_text("x\n", encoding="utf-8", newline="\n")
         os.symlink("/etc/hosts", self.root / "GEMINI.md")
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -209,7 +217,7 @@ class LinkSafetyTests(unittest.TestCase):
 
     def test_whole_directory_skills_link_into_agents_is_replaced_by_a_real_directory(self):
         (self.root / "agents" / "skills" / "chat").mkdir(parents=True)
-        (self.root / "agents" / "skills" / "chat" / "SKILL.md").write_text("old chat\n")
+        (self.root / "agents" / "skills" / "chat" / "SKILL.md").write_text("old chat\n", encoding="utf-8", newline="\n")
         (self.root / ".claude").mkdir()
         os.symlink("../agents/skills", self.root / ".claude" / "skills")
         _update(self.root)
@@ -235,70 +243,191 @@ class LinkSafetyTests(unittest.TestCase):
         _skill_layout.remove_legacy_links(self.root)
         self.assertTrue(os.path.lexists(outside / "skills" / "x"))
 
-class RootAgentsMdTests(unittest.TestCase):
+class RootRulesTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name) / "proj"
         self.root.mkdir()
 
-    def test_install_writes_a_real_root_agents_md_and_no_links(self):
-        _install(self.root)
-        agents_md = self.root / "AGENTS.md"
-        bob_agents = self.root / "agents" / "BOB_AGENTS.md"
-        self.assertTrue(agents_md.is_file() and not agents_md.is_symlink())
-        self.assertIn("agents/BOB_AGENTS.md", agents_md.read_text())
-        self.assertTrue(bob_agents.is_file() and not bob_agents.is_symlink())
-        self.assertIn("Core Operational Principles", bob_agents.read_text())
-        self.assertFalse((self.root / "agents" / "AGENTS.md").exists())
-        self.assertFalse(os.path.lexists(self.root / "agents" / "AGENT.md"))
+    def _capture(self, fn, *args, **kwargs) -> "tuple[int, str, str]":
+        out, err, code = io.StringIO(), io.StringIO(), 0
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                fn(*args, **kwargs)
+            except SystemExit as exc:
+                code = int(exc.code) if exc.code is not None else 0
+        return code, out.getvalue(), err.getvalue()
+
+    def test_install_creates_all_three_root_files_no_bob_agents_and_no_notice_on_create(self):
+        code, out, err = self._capture(_bob_manage.install, self.root)
+        self.assertEqual((code, err), (0, ""))
         self.assertEqual(_symlinks(self.root), [])
-
-    def test_update_creates_root_agents_md_when_missing(self):
-        _install(self.root)
-        (self.root / "AGENTS.md").unlink()
-        _update(self.root)
-        self.assertIn("agents/BOB_AGENTS.md", (self.root / "AGENTS.md").read_text())
-        self.assertIn(
-            "Core Operational Principles", (self.root / "agents" / "BOB_AGENTS.md").read_text()
-        )
-
-    def test_dangling_legacy_symlink_is_replaced_with_the_pointer(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp)
-            _install(target)
-            (target / "AGENTS.md").unlink()
-            os.symlink("agents/AGENTS.md", target / "AGENTS.md")
-            _update(target)
-            self.assertFalse((target / "AGENTS.md").is_symlink())
-            self.assertIn("agents/BOB_AGENTS.md", (target / "AGENTS.md").read_text())
-
-    def test_place_bob_agents_md_refuses_symlinks_and_supports_dry_run(self):
-        (self.root / "agents").mkdir()
-        outside = Path(self._tmp.name) / "outside.md"
-        outside.write_text("DO NOT TOUCH\n")
-        os.symlink(outside, self.root / "agents" / "BOB_AGENTS.md")
-        with self.assertRaises(_skill_layout.SkillLayoutError):
-            _skill_layout.place_bob_agents_md(self.root, _bob_manage.templates_dir())
-        self.assertEqual(outside.read_text(), "DO NOT TOUCH\n")
-
-        (self.root / "agents" / "BOB_AGENTS.md").unlink()
-        actions = _skill_layout.place_bob_agents_md(
-            self.root, _bob_manage.templates_dir(), dry_run=True
-        )
-        self.assertEqual(len(actions), 1)
         self.assertFalse((self.root / "agents" / "BOB_AGENTS.md").exists())
+        self.assertFalse((self.root / "agents" / "AGENTS.md").exists())
 
-    def test_update_installs_the_current_root_agents_md_over_whatever_is_there(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp)
-            (target / "AGENTS.md").write_text("old Bob rules\n")
-            _install(target)
-            expected = _skill_layout.ROOT_AGENTS_POINTER_TEXT
-            self.assertEqual((target / "AGENTS.md").read_text(), expected)
-            (target / "AGENTS.md").write_text("edited\n")
-            _update(target)
-            self.assertEqual((target / "AGENTS.md").read_text(), expected)
+        agents_text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("Core Operational Principles", agents_text)
+        self.assertIn("bob-init", agents_text)
+        self.assertIn("Delegate to Persona Subagents", agents_text)
+        self.assertNotIn("BOB_AGENTS", agents_text)
+        self.assertNotIn(b"\r", (self.root / "AGENTS.md").read_bytes())
+
+        # Stub order (STORY-AGS-2 AC 1): @-free sentence, @AGENTS.md, marker.
+        for name, harness in (("CLAUDE.md", "Claude Code"), ("GEMINI.md", "Gemini CLI")):
+            raw = (self.root / name).read_bytes()
+            self.assertNotIn(b"\r", raw)
+            lines = [ln for ln in raw.decode("utf-8").splitlines() if ln.strip()]
+            self.assertEqual(len(lines), 3, name)
+            self.assertIn(harness, lines[0])
+            self.assertIn("agents/PROJECT.md", lines[0])
+            self.assertNotIn("@", lines[0])
+            self.assertEqual(lines[1], "@AGENTS.md")
+            self.assertIn("Installed by bobp", lines[2])
+
+        # Pure creates never trigger an overwrite notice.
+        self.assertNotIn("Replaced ", out)
+        self.assertNotIn("Will replace ", out)
+        # Root files are not listed in agents/.bobp-inventory (ADR-AGS-3).
+        inv = (self.root / "agents" / ".bobp-inventory").read_text(encoding="utf-8")
+        for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
+            self.assertNotIn(name, inv)
+
+    def test_overwrite_creates_no_bak_keeps_existing_bak_and_prints_apply_notice_in_order(self):
+        _write(self.root / "CLAUDE.md", "my custom claude rules\n")
+        _write(self.root / "GEMINI.md", "my custom gemini rules\n")
+        _write(self.root / "CLAUDE.md.bak", "pre-existing backup\n")
+
+        code, out, err = self._capture(_bob_manage.install, self.root)
+        self.assertEqual((code, err), (0, ""))
+
+        # Overwritten with packaged stubs, no new .bak created, existing .bak untouched.
+        self.assertIn("@AGENTS.md", (self.root / "CLAUDE.md").read_text(encoding="utf-8"))
+        self.assertIn("@AGENTS.md", (self.root / "GEMINI.md").read_text(encoding="utf-8"))
+        self.assertEqual((self.root / "CLAUDE.md.bak").read_text(encoding="utf-8"), "pre-existing backup\n")
+        self.assertFalse((self.root / "GEMINI.md.bak").exists())
+        self.assertFalse((self.root / "AGENTS.md.bak").exists())
+
+        # Root-rules lines sit last in the action list, directly above Apply complete:.
+        lines = out.splitlines()
+        apply_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Apply complete:"))
+        self.assertEqual(lines[apply_idx - 3].strip(), "+ AGENTS.md")
+        self.assertEqual(lines[apply_idx - 2].strip(), "~ CLAUDE.md")
+        self.assertEqual(lines[apply_idx - 1].strip(), "~ GEMINI.md")
+
+        # Notice names ONLY replaced files (not AGENTS.md), immediately after Apply complete:
+        # and before .gitignore / Codex note.
+        notice_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Replaced "))
+        self.assertEqual(notice_idx, apply_idx + 1)
+        self.assertIn("Replaced CLAUDE.md, GEMINI.md with the Bob Protocol rules.", lines[notice_idx])
+        self.assertNotIn("Replaced AGENTS.md", lines[notice_idx])
+        self.assertIn("If it was committed, recover your previous text from git:  git show HEAD:CLAUDE.md", out)
+        self.assertIn("Keep project facts in agents/PROJECT.md (bobp never rewrites it).", out)
+        self.assertIn(f"Preview this next time with: bobp update {self.root} --dry-run", out)
+        codex_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Note (Codex):"))
+        self.assertLess(notice_idx, codex_idx)
+
+    def test_dry_run_notice_for_update_and_install_writes_nothing_and_makes_no_git_claim(self):
+        _write(self.root / "CLAUDE.md", "my claude notes\n")
+        _write(self.root / "GEMINI.md", "my gemini notes\n")
+
+        for label, fn in (
+            ("update", lambda: _bob_manage.update(self.root, dry_run=True)),
+            ("install", lambda: _bob_manage.install(self.root, dry_run=True)),
+        ):
+            with self.subTest(cmd=label):
+                code, out, err = self._capture(fn)
+                self.assertEqual((code, err), (0, ""))
+                self.assertFalse((self.root / "agents").exists())
+                self.assertEqual((self.root / "CLAUDE.md").read_text(encoding="utf-8"), "my claude notes\n")
+                self.assertEqual((self.root / "GEMINI.md").read_text(encoding="utf-8"), "my gemini notes\n")
+
+                lines = out.splitlines()
+                plan_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Plan:"))
+                notice_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Will replace "))
+                self.assertEqual(notice_idx, plan_idx + 1)
+                self.assertIn("Will replace CLAUDE.md, GEMINI.md with the Bob Protocol rules.", lines[notice_idx])
+                self.assertIn("Commit these files first, or copy out anything you want to keep", out)
+                self.assertNotIn("git show", out)
+                self.assertNotIn("Run `bobp tldr`", out)
+                if label == "install":
+                    self.assertIn("previewing BobProtocol install", out)
+                    codex_idx = next(i for i, ln in enumerate(lines) if ln.startswith("Note (Codex):"))
+                    self.assertLess(notice_idx, codex_idx)
+
+    def test_install_dry_run_over_existing_agents_refuses_with_exit_1(self):
+        (self.root / "agents").mkdir()
+        code, _, err = self._capture(_bob_manage.install, self.root, dry_run=True)
+        self.assertEqual(code, 1)
+        self.assertIn("already exists", err)
+
+        res = subprocess.run(
+            [sys.executable, "-m", "bobp.cli", "install", "--dry-run", str(self.root)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "BOBP_NO_VERSION_CHECK": "1"},
+        )
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("already exists", res.stderr)
+
+    def test_directory_at_root_rule_is_skipped_with_exact_message_and_exit_0(self):
+        (self.root / "AGENTS.md").mkdir()
+        (self.root / "AGENTS.md" / "keep.txt").write_text("keep\n", encoding="utf-8", newline="\n")
+
+        code, out, err = self._capture(_bob_manage.install, self.root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertTrue((self.root / "AGENTS.md" / "keep.txt").is_file())
+        self.assertIn(
+            "! AGENTS.md  (is a directory; rules not installed — rename it and re-run bobp update)",
+            out,
+        )
+        self.assertTrue((self.root / "CLAUDE.md").is_file())
+        self.assertTrue((self.root / "GEMINI.md").is_file())
+
+    def test_symlink_at_root_rule_is_replaced_without_touching_target(self):
+        outside = Path(self._tmp.name) / "outside_secret.md"
+        _write(outside, "DO NOT TOUCH\n")
+        os.symlink(outside, self.root / "CLAUDE.md")
+        (self.root / "agents").mkdir()
+        _write(self.root / "agents" / "AGENTS.md", "legacy\n")
+        os.symlink("agents/AGENTS.md", self.root / "GEMINI.md")
+
+        code, _, err = self._capture(_bob_manage.update, self.root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertFalse((self.root / "CLAUDE.md").is_symlink())
+        self.assertFalse((self.root / "GEMINI.md").is_symlink())
+        self.assertIn("@AGENTS.md", (self.root / "CLAUDE.md").read_text(encoding="utf-8"))
+        self.assertIn("@AGENTS.md", (self.root / "GEMINI.md").read_text(encoding="utf-8"))
+        self.assertEqual(outside.read_text(encoding="utf-8"), "DO NOT TOUCH\n")
+
+    def test_retired_bob_agents_md_is_deleted_on_update(self):
+        _install(self.root)
+        retired = self.root / "agents" / "BOB_AGENTS.md"
+        _write(retired, "old rules\n")
+        code, out, err = self._capture(_bob_manage.update, self.root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertFalse(retired.exists())
+        self.assertIn("  - agents/BOB_AGENTS.md", out)
+
+    def test_crlf_checkout_is_idempotent_and_second_update_has_no_actions_or_notice(self):
+        _install(self.root)
+        for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md"):
+            p = self.root / name
+            crlf = p.read_bytes().replace(b"\n", b"\r\n")
+            p.write_bytes(crlf)
+
+        code, out, err = self._capture(_bob_manage.update, self.root)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("No changes.", out)
+        self.assertNotIn("Replaced ", out)
+        # CRLF bytes were not churned.
+        self.assertIn(b"\r\n", (self.root / "AGENTS.md").read_bytes())
+
+        # diff also treats CRLF-normalised root files as clean.
+        diff_code, diff_out, diff_err = self._capture(_bob_manage.diff, self.root)
+        self.assertEqual((diff_code, diff_err), (0, ""))
+        self.assertNotIn("Files differ:", diff_out)
+        self.assertNotIn("Only in template:", diff_out)
 
 
 if __name__ == "__main__":

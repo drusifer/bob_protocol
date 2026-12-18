@@ -93,7 +93,7 @@ Analyze the request and route to the best persona:
 For multi-step workflows, use a Bloop command instead: `*fix`, `*impl`, `*qa`, `*review`, `*plan sprint`.
 
 ### Step 4: Load Persona and Execute
-Spawn the persona's subagent to run the command (see "Delegate to Persona Subagents" in `agents/BOB_AGENTS.md`; the user has asked for this). Adopt the persona yourself only if you are already that subagent, the task is trivial, or the harness has no subagents. Whoever runs the command:
+Spawn the persona's subagent to run the command (see "Delegate to Persona Subagents" in root `AGENTS.md`; the user has asked for this). Adopt the persona yourself only if you are already that subagent, the task is trivial, or the harness has no subagents. Whoever runs the command:
 
 1. Reads the role skill, `.agents/skills/<role>/SKILL.md`
 2. Loads the persona's state: `agents/<name>/state.md` (context, current task, and resume plan in one file)

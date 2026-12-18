@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from . import _skill_layout, _subagent_layout
+from ._tools import find_tool, missing_message
 from . import persona_eval_workspace as workspace
 from .persona_eval_workspace import baseline_request
 
@@ -275,10 +276,10 @@ def extract_rubric_criteria(
 def create_test_project(project: Path) -> None:
     """Create a tiny real project directory for bobp install."""
     project.mkdir(parents=True)
-    (project / "README.md").write_text("# Persona eval fixture\n\nDisposable project for BobProtocol evaluation.\n")
+    (project / "README.md").write_text("# Persona eval fixture\n\nDisposable project for BobProtocol evaluation.\n", encoding="utf-8", newline="\n")
     (project / "pyproject.toml").write_text(
         '[project]\nname = "bobp-persona-eval-fixture"\nversion = "0.1.0"\nrequires-python = ">=3.10"\n'
-    )
+    , encoding="utf-8", newline="\n")
 
 
 def install_local_bobp(project: Path, temp_root: Path) -> None:
@@ -296,6 +297,7 @@ def install_local_bobp(project: Path, temp_root: Path) -> None:
     env.update(
         {
             "HOME": str(isolated_home),
+            "USERPROFILE": str(isolated_home),  # Windows reads this instead of HOME
             "CODEX_HOME": str(codex_home),
             # Prevent optional global integrations during fixture setup.
             "PATH": str(isolated_path),
@@ -309,7 +311,7 @@ def install_local_bobp(project: Path, temp_root: Path) -> None:
         cwd=project,
         env=env,
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         check=False,
     )
     if result.returncode:
@@ -343,7 +345,7 @@ def expose_codex_skills(project: Path, required: str | None = "bob") -> None:
 
 def _npm_command(*args: str) -> list[str] | None:
     """Return an npm argv that also works when Windows resolves npm.cmd."""
-    npm = shutil.which("npm")
+    npm = find_tool("npm")
     if not npm:
         return None
     if os.name == "nt" and Path(npm).suffix.lower() in {".cmd", ".bat"}:
@@ -353,12 +355,15 @@ def _npm_command(*args: str) -> list[str] | None:
 
 def check_node_prerequisites() -> str | None:
     """Return a user-facing error when the required Node.js/npm runtime is unavailable."""
-    node = shutil.which("node")
+    node = find_tool("node")
     if not node:
-        return "persona-eval requires Node.js >=22.22.0 and npm. Install Node.js from https://nodejs.org/ and retry."
+        return (
+            "persona-eval requires Node.js >=22.22.0 and npm. Install Node.js from https://nodejs.org/.\n"
+            + missing_message("node")
+        )
 
     try:
-        result = subprocess.run([node, "--version"], capture_output=True, text=True, check=False)
+        result = subprocess.run([node, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     except OSError as exc:
         return f"Could not run Node.js at {node}: {exc}. Install Node.js >=22.22.0 and retry."
     match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?", result.stdout.strip())
@@ -369,8 +374,11 @@ def check_node_prerequisites() -> str | None:
     if version < (22, 22, 0):
         reported = result.stdout.strip()
         return f"persona-eval requires Node.js >=22.22.0; found {reported}. Upgrade Node.js and retry."
-    if not shutil.which("npm"):
-        return "persona-eval requires npm, but npm was not found on PATH. Install npm with Node.js >=22.22.0 and retry."
+    if not find_tool("npm"):
+        return (
+            "persona-eval requires npm. Install npm with Node.js >=22.22.0.\n"
+            + missing_message("npm")
+        )
     return None
 
 
@@ -427,7 +435,7 @@ def _global_node_runtime_error(target: str = "codex") -> str | None:
     npm = _npm_command("root", "--global")
     if npm is None:
         return "npm was not found on PATH. Install npm with Node.js >=22.22.0 and retry."
-    result = subprocess.run(npm, capture_output=True, text=True, check=False)
+    result = subprocess.run(npm, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
     if result.returncode:
         detail = result.stderr.strip() or result.stdout.strip() or "npm root --global failed"
         return f"Could not locate globally installed npm packages ({detail}). Run `bobp persona-eval --setup` for instructions."
@@ -449,8 +457,8 @@ def _global_node_runtime_error(target: str = "codex") -> str | None:
             "Required global npm dependencies are missing or have the wrong version: "
             f"{', '.join(missing)}. Run `{_npm_install_hint(dependencies)}` and retry."
         )
-    if shutil.which("promptfoo") is None:
-        return "The global Promptfoo command is not on PATH. Add npm's global executable directory to PATH and retry."
+    if find_tool("promptfoo") is None:
+        return missing_message("promptfoo")
     return None
 
 
@@ -482,14 +490,14 @@ def _fixture_project_context(project: Path) -> str:
             if path.is_file()
         )
     available_files.sort()
-    git = shutil.which("git")
+    git = find_tool("git")
     git_worktree_available = False
     if git:
         result = subprocess.run(
             [git, "rev-parse", "--is-inside-work-tree"],
             cwd=project,
             capture_output=True,
-            text=True,
+            text=True, encoding="utf-8", errors="replace",
             check=False,
         )
         git_worktree_available = result.returncode == 0 and result.stdout.strip() == "true"
@@ -550,7 +558,7 @@ def build_config(
     instructions = "\n\n".join(persona_texts.values())
     assertion_config: dict[str, Any] = {
         "scenario": scenario,
-        "artifact_path": str(_project_path(project, artifact)),
+        "artifact_path": _project_path(project, artifact).as_posix(),
         "artifact_relative_path": artifact,
         "project_context": project_context,
         "persona": suite["persona"],
@@ -637,7 +645,7 @@ def _execute_promptfoo(
 ) -> int | None:
     """Run Promptfoo once for `config`; return its exit code, or None if promptfoo is missing."""
     config_path = run_dir / "promptfooconfig.json"
-    config_path.write_text(json.dumps(config, indent=2) + "\n")
+    config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n")
     isolated_tmp = run_dir / "tmp"
     isolated_tmp.mkdir(exist_ok=True)
     env = os.environ.copy()
@@ -652,9 +660,9 @@ def _execute_promptfoo(
     # Started from inside a Claude Code session, the agent must not think it is nested.
     for name in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"):
         env.pop(name, None)
-    promptfoo = shutil.which("promptfoo")
+    promptfoo = find_tool("promptfoo")
     if not promptfoo:
-        print("The global Promptfoo command is not on PATH. Add npm's global executable directory to PATH and retry.", file=sys.stderr)
+        print(missing_message("promptfoo"), file=sys.stderr)
         return None
     command = [
         promptfoo,
@@ -751,7 +759,7 @@ def _run_baseline(
     base_dir.mkdir()
     project = base_dir / "project"
     prepare_baseline_project(project, base_dir, suite["skill"], snapshot)
-    rubric_text = extract_rubric(_project_path(project, suite["rubric"]).read_text())
+    rubric_text = extract_rubric(_project_path(project, suite["rubric"]).read_text(encoding="utf-8"))
     config = build_config(
         suite,
         project,
@@ -828,7 +836,7 @@ def run_suite(
 
         artifact_path = _project_path(project, suite["artifact"])
         rubric_path = _project_path(project, suite["rubric"])
-        rubric_text = extract_rubric(rubric_path.read_text())
+        rubric_text = extract_rubric(rubric_path.read_text(encoding="utf-8"))
         project_context = _fixture_project_context(project)
         config = build_config(
             suite, project, rubric_text, project_context, target=target, model=model
@@ -880,7 +888,7 @@ def _snapshot_packaged_skill(skill: str, skill_workspace: Path) -> None:
         compiled = _subagent_layout.compile_subagents(templates)
         for name, rel in _persona_snapshot_files(skill).items():
             if rel in compiled:
-                (staging / name).write_text(compiled[rel], encoding="utf-8")
+                (staging / name).write_text(compiled[rel], encoding="utf-8", newline="\n")
     try:
         workspace.snapshot_skill(staging, skill_workspace)
     finally:

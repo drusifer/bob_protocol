@@ -34,15 +34,17 @@ from pathlib import Path
 
 try:
     import fcntl
-except ImportError:  # pragma: no cover - Windows fallback
+    msvcrt = None
+except ImportError:  # Windows: no fcntl, use msvcrt byte-range locking
     fcntl = None
+    import msvcrt
 
 try:
     from . import chat_diagram  # imported as bobp.tools.chat
-    from ._common import SafeIOError, find_project_root, printable
+    from ._common import SafeIOError, find_project_root, printable, open_nofollow, replace_with_retry
 except ImportError:
     import chat_diagram  # run directly as a script
-    from _common import SafeIOError, find_project_root, printable
+    from _common import SafeIOError, find_project_root, printable, open_nofollow, replace_with_retry
 
 
 INBOX_DIR_NAME = ".chat-inbox"
@@ -119,16 +121,51 @@ def _validate_chat_file_not_symlink(chat_md: Path) -> None:
         raise SafeIOError(f"{printable(str(chat_md))} is not a regular file; refusing to write to it.")
 
 
+# Windows byte-range locks are mandatory, so lock one byte far past EOF where no
+# reader or writer of CHAT.md ever touches; the lock only elects the leader.
+_WIN_LOCK_OFFSET = 0x7FFFFFFF
+
+
+def _try_lock(fd: int) -> None:
+    """Take the exclusive non-blocking leader lock on `fd`; raise BlockingIOError if held."""
+    if fcntl is not None:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return
+    try:
+        os.lseek(fd, _WIN_LOCK_OFFSET, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    except OSError as exc:
+        if exc.errno in (errno.EACCES, errno.EDEADLOCK):
+            raise BlockingIOError(exc.errno, "leader lock held") from exc
+        raise
+    finally:
+        os.lseek(fd, 0, os.SEEK_SET)
+
+
+def _unlock(fd: int) -> None:
+    """Release the leader lock taken by `_try_lock`."""
+    if fcntl is not None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return
+    try:
+        os.lseek(fd, _WIN_LOCK_OFFSET, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    except OSError:
+        pass  # closing the fd releases it anyway
+    finally:
+        os.lseek(fd, 0, os.SEEK_SET)
+
+
 def _open_chat_fd(chat_md: Path) -> int:
     """Open `chat_md` for read/write (creating if missing), refusing symlinks/non-regular files."""
     flags = (
         os.O_RDWR
         | os.O_CREAT
-        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
         | getattr(os, "O_NONBLOCK", 0)
     )
     try:
-        fd = os.open(chat_md, flags, 0o666)
+        fd = open_nofollow(chat_md, flags, 0o666)
     except OSError as exc:
         if exc.errno == errno.ELOOP:
             raise SafeIOError(
@@ -153,7 +190,7 @@ def _open_chat_fd(chat_md: Path) -> int:
 
 def _drop_message(inbox_dir: Path, payload: bytes) -> Path:
     """Atomically write `payload` to `<inbox_dir>/<ns>-<pid>-<rand>.msg` via `.tmp` + `os.replace`."""
-    open_flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0)
+    open_flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 
     for _ in range(MAX_DROP_RETRIES):
         _validate_dir(inbox_dir, must_exist=False)
@@ -186,7 +223,7 @@ def _drop_message(inbox_dir: Path, payload: bytes) -> Path:
                 _write_all(tmp_fd, payload)
             finally:
                 os.close(tmp_fd)
-            os.replace(tmp_path, msg_path)
+            replace_with_retry(tmp_path, msg_path)
             return msg_path
         except BaseException:
             with contextlib.suppress(OSError):
@@ -221,9 +258,9 @@ def _has_pending_messages(inbox_dir: Path) -> bool:
 
 def _read_msg_safely(msg_path: Path) -> "str | None":
     """Read a queued `.msg` file safely (O_NOFOLLOW | O_NONBLOCK, S_ISREG, <= MAX_MSG_BYTES)."""
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(msg_path, flags)
+        fd = open_nofollow(msg_path, flags)
     except FileNotFoundError:
         return None
     except OSError as exc:
@@ -316,27 +353,13 @@ def write_message(chat_file, formatted_line, overwrite_last_make_build, *, regen
     _validate_dir(chat_md.parent, must_exist=True)
     _validate_chat_file_not_symlink(chat_md)
 
-    if fcntl is None:  # pragma: no cover - Windows fallback
-        fd = _open_chat_fd(chat_md)
-        try:
-            action = _apply_entry_locked(
-                fd,
-                formatted_line,
-                allow_replace_make_build=overwrite_last_make_build,
-            )
-        finally:
-            os.close(fd)
-        if regenerate_diagram:
-            _regenerate_diagram_safely(chat_md)
-        return action
-
     inbox_dir = chat_md.parent / INBOX_DIR_NAME
     own_msg_path = _drop_message(inbox_dir, formatted_line.encode("utf-8"))
 
     fd = _open_chat_fd(chat_md)
     try:
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            _try_lock(fd)
         except BlockingIOError:
             # Another process is already the active leader and will drain our `.msg`.
             return "Appended to"
@@ -372,13 +395,13 @@ def write_message(chat_file, formatted_line, overwrite_last_make_build, *, regen
 
                 _try_remove_empty_inbox(inbox_dir)
             finally:
-                fcntl.flock(fd, fcntl.LOCK_UN)
+                _unlock(fd)
 
             # Post-unlock race guard: re-elect once if a loser dropped a `.msg` right before LOCK_UN.
             if not _has_pending_messages(inbox_dir):
                 break
             try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                _try_lock(fd)
             except BlockingIOError:
                 break
 
@@ -388,7 +411,9 @@ def write_message(chat_file, formatted_line, overwrite_last_make_build, *, regen
 
 
 def main():
-    from ._common import EXIT_CODES_EPILOG
+    from ._common import EXIT_CODES_EPILOG, ensure_utf8_streams
+
+    ensure_utf8_streams()  # `python -m bobp.tools.chat` (used by `bobp make`) bypasses bobp.cli
 
     parser = argparse.ArgumentParser(
         prog="bobp chat",
@@ -397,7 +422,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("message", help="The message content max 512 characters")
-    parser.add_argument("--persona", "-p", default=os.environ.get("USER", "User"), help="Persona name (default: $USER)")
+    parser.add_argument("--persona", "-p", default=os.environ.get("USER") or os.environ.get("USERNAME") or "User", help="Persona name (default: $USER)")
     parser.add_argument("--cmd", "-c", default="chat", help="Command prefix (default: chat)")
     parser.add_argument("--to", "-t", action="append", help="Name of intended recipient. Can be provided multiple times. (default: all)")
 

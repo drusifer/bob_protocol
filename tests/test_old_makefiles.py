@@ -23,10 +23,10 @@ class OldMakefileTests(unittest.TestCase):
 
     def write(self, **files):
         for name, text in files.items():
-            (self.root / name.replace("_", ".")).write_text(text)
+            (self.root / name.replace("_", ".")).write_text(text, encoding="utf-8", newline="\n")
 
     def tree(self):
-        return {p.name: p.read_text() for p in self.root.iterdir() if p.is_file()}
+        return {p.name: p.read_text(encoding="utf-8") for p in self.root.iterdir() if p.is_file()}
 
     def apply(self):
         planned = remove_old_makefiles(self.root, dry_run=True)
@@ -68,11 +68,11 @@ class OldMakefileTests(unittest.TestCase):
 
     def test_links_are_never_followed(self):
         outside = self.root / "elsewhere"
-        outside.write_text(BOB)
+        outside.write_text(BOB, encoding="utf-8", newline="\n")
         os.symlink(outside, self.root / "Makefile")
         self.assertEqual(remove_old_makefiles(self.root), [])
         self.assertTrue((self.root / "Makefile").is_symlink())
-        self.assertEqual(outside.read_text(), BOB)
+        self.assertEqual(outside.read_text(encoding="utf-8"), BOB)
 
     def test_update_runs_the_cleanup(self):
         with redirect_stdout(io.StringIO()):
@@ -82,7 +82,7 @@ class OldMakefileTests(unittest.TestCase):
         with redirect_stdout(out):
             _bob_manage.update(self.root)
         self.assertIn("  - Makefile.bob", out.getvalue())
-        self.assertEqual((self.root / "Makefile").read_text(), MINE)
+        self.assertEqual((self.root / "Makefile").read_text(encoding="utf-8"), MINE)
 
 
 if __name__ == "__main__":

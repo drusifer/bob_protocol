@@ -17,7 +17,7 @@ def _project(root: Path, stamp: "str | bytes | None") -> Path:
     agents = root / "agents"
     agents.mkdir(parents=True)
     if isinstance(stamp, str):
-        (agents / ".bobp-inventory").write_text(f"version: {stamp}")
+        (agents / ".bobp-inventory").write_text(f"version: {stamp}", encoding="utf-8", newline="\n")
     elif isinstance(stamp, bytes):
         (agents / ".bobp-inventory").write_bytes(b"version: " + stamp)
     return root
@@ -148,9 +148,14 @@ class SafetyTests(unittest.TestCase):
     def test_path_with_spaces_and_metacharacters_is_shell_quoted(self):
         root = _project(self.base / "my proj; rm -rf $HOME", "1.0.0\n")
         out = _check(root)
-        import shlex
+        if os.name == "nt":
+            # cmd.exe has no single quotes; double quotes work there and in PowerShell.
+            self.assertIn(f'"{root}"', out)
+            self.assertNotIn("'", out.split("Run:")[1])
+        else:
+            import shlex
 
-        self.assertIn(shlex.quote(str(root)), out)
+            self.assertIn(shlex.quote(str(root)), out)
 
     def test_control_characters_in_path_are_stripped(self):
         root = _project(self.base / "ev\x1b[31mil", "1.0.0\n")
@@ -201,7 +206,7 @@ class SafetyTests(unittest.TestCase):
     def test_symlink_to_a_real_current_stamp_is_still_not_trusted(self):
         root = _project(self.base / "p", None)
         real = self.base / "elsewhere"
-        real.write_text("9.9.9\n")
+        real.write_text("9.9.9\n", encoding="utf-8", newline="\n")
         os.symlink(real, root / "agents" / ".bobp-inventory")
         self.assertIn("unrecorded", _check(root))
 
@@ -210,7 +215,7 @@ class SafetyTests(unittest.TestCase):
         before = sorted(str(p) for p in root.rglob("*"))
         _check(root)
         self.assertEqual(sorted(str(p) for p in root.rglob("*")), before)
-        self.assertEqual((root / "agents" / ".bobp-inventory").read_text(), "version: 1.0.0\n")
+        self.assertEqual((root / "agents" / ".bobp-inventory").read_text(encoding="utf-8"), "version: 1.0.0\n")
 
     def test_unexpected_errors_are_swallowed(self):
         root = _project(self.base / "p", "1.0.0\n")
@@ -277,7 +282,7 @@ class DispatcherIntegrationTests(unittest.TestCase):
             self.assertIn("bobp update", err)
 
     def test_notice_stops_once_the_stamp_is_current(self):
-        (self.root / "agents" / ".bobp-inventory").write_text(f"{bobp.__version__}\n")
+        (self.root / "agents" / ".bobp-inventory").write_text(f"{bobp.__version__}\n", encoding="utf-8", newline="\n")
         _, _, err = self._run(["chat"])
         self.assertEqual(err, "")
 

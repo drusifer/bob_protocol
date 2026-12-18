@@ -55,7 +55,7 @@ class _Project(unittest.TestCase):
         """Add the bobp-owned persona skill directories an older version installed."""
         for name in names:
             (self.skills / name).mkdir()
-            (self.skills / name / "SKILL.md").write_text("old persona skill\n")
+            (self.skills / name / "SKILL.md").write_text("old persona skill\n", encoding="utf-8", newline="\n")
         _skill_layout.write_manifest(
             self.root / "agents", _skill_layout.read_manifest(self.root / "agents") | set(names)
         )
@@ -85,19 +85,19 @@ class RemovalTests(_Project):
     def test_persona_names_are_removed_whatever_they_are_without_following_links(self):
         outside = self.tmp / "outside"
         outside.mkdir()
-        (outside / "SKILL.md").write_text("outside\n")
+        (outside / "SKILL.md").write_text("outside\n", encoding="utf-8", newline="\n")
         (self.skills / "neo").mkdir()
-        (self.skills / "neo" / "SKILL.md").write_text("not in the manifest\n")
+        (self.skills / "neo" / "SKILL.md").write_text("not in the manifest\n", encoding="utf-8", newline="\n")
         os.symlink(outside, self.skills / "trin")
-        (self.skills / "mouse").write_text("a file\n")
+        (self.skills / "mouse").write_text("a file\n", encoding="utf-8", newline="\n")
         self.assertEqual(_run(_bob_manage.update, self.root)[0], 0)
         for name in ("neo", "trin", "mouse"):
             self.assertFalse(os.path.lexists(self.skills / name), name)
-        self.assertEqual((outside / "SKILL.md").read_text(), "outside\n")
+        self.assertEqual((outside / "SKILL.md").read_text(encoding="utf-8"), "outside\n")
 
     def test_update_paves_over_everything_bobp_ships_and_keeps_memory(self):
         outside = self.tmp / "outside"
-        outside.write_text("outside\n")
+        outside.write_text("outside\n", encoding="utf-8", newline="\n")
         keep = {
             "agents/neo/state.md": "neo memory\n",
             "agents/neo/notes.md": "neo notes\n",
@@ -114,18 +114,19 @@ class RemovalTests(_Project):
             ".claude/agents/neo.md",
             ".codex/agents/neo.toml",
             ".gemini/agents/neo.md",
-            "agents/BOB_AGENTS.md",
+            "CLAUDE.md",
+            "GEMINI.md",
             "agents/bob/HELP.md",
             "agents/docs/STARTUP.md",
             "AGENTS.md",
             "agents/templates/_template_task.md",
         )
-        original = {rel: (self.root / rel).read_text() for rel in paved}
+        original = {rel: (self.root / rel).read_text(encoding="utf-8") for rel in paved}
         for rel, text in keep.items():
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / rel).write_text(text)
+            (self.root / rel).write_text(text, encoding="utf-8", newline="\n")
         for rel in paved:
-            (self.root / rel).write_text("stale or edited\n")
+            (self.root / rel).write_text("stale or edited\n", encoding="utf-8", newline="\n")
         # Nothing bobp ships is skipped because the manifests are gone or a link sits there.
         self.manifest.unlink()
         linked = self.root / ".agents" / "skills" / "chat" / "SKILL.md"
@@ -139,14 +140,14 @@ class RemovalTests(_Project):
         self.assertEqual((code, err), (0, ""))
         self.assertNotIn("not installed by bobp", out)
         for rel, text in original.items():
-            self.assertEqual((self.root / rel).read_text(), text, rel)
+            self.assertEqual((self.root / rel).read_text(encoding="utf-8"), text, rel)
         for rel, text in keep.items():
             if rel == "agents/CHAT.md":
-                self.assertIn("chat history", (self.root / rel).read_text())
+                self.assertIn("chat history", (self.root / rel).read_text(encoding="utf-8"))
             else:
-                self.assertEqual((self.root / rel).read_text(), text, rel)
+                self.assertEqual((self.root / rel).read_text(encoding="utf-8"), text, rel)
         self.assertTrue(linked.is_file() and not linked.parent.is_symlink())
-        self.assertEqual(outside.read_text(), "outside\n")
+        self.assertEqual(outside.read_text(encoding="utf-8"), "outside\n")
 
     def test_skills_bobp_no_longer_ships_are_removed(self):
         (self.skills / "retired").mkdir()
@@ -159,11 +160,11 @@ class RemovalTests(_Project):
     def test_links_inside_a_removed_directory_are_not_followed(self):
         victim = self.tmp / "victim"
         victim.mkdir()
-        (victim / "keep").write_text("keep\n")
+        (victim / "keep").write_text("keep\n", encoding="utf-8", newline="\n")
         self.make_sprint5(["neo"])
         os.symlink(victim, self.skills / "neo" / "link")
         self.assertEqual(_run(_bob_manage.update, self.root)[0], 0)
-        self.assertEqual((victim / "keep").read_text(), "keep\n")
+        self.assertEqual((victim / "keep").read_text(encoding="utf-8"), "keep\n")
 
     def test_diff_and_pull_work_on_a_project_not_yet_migrated(self):
         self.make_sprint5()
@@ -178,7 +179,7 @@ class RemovalTests(_Project):
     def test_update_leaves_everything_outside_the_project_alone(self):
         home = self.tmp / "home"
         (home / ".codex" / "skills").mkdir(parents=True)
-        (home / ".codex" / "config.toml").write_text("mine\n")
+        (home / ".codex" / "config.toml").write_text("mine\n", encoding="utf-8", newline="\n")
         os.symlink(self.root / "agents" / "neo", home / ".codex" / "skills" / "neo")
         before = _snapshot(home)
         with patch.dict(os.environ, {"HOME": str(home), "CODEX_HOME": str(home / ".codex")}):
@@ -200,6 +201,7 @@ class PackageTests(_Project):
 
     def test_old_instructions_and_dropped_files_are_destroyed(self):
         old = (
+            "agents/BOB_AGENTS.md",
             "agents/DOCUMENTATION_INDEX.md",
             "agents/oracle/.archive_COMMANDS.md",
             "agents/_CORE_PROTOCOL.md",
@@ -213,14 +215,14 @@ class PackageTests(_Project):
         mine = ("agents/neo/context.md", "agents/tools/mine.py", "agents/templates/mine.md")
         for rel in old + mine:
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / rel).write_text("old\n")
+            (self.root / rel).write_text("old\n", encoding="utf-8", newline="\n")
         manifest = self.manifest
         manifest.write_text(
-            manifest.read_text()
+            manifest.read_text(encoding="utf-8")
             + "agents/templates/dropped_later.md\nagents/neo/state.md\n../outside\nagents/../x\n"
-        )
+        , encoding="utf-8", newline="\n")
         outside = self.tmp / "outside"
-        outside.write_text("outside\n")
+        outside.write_text("outside\n", encoding="utf-8", newline="\n")
         self.assertEqual(_run(_bob_manage.update, self.root)[0], 0)
         for rel in old:
             self.assertFalse((self.root / rel).exists(), rel)
@@ -251,11 +253,11 @@ class HostileTreeTests(_Project):
 
     def test_symlinked_manifest(self):
         victim = self.tmp / "victim"
-        victim.write_text("neo\n")
+        victim.write_text("neo\n", encoding="utf-8", newline="\n")
         self.manifest.unlink()
         os.symlink(victim, self.manifest)
         self.assert_aborts_without_writing()
-        self.assertEqual(victim.read_text(), "neo\n")
+        self.assertEqual(victim.read_text(encoding="utf-8"), "neo\n")
 
     def test_fifo_manifest(self):
         self.manifest.unlink()
@@ -263,7 +265,7 @@ class HostileTreeTests(_Project):
         self.assert_aborts_without_writing()
 
     def test_oversized_manifest(self):
-        self.manifest.write_text("neo\n" * 20000)
+        self.manifest.write_text("neo\n" * 20000, encoding="utf-8", newline="\n")
         self.assertEqual(_skill_layout.read_manifest(self.root / "agents"), set())
         self.assert_aborts_without_writing()
 
@@ -292,7 +294,7 @@ class PersonaSourceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmpl = self._template(tmp)
             persona = tmpl / "agents" / "neo" / "PERSONA.md"
-            persona.write_text("no frontmatter\n")
+            persona.write_text("no frontmatter\n", encoding="utf-8", newline="\n")
             with self.assertRaisesRegex(ValueError, r"neo/PERSONA\.md"):
                 _subagent_layout.compile_subagents(tmpl)
             persona.unlink()

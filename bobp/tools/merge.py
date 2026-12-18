@@ -24,6 +24,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+try:
+    from ._common import open_nofollow
+except ImportError:  # run directly as a script
+    from _common import open_nofollow
+
 CHAT_DEFAULT = Path("agents/CHAT.md")
 BLOCK_SEP = "\n---\n"
 MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MiB hard cap (SEC-005)
@@ -115,9 +120,9 @@ def read_regular_file(path: Path, max_bytes: int | None = None) -> tuple[bytes, 
     """Read a regular UTF-8 file without following symlinks or blocking on FIFOs."""
     limit = MAX_FILE_BYTES if max_bytes is None else max_bytes
     label = sanitize(str(path), limit=256)
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(path, flags)
+        fd = open_nofollow(path, flags)
     except OSError as exc:
         raise MergeError(f"Cannot open {label}: {exc.strerror or exc}") from exc
 
@@ -159,11 +164,11 @@ def write_regular_file(
 ) -> None:
     """Write bytes to a regular file without following symlinks or blocking on FIFOs."""
     label = sanitize(str(path), limit=256)
-    flags = os.O_WRONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_WRONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     if create:
         flags |= os.O_CREAT
     try:
-        fd = os.open(path, flags, mode)
+        fd = open_nofollow(path, flags, mode)
     except OSError as exc:
         raise MergeError(f"Cannot open {label} for writing: {exc.strerror or exc}") from exc
 

@@ -14,6 +14,11 @@ TLDR:
     (fail-closed, SEC-005/006/007). Merges preserve unrelated user settings and hooks
     verbatim, declaratively enforce Bob Protocol keys, and treat semantically compliant
     files as no-ops.
+
+    place_allow_rules() merges the bobp permission allow rules into the per-user,
+    git-ignored .claude/settings.local.json (never the shared settings.json). That
+    file is not inventoried or diffed; if it cannot be read or parsed it is left
+    unchanged with a warning instead of aborting the install.
 """
 
 import copy
@@ -27,6 +32,9 @@ from ._skill_layout import Action
 HOOK_COMMAND = "bobp block-compact"
 STOP_HOOK_COMMAND = "bobp block-compact --on-stop"
 MAX_CONFIG_BYTES = 256 * 1024
+
+LOCAL_SETTINGS_RELPATH = ".claude/settings.local.json"
+ALLOW_RULES: "tuple[str, ...]" = ("Bash(bobp *)", "PowerShell(bobp *)")
 
 _CODEX_NOTICE_APPLIED = (
     "Note (Codex): OpenAI Codex CLI requires explicit user trust before project hooks "
@@ -266,6 +274,70 @@ def place_hooks(project: Path, *, dry_run: bool = False) -> "list[Action]":
         if not dry_run:
             write_text_safely(project / spec.rel_path, json.dumps(merged, indent=2) + "\n")
     return actions
+
+
+def place_allow_rules(project: Path, *, dry_run: bool = False) -> "list[Action]":
+    """Merge ALLOW_RULES into the per-user .claude/settings.local.json, non-destructively.
+
+    Creates the file if missing, keeps every existing key and permission entry, adds
+    only missing rules (idempotent). A file that cannot be read safely, is not valid
+    JSON, or has the wrong shape is left unchanged and reported as skipped.
+    """
+    rel = LOCAL_SETTINGS_RELPATH
+
+    def skipped(reason: str) -> "list[Action]":
+        return [Action("skipped", rel, f"{printable(reason, limit=160)}; left unchanged")]
+
+    try:
+        raw = read_regular_strict(project, rel, MAX_CONFIG_BYTES, error_cls=HookLayoutError)
+    except HookLayoutError as exc:
+        return skipped(str(exc))
+    if raw is None:
+        data: "dict[str, object]" = {}
+    elif raw.startswith("\ufeff"):
+        return skipped("has a UTF-8 BOM")
+    else:
+        try:
+            loaded = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            return skipped(f"invalid JSON (line {exc.lineno}, col {exc.colno})")
+        except RecursionError:
+            return skipped("JSON too deeply nested")
+        if not isinstance(loaded, dict):
+            return skipped("top level is not a JSON object")
+        data = loaded
+
+    permissions = data.get("permissions", {})
+    if not isinstance(permissions, dict):
+        return skipped("'permissions' is not a JSON object")
+    allow = permissions.get("allow", [])
+    if not isinstance(allow, list):
+        return skipped("'permissions.allow' is not a JSON array")
+
+    deny = permissions.get("deny", [])
+    notes = [
+        Action("note", rel, f"permissions.deny holds {rule}, which overrides the allow rule")
+        for rule in ALLOW_RULES
+        if isinstance(deny, list) and rule in deny
+    ]
+
+    missing = [rule for rule in ALLOW_RULES if rule not in allow]
+    if not missing:
+        return notes
+
+    merged = copy.deepcopy(data)
+    merged_permissions = merged.setdefault("permissions", {})
+    assert isinstance(merged_permissions, dict)
+    merged_allow = merged_permissions.setdefault("allow", [])
+    assert isinstance(merged_allow, list)
+    merged_allow.extend(missing)
+
+    kind = "create" if raw is None else "replace"
+    if not dry_run:
+        dest = project / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        write_text_safely(dest, json.dumps(merged, indent=2) + "\n")
+    return [Action(kind, rel, "bobp permission allow rules"), *notes]
 
 
 def diff_hooks(project: Path) -> "list[str]":

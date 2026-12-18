@@ -47,7 +47,7 @@ In the Bob Protocol SDLC hierarchy, **Planning Loops** (`epic` $\rightarrow$ `st
 
 ## Work-Loop Handoff Format
 
-The main conversation conducts the loop and runs each persona step as that persona's subagent (see "Delegate to Persona Subagents" in `agents/BOB_AGENTS.md`; the user has asked for this).
+The main conversation conducts the loop and runs each persona step as that persona's subagent (see "Delegate to Persona Subagents" in root `AGENTS.md`; the user has asked for this).
 
 Every persona participating in a work-loop must update their working memory in `state.md` and post an explicit handoff message to `agents/CHAT.md` before switching:
 

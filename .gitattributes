@@ -1,0 +1,9 @@
+# Keep LF on every platform: GNU make, sh hooks and the generated agents/*.md
+# break or churn when git converts to CRLF on Windows.
+* text=auto eol=lf
+*.sh text eol=lf
+*.mjs text eol=lf
+Makefile text eol=lf
+.githooks/* text eol=lf
+*.png binary
+*.svg text eol=lf

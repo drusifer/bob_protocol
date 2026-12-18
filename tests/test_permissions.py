@@ -13,7 +13,8 @@ from bobp.tools._common import write_text_safely
 
 CHECK = (
     "AGENTS.md",
-    "agents/BOB_AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
     "agents/docs/STARTUP.md",
     "agents/templates/_template_task.md",
     "agents/.bobp-inventory",
@@ -51,7 +52,7 @@ class PermissionTests(unittest.TestCase):
         self.assertEqual(_mode(path), 0o644)
         os.chmod(path, 0o640)
         write_text_safely(path, "b")
-        self.assertEqual((_mode(path), path.read_text()), (0o640, "b"))
+        self.assertEqual((_mode(path), path.read_text(encoding="utf-8")), (0o640, "b"))
         self.assertEqual(list(self.root.glob(".*.tmp")), [])
 
     def test_install_writes_readable_files(self):
@@ -62,11 +63,11 @@ class PermissionTests(unittest.TestCase):
     def test_update_repairs_owner_only_files_once_without_touching_contents(self):
         _run(_bob_manage.install, self.root)
         mine = self.root / "agents" / "neo" / "private-notes.md"
-        mine.write_text("mine\n")
+        mine.write_text("mine\n", encoding="utf-8", newline="\n")
         for rel in CHECK:
             os.chmod(self.root / rel, 0o600)
         os.chmod(mine, 0o600)
-        state = (self.root / "agents" / "neo" / "state.md").read_text()
+        state = (self.root / "agents" / "neo" / "state.md").read_text(encoding="utf-8")
 
         plan = _run(_bob_manage.update, self.root, dry_run=True)
         self.assertEqual(_mode(self.root / "AGENTS.md"), 0o600)
@@ -76,7 +77,7 @@ class PermissionTests(unittest.TestCase):
             self.assertIn(f"~ {rel}  (permissions 600 -> 644)", plan)
             self.assertIn(f"~ {rel}  (permissions 600 -> 644)", applied)
             self.assertEqual(_mode(self.root / rel), 0o644, rel)
-        self.assertEqual((self.root / "agents" / "neo" / "state.md").read_text(), state)
+        self.assertEqual((self.root / "agents" / "neo" / "state.md").read_text(encoding="utf-8"), state)
         self.assertEqual(_mode(mine), 0o600)
         self.assertIn("No changes.", _run(_bob_manage.update, self.root))
 

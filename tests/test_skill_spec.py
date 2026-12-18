@@ -9,11 +9,14 @@ import re
 import unittest
 from pathlib import Path
 
-from bobp.tools._skill_layout import PERSONA_ROLE_SKILLS, ROOT_AGENTS_POINTER_TEXT
+from bobp.tools._skill_layout import PERSONA_ROLE_SKILLS, ROOT_RULES, ROOT_RULES_BUDGET_BYTES
 
-TEMPLATES = Path(__file__).resolve().parent.parent / "bobp" / "templates" / "agents"
-LIVE_SKILLS = Path(__file__).resolve().parent.parent / ".agents" / "skills"
-AGENTS_DIR = Path(__file__).resolve().parent.parent / "agents"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES_ROOT = REPO_ROOT / "bobp" / "templates"
+TEMPLATES = TEMPLATES_ROOT / "agents"
+ROOT_TEMPLATES = TEMPLATES_ROOT / "root"
+LIVE_SKILLS = REPO_ROOT / ".agents" / "skills"
+AGENTS_DIR = REPO_ROOT / "agents"
 
 ALLOWED_KEYS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -149,7 +152,7 @@ class PackagedSkillSpecTests(unittest.TestCase):
     def test_no_stray_pycache_under_agents(self):
         self.assertEqual(list(AGENTS_DIR.rglob("__pycache__")), [])
 
-    def test_unpack_skill_and_root_agents_pointer(self):
+    def test_unpack_skill_and_root_agents_template(self):
         by_name = dict(packaged_skills())
         self.assertIn("bob-init", by_name)
         self.assertNotIn("init", by_name)
@@ -162,13 +165,44 @@ class PackagedSkillSpecTests(unittest.TestCase):
         self.assertRegex(body, r"(?i)empty or missing checkpoint fallback")
         self.assertIn(".agents/skills/bob-init/SKILL.md", body)
 
-        self.assertIn("/unpack", ROOT_AGENTS_POINTER_TEXT)
-        self.assertIn("*unpack", ROOT_AGENTS_POINTER_TEXT)
-        self.assertIn("*resume", ROOT_AGENTS_POINTER_TEXT)
-        self.assertIn(".agents/skills/unpack/SKILL.md", ROOT_AGENTS_POINTER_TEXT)
-        self.assertIn(".agents/skills/bob-init/SKILL.md", ROOT_AGENTS_POINTER_TEXT)
-        self.assertNotIn(".agents/skills/init/SKILL.md", ROOT_AGENTS_POINTER_TEXT)
-        self.assertIn("Delegate to Persona Subagents", ROOT_AGENTS_POINTER_TEXT)
+        root_agents_text = (ROOT_TEMPLATES / "AGENTS.md.txt").read_text(encoding="utf-8")
+        self.assertIn("/unpack", root_agents_text)
+        self.assertIn("*unpack", root_agents_text)
+        self.assertIn("*resume", root_agents_text)
+        self.assertIn(".agents/skills/unpack/SKILL.md", root_agents_text)
+        self.assertIn(".agents/skills/bob-init/SKILL.md", root_agents_text)
+        self.assertNotIn(".agents/skills/init/SKILL.md", root_agents_text)
+        self.assertIn("Delegate to Persona Subagents", root_agents_text)
+
+    def test_root_agents_template_fits_codex_size_budget(self):
+        path = ROOT_TEMPLATES / "AGENTS.md.txt"
+        size = path.stat().st_size
+        self.assertLessEqual(
+            size,
+            ROOT_RULES_BUDGET_BYTES,
+            f"{path.name} is {size} bytes, exceeding the {ROOT_RULES_BUDGET_BYTES} byte (24 KiB) "
+            "budget kept below Codex's 32 KiB project_doc_max_bytes limit",
+        )
+
+    def test_no_stale_bob_agents_references_in_templates_or_installed_files(self):
+        targets = [
+            *(p for p in TEMPLATES_ROOT.rglob("*") if p.is_file()),
+            *(p for p in LIVE_SKILLS.rglob("*") if p.is_file()),
+            *(p for p in (REPO_ROOT / ".claude" / "agents").glob("*") if p.is_file()),
+            *(p for p in (REPO_ROOT / ".codex" / "agents").glob("*") if p.is_file()),
+            *(p for p in (REPO_ROOT / ".gemini" / "agents").glob("*") if p.is_file()),
+            *(p for p in (AGENTS_DIR / "docs").rglob("*") if p.is_file()),
+            *(p for p in (AGENTS_DIR / "templates").rglob("*") if p.is_file()),
+            *(REPO_ROOT / name for name, _ in ROOT_RULES),
+        ]
+        offenders = []
+        for path in sorted(set(targets)):
+            if not path.is_file():
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if "BOB_AGENTS" in line:
+                    offenders.append(f"{path.relative_to(REPO_ROOT)}:{number}: {line.strip()[:100]}")
+        self.assertEqual(offenders, [])
 
     def test_no_compact_workflow_recommendations(self):
         forbidden = re.compile(
@@ -183,7 +217,7 @@ class PackagedSkillSpecTests(unittest.TestCase):
             re.IGNORECASE,
         )
         targets = [path for _, path in packaged_skills()] + [
-            TEMPLATES / "BOB_AGENTS.md",
+            ROOT_TEMPLATES / "AGENTS.md.txt",
             TEMPLATES / "docs" / "WALKTHROUGH.md",
             TEMPLATES / "bob" / "HELP.md",
         ]
@@ -192,7 +226,7 @@ class PackagedSkillSpecTests(unittest.TestCase):
             self.assertTrue(path.is_file(), f"missing protocol doc {path}")
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if forbidden.search(line):
-                    offenders.append(f"{path.relative_to(TEMPLATES)}:{number}: {line.strip()[:100]}")
+                    offenders.append(f"{path.relative_to(TEMPLATES_ROOT)}:{number}: {line.strip()[:100]}")
         self.assertEqual(offenders, [])
 
 
@@ -248,12 +282,14 @@ class StalePointerTests(unittest.TestCase):
     )
 
     def test_active_docs_templates_and_skills_have_no_stale_persona_paths(self):
-        repo = TEMPLATES.parent.parent.parent
+        repo = REPO_ROOT
         targets = [
             repo / "README.md",
             repo / "AGENTS.md",
+            repo / "CLAUDE.md",
+            repo / "GEMINI.md",
             repo / "bobp" / "templates" / "README.md",
-            repo / "agents" / "BOB_AGENTS.md",
+            ROOT_TEMPLATES / "AGENTS.md.txt",
             repo / "agents" / "bob" / "HELP.md",
             repo / "docs" / "SDLC.md",
         ]
@@ -278,14 +314,15 @@ class PersonaInvocationWordingTests(unittest.TestCase):
     )
 
     def test_shipped_and_live_instructions_do_not_use_skill_style_persona_prefixes(self):
-        repo = TEMPLATES.parent.parent.parent
+        repo = REPO_ROOT
         targets = [repo / "README.md"]
-        targets += [repo / "agents" / "BOB_AGENTS.md", repo / "agents" / "bob" / "HELP.md"]
-        for root in (TEMPLATES.parent, LIVE_SKILLS):
+        targets += [repo / "AGENTS.md", repo / "agents" / "bob" / "HELP.md"]
+        for root in (TEMPLATES_ROOT, LIVE_SKILLS):
             targets += [p for p in root.rglob("*") if p.suffix in (".md", ".txt")]
         stale = [
             f"{path.relative_to(repo)}:{number}"
             for path in sorted(set(targets))
+            if path.is_file()
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
             if self.STALE.search(line)
         ]

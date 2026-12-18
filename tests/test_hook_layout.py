@@ -150,7 +150,7 @@ class TestHookLayoutUnit(unittest.TestCase):
             '{"type":"command","command":"bobp block-compact"}]}],'
             '"Stop":[{"hooks":[{"type":"command","command":"bobp block-compact --on-stop"}]}]}}\n'
         )
-        (proj / ".claude/settings.json").write_text(custom_text, encoding="utf-8")
+        (proj / ".claude/settings.json").write_text(custom_text, encoding="utf-8", newline="\n")
 
         actions = _hook_layout.place_hooks(proj)
         self.assertNotIn(".claude/settings.json", [a.path for a in actions])
@@ -197,6 +197,138 @@ class TestHookLayoutUnit(unittest.TestCase):
         self.assertFalse((proj / ".gemini").exists())
         self.assertFalse((proj / ".codex").exists())
 
+    def _local_settings(self, proj: Path) -> Path:
+        return proj / _hook_layout.LOCAL_SETTINGS_RELPATH
+
+    def test_allow_rules_create_missing_local_settings_and_idempotent(self) -> None:
+        proj = self._tmp_project("allow_create")
+        actions = _hook_layout.place_allow_rules(proj)
+        self.assertEqual(
+            [(a.kind, a.path) for a in actions], [("create", ".claude/settings.local.json")]
+        )
+        path = self._local_settings(proj)
+        raw = path.read_bytes()
+        self.assertTrue(raw.endswith(b"}\n"))
+        self.assertNotIn(b"\r\n", raw)
+        self.assertEqual(
+            json.loads(raw.decode("utf-8")),
+            {"permissions": {"allow": ["Bash(bobp *)", "PowerShell(bobp *)"]}},
+        )
+        # No settings.json is touched by this merge.
+        self.assertFalse((proj / ".claude/settings.json").exists())
+        # Repeat run: no action, file byte-identical.
+        self.assertEqual(_hook_layout.place_allow_rules(proj), [])
+        self.assertEqual(path.read_bytes(), raw)
+
+    def test_allow_rules_keep_existing_entries_without_duplicates(self) -> None:
+        proj = self._tmp_project("allow_merge")
+        (proj / ".claude").mkdir()
+        existing = {
+            "model": "opus",
+            "permissions": {
+                "allow": ["Read", "Bash(bobp *)"],
+                "deny": ["Bash(rm *)"],
+                "ask": ["WebFetch"],
+            },
+        }
+        self._local_settings(proj).write_text(json.dumps(existing), encoding="utf-8")
+
+        actions = _hook_layout.place_allow_rules(proj)
+        self.assertEqual(
+            [(a.kind, a.path) for a in actions], [("replace", ".claude/settings.local.json")]
+        )
+        merged = json.loads(self._local_settings(proj).read_text(encoding="utf-8"))
+        self.assertEqual(merged["model"], "opus")
+        self.assertEqual(
+            merged["permissions"],
+            {
+                "allow": ["Read", "Bash(bobp *)", "PowerShell(bobp *)"],
+                "deny": ["Bash(rm *)"],
+                "ask": ["WebFetch"],
+            },
+        )
+        self.assertEqual(_hook_layout.place_allow_rules(proj), [])
+
+    def test_allow_rules_compliant_file_left_byte_identical(self) -> None:
+        proj = self._tmp_project("allow_noop")
+        (proj / ".claude").mkdir()
+        text = '{"permissions":{"allow":["PowerShell(bobp *)","Bash(bobp *)"]}}'
+        self._local_settings(proj).write_text(text, encoding="utf-8", newline="\n")
+        self.assertEqual(_hook_layout.place_allow_rules(proj), [])
+        self.assertEqual(self._local_settings(proj).read_text(encoding="utf-8"), text)
+
+    def test_allow_rules_skip_invalid_or_misshapen_file(self) -> None:
+        cases = [
+            ("invalid_json", '{"permissions": ', "invalid JSON"),
+            ("non_object", "[1, 2]", "not a JSON object"),
+            ("permissions_not_dict", '{"permissions": []}', "'permissions'"),
+            ("allow_not_list", '{"permissions": {"allow": "Bash(*)"}}', "'permissions.allow'"),
+            ("utf8_bom", "\ufeff" + '{"permissions": {"allow": []}}', "has a UTF-8 BOM"),
+        ]
+        for name, text, reason in cases:
+            with self.subTest(name=name):
+                proj = self._tmp_project(f"allow_skip_{name}")
+                (proj / ".claude").mkdir()
+                self._local_settings(proj).write_text(text, encoding="utf-8", newline="\n")
+                actions = _hook_layout.place_allow_rules(proj)
+                self.assertEqual(
+                    [(a.kind, a.path) for a in actions],
+                    [("skipped", ".claude/settings.local.json")],
+                )
+                self.assertIn(reason, actions[0].note)
+                self.assertIn("left unchanged", actions[0].note)
+                self.assertEqual(self._local_settings(proj).read_text(encoding="utf-8"), text)
+
+    def test_allow_rules_note_when_deny_holds_the_rule(self) -> None:
+        proj = self._tmp_project("allow_deny_note")
+        (proj / ".claude").mkdir()
+        self._local_settings(proj).write_text(
+            json.dumps({"permissions": {"deny": ["Bash(bobp *)"]}}), encoding="utf-8"
+        )
+        actions = _hook_layout.place_allow_rules(proj)
+        self.assertEqual([a.kind for a in actions], ["replace", "note"])
+        self.assertIn("permissions.deny holds Bash(bobp *)", actions[1].note)
+        # Once compliant, the note still appears so the user keeps being told.
+        again = _hook_layout.place_allow_rules(proj)
+        self.assertEqual([a.kind for a in again], ["note"])
+
+    def test_gitignore_ignore_paths_added_only_when_not_already_ignored(self) -> None:
+        local = (_hook_layout.LOCAL_SETTINGS_RELPATH,)
+        cases = [
+            ("missing_file", None, [".claude/settings.local.json"]),
+            ("unrelated_rules", "node_modules/\n", [".claude/settings.local.json"]),
+            ("claude_star", ".claude/*\n!.claude/agents/\n!.claude/agents/**\n", []),
+            ("explicit", "**/.claude/settings.local.json\n", []),
+            ("negated", ".claude/*\n!.claude/settings.local.json\n", [".claude/settings.local.json"]),
+        ]
+        for name, text, expected in cases:
+            with self.subTest(name=name):
+                proj = self._tmp_project(f"gi_ignore_{name}")
+                if text is not None:
+                    (proj / ".gitignore").write_text(text, encoding="utf-8", newline="\n")
+                added, warning = _subagent_layout.fix_gitignore(
+                    proj, extra_paths=_hook_layout.MANAGED_RELPATHS, ignore_paths=local
+                )
+                self.assertEqual(warning, "")
+                self.assertEqual(
+                    [rule for rule in added if "settings.local" in rule], expected
+                )
+                self.assertTrue((proj / ".gitignore").is_file())
+                self.assertNotIn(b"\r\n", (proj / ".gitignore").read_bytes())
+                # Idempotent.
+                self.assertEqual(
+                    _subagent_layout.fix_gitignore(
+                        proj, extra_paths=_hook_layout.MANAGED_RELPATHS, ignore_paths=local
+                    ),
+                    ([], ""),
+                )
+
+    def test_allow_rules_dry_run_writes_nothing(self) -> None:
+        proj = self._tmp_project("allow_dry_run")
+        actions = _hook_layout.place_allow_rules(proj, dry_run=True)
+        self.assertEqual([a.kind for a in actions], ["create"])
+        self.assertFalse((proj / ".claude").exists())
+
     def test_diff_hooks_reports_missing_mismatched_and_invalid(self) -> None:
         proj = self._tmp_project("diff_hooks")
         lines = _hook_layout.diff_hooks(proj)
@@ -227,7 +359,7 @@ class TestHookLayoutUnit(unittest.TestCase):
         (proj / ".gemini/settings.json").write_text(
             json.dumps({"model": {"compressionThreshold": 0.5}}), encoding="utf-8"
         )
-        (proj / ".codex/hooks.json").write_text("{bad json", encoding="utf-8")
+        (proj / ".codex/hooks.json").write_text("{bad json", encoding="utf-8", newline="\n")
         diff_lines = _hook_layout.diff_hooks(proj)
         self.assertEqual(len(diff_lines), 3)
         self.assertIn("Files differ: .claude/settings.json", diff_lines[0])
@@ -262,7 +394,7 @@ class TestHookLayoutUnit(unittest.TestCase):
             with self.subTest(case=name):
                 proj = self._tmp_project(f"bad_{name}")
                 (proj / ".claude").mkdir()
-                (proj / ".claude/settings.json").write_text(payload, encoding="utf-8")
+                (proj / ".claude/settings.json").write_text(payload, encoding="utf-8", newline="\n")
                 with self.assertRaises(_hook_layout.HookLayoutError) as cm:
                     _hook_layout.preflight(proj)
                 msg = str(cm.exception)
@@ -277,7 +409,7 @@ class TestHookLayoutUnit(unittest.TestCase):
         # newer CPythons may parse iteratively, so verify the handler directly).
         proj_rec = self._tmp_project("bad_recursion")
         (proj_rec / ".claude").mkdir()
-        (proj_rec / ".claude/settings.json").write_text("{}", encoding="utf-8")
+        (proj_rec / ".claude/settings.json").write_text("{}", encoding="utf-8", newline="\n")
         with (
             patch.object(_hook_layout.json, "loads", side_effect=RecursionError("depth")),
             self.assertRaises(_hook_layout.HookLayoutError) as cm,
@@ -301,7 +433,7 @@ class TestHookLayoutUnit(unittest.TestCase):
         proj_sf = self._tmp_project("symlink_file")
         (proj_sf / ".claude").mkdir()
         secret = proj_sf.parent / "outside_secret.json"
-        secret.write_text('{"secret": true}\n', encoding="utf-8")
+        secret.write_text('{"secret": true}\n', encoding="utf-8", newline="\n")
         (proj_sf / ".claude/settings.json").symlink_to(secret)
         with self.assertRaises(_hook_layout.HookLayoutError) as cm:
             _hook_layout.preflight(proj_sf)
@@ -334,7 +466,7 @@ class TestHookLayoutUnit(unittest.TestCase):
         proj_big = self._tmp_project("oversized_file")
         (proj_big / ".claude").mkdir()
         big_payload = '{"pad": "' + ("a" * (_hook_layout.MAX_CONFIG_BYTES + 100)) + '"}'
-        (proj_big / ".claude/settings.json").write_text(big_payload, encoding="utf-8")
+        (proj_big / ".claude/settings.json").write_text(big_payload, encoding="utf-8", newline="\n")
         with self.assertRaises(_hook_layout.HookLayoutError) as cm:
             _hook_layout.preflight(proj_big)
         self.assertIn("limit", str(cm.exception).lower())
@@ -387,6 +519,19 @@ class TestHookLayoutCliIntegration(unittest.TestCase):
         for rel in _hook_layout.MANAGED_RELPATHS:
             self.assertNotIn(rel, inv_text)
 
+        # Per-user allow rules go to settings.local.json (not settings.json), which stays
+        # git-ignored, uninventoried, and untouched by a later update.
+        local = proj / _hook_layout.LOCAL_SETTINGS_RELPATH
+        self.assertEqual(
+            json.loads(local.read_text(encoding="utf-8")),
+            {"permissions": {"allow": list(_hook_layout.ALLOW_RULES)}},
+        )
+        shared = json.loads((proj / ".claude/settings.json").read_text(encoding="utf-8"))
+        self.assertNotIn("permissions", shared)
+        self.assertNotIn("settings.local.json", inv_text)
+        self.assertNotIn("!.claude/settings.local.json", gi_lines)
+        local_before = local.read_bytes()
+
         # 2. Clean update --dry-run is quiet (NO Codex notice on no-op!)
         r_dry_clean = _run_cli("update", "--dry-run", str(proj), env=env)
         self.assertEqual(r_dry_clean.returncode, 0, r_dry_clean.stderr)
@@ -397,6 +542,7 @@ class TestHookLayoutCliIntegration(unittest.TestCase):
         r_upd_clean = _run_cli("update", str(proj), env=env)
         self.assertEqual(r_upd_clean.returncode, 0, r_upd_clean.stderr)
         self.assertNotIn("Note (Codex):", r_upd_clean.stdout)
+        self.assertEqual(local.read_bytes(), local_before)
 
         # 4. Removing .codex/hooks.json causes --dry-run to show planned tense + Codex notice once
         (proj / ".codex/hooks.json").unlink()
@@ -420,7 +566,7 @@ class TestHookLayoutCliIntegration(unittest.TestCase):
     def test_all_or_nothing_preflight_writes_zero_files_on_bad_json(self) -> None:
         proj, env = self._tmp_env("all_or_nothing")
         (proj / ".gemini").mkdir()
-        (proj / ".gemini/settings.json").write_text("{broken json\n", encoding="utf-8")
+        (proj / ".gemini/settings.json").write_text("{broken json\n", encoding="utf-8", newline="\n")
 
         r = _run_cli("install", str(proj), env=env)
         self.assertEqual(r.returncode, 1)
@@ -436,9 +582,38 @@ class TestHookLayoutCliIntegration(unittest.TestCase):
             (proj / ".gemini/settings.json").read_text(encoding="utf-8"), "{broken json\n"
         )
 
+    @unittest.skipUnless(shutil.which("git"), "git not installed")
+    def test_install_git_ignores_settings_local_without_global_excludes(self) -> None:
+        proj, env = self._tmp_env("local_ignored_no_global")
+        subprocess.run(["git", "init", "-q"], cwd=proj, check=True)
+        empty_excludes = proj.parent / "empty-excludes"
+        empty_excludes.write_text("", encoding="utf-8")
+
+        r = _run_cli("install", str(proj), env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((proj / _hook_layout.LOCAL_SETTINGS_RELPATH).is_file())
+
+        status = subprocess.run(
+            [
+                "git",
+                "-c",
+                f"core.excludesFile={empty_excludes}",
+                "status",
+                "--porcelain",
+                "--untracked-files=all",
+            ],
+            cwd=proj,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        self.assertNotIn("settings.local.json", status)
+        self.assertIn(".claude/settings.json", status)
+        self.assertIn(".gitignore", status)
+
     def test_gitignore_extra_paths_keeps_settings_local_ignored(self) -> None:
         proj, _ = self._tmp_env("gi_local_ignored")
-        (proj / ".gitignore").write_text(".claude\n", encoding="utf-8")
+        (proj / ".gitignore").write_text(".claude\n", encoding="utf-8", newline="\n")
 
         added, warning = _subagent_layout.fix_gitignore(
             proj, extra_paths=_hook_layout.MANAGED_RELPATHS

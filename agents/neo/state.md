@@ -18,21 +18,55 @@
 - **Recent fix (2026-12-02):** Removed brittle hardcoded npm eval package version assertions (`promptfoo@0.125.1`, `@openai/codex-sdk@0.156.1`) from `tests/test_persona_eval.py::test_global_runtime_error_lists_exact_install_command`; now asserts `npm install --global`, `promptfoo`, and `@openai/codex-sdk` without pinned version strings. Audited the rest of `tests/test_persona_eval.py` — no other hardcoded npm eval package versions found. `bobp make test-q ARGS="-k persona_eval"` passed (108 passed, 257 deselected in 2.48s). Uncommitted.
 
 ## Current Task
-- **Status:** Handed off to Switch
+- **Latest (2026-12-18, done, handed to `@Tank *devops sdlc-check`):**
+  - **Packaging fix (`MANIFEST.in`, `pyproject.toml`) for `node_modules` leak in 0.7.0 dist:**
+    - `MANIFEST.in`: added `prune bobp/tools/mermaid_render/node_modules`, `prune bobp/tools/persona_eval_assets/node_modules`, and `*/node_modules/*` to `global-exclude`.
+    - `pyproject.toml`: added `"bobp.*.node_modules*"` to `[tool.setuptools.packages.find] exclude` and added `[tool.setuptools.exclude-package-data]` excluding `node_modules` globally and under `bobp/tools/{mermaid_render,persona_eval_assets}/node_modules/`.
+    - Verified via `uv run bobp make build`: `dist/bobp-0.7.0-py3-none-any.whl` (149 entries) and `dist/bobp-0.7.0.tar.gz` (251 entries) both have **0** `node_modules` entries and retain all 3 `bobp/templates/root/{AGENTS,CLAUDE,GEMINI}.md.txt` files. Pure LF + UTF-8.
+- **Earlier today (2026-12-18, done & verified):**
+  1. **Sprint 8 Tasks 2.1 + 3.1 (`AGENTS.md` Single Source of Operating Rules; OD-1=(a), Q1=yes `@AGENTS.md` stubs):**
+     - `bobp/tools/_skill_layout.py`: added `ROOT_RULES` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), `ROOT_RULES_BUDGET_BYTES = 24 * 1024`, `ROOT_DIR_SKIP_NOTE`, `plan_root_rules()`, `check_overwrite_policy()` (no-op seam per OD-1=(a) / ADR-AGS-6), `place_root_rules()`, `root_rules_notice()`, `diff_root_rules()`, and CRLF-normalised bounded no-follow `_file_matches_lf()`; added `"agents/BOB_AGENTS.md"` to `RETIRED_FILES`; removed `BOB_AGENTS_MD`, `ROOT_AGENTS_POINTER_TEXT`, `place_bob_agents_md()`, `ensure_root_agents_md()`, and old exclusions.
+     - `bobp/tools/_bob_manage.py` & `bobp/tools/bob_install.py`: wired `_preflight` (`plan_root_rules` + `check_overwrite_policy`), placed `place_root_rules` after `.gitignore` action append directly above totals (STORY-AGS-3 AC 3), printed `root_rules_notice` immediately after `Apply complete:` / `Plan:` before `.gitignore` and Codex note, added `bobp install --dry-run` (preserving `agents/` exit-1 guard and skipping `bobp tldr` hint on dry-run; ADR-AGS-5), updated `_bobp_written_files`, `pull` (`AGENTS.md`), and `diff` (`diff_root_rules`).
+     - Morpheus cleanups: `pyproject.toml` `[tool.setuptools.packages.find] exclude = ["tests*", "*node_modules*"]`; replaced literal U+FEFF BOM with `"\ufeff"` in `bobp/tools/_hook_layout.py:297` and `tests/test_hook_layout.py:266`.
+     - TDD Red -> Green tests updated/added in `tests/test_legacy_migration.py` (all §8.7 cases), `tests/test_permissions.py`, `tests/test_role_migration.py`, `tests/test_skill_spec.py` (zero-`BOB_AGENTS` guard + 24 KiB Codex size budget), `tests/test_bob_manage.py`, and `tests/test_cli_help.py`.
+     - Dogfood sync: `uv run bobp update .` (2 added: `CLAUDE.md`, `GEMINI.md`; 39 changed incl. `AGENTS.md`, 30 subagents, 7 skills, `BOB_PROTOCOL.md`; 1 destroyed: `agents/BOB_AGENTS.md`), second `uv run bobp update .` -> `No changes.`, `uv run bobp diff .` -> zero drift, zero `BOB_AGENTS` in installed generated files, zero CRLF.
+     - Targeted tests (`uv run bobp make test-q`): `test_legacy_migration` 25p/1s/2sub, `test_skill_spec` 21p/338sub, `test_skill_layout` 14p/1s, `test_permissions` 4s (POSIX-only), `test_role_migration` 15p/1s, `test_bob_manage` 13p, `test_cli_help` 10p/30sub, `test_hook_layout` 18p/1s/16sub.
+     - Boundaries respected: did not edit `README.md`, `docs/SDLC.md`, or `agents/PROJECT.md`.
+- **Earlier today (2026-12-18, done & verified):**
+  - SEC-019/020/021 fixes (`_tools.py`, `doctor.py`, `chat.py`, `tests/test_tools_config.py`, `tests/test_windows_portability.py`) + stale `shutil.which` test mock cleanup (`test_chat_report.py`, `test_persona_eval.py`, `test_persona_eval_runner.py`, `test_tldr.py`): full suite green (441 passed, 0 failed, 33 skipped, 458 subtests).
+  - Allow-rules D1+L1/L2 wrap-up and `tools/audit_gate.py` Windows `npm`/`uvx` resolution (Switch note 9): `-k audit_gate` 14 passed; live `security-scan-npm` PASS on Windows.
+  - Traps: on Windows, `ARGS='-k "a or b"'` (double quotes inside) works; `test-q` already prepends `tests/` so always pass `-k <expr>`; `os.path.isabs("/a/b")` is `False` on Windows Python 3.13+.
+- **Earlier status:** In Progress (2026-12-18): Windows portability fixes written but NOT validated through `bobp make`; Switch's review findings SEC-019/020/021 await the owner's go-ahead. (uv is now installed; `bobp make` runs.)
 - **Assigned to:** Neo
 - **Started:** 2026-12-17
-- **Description:** Implement stdlib-only Drop-and-Drain leader election in `bobp/tools/chat.py`, complete `init` → `bob-init` wiring in `bobp/tools/_skill_layout.py`, add concurrency/security/layout tests, and dogfood `bobp update .`.
-- **Progress:** 100%.
+- **Not validated:** `bobp make` cannot run on this machine (`uv` is not installed; the Makefile calls it, `bobp make help` fails with "uv.exe is not recognized"). The only test runs this session were raw `python -m pytest` with the scratchpad venv (full suite: 417 passed, 33 skipped, 438 subtests), which BOB_AGENTS.md forbids as a validation route. Treat all 2026-12-18 changes as unverified until run via `bobp make test-q` on a machine with uv.
+- **Process slips to avoid repeating:** project files were edited with Python heredoc rewrites instead of the Edit tool; a `git stash push` / `pop` was done on `bobp/tools/chat_diagram.py` (restored, stash list empty); one failed `bobp make help` appended a make-build FAILED message to `agents/CHAT.md`.
+- **Earlier task (2026-12-17):** Implement stdlib-only Drop-and-Drain leader election in `bobp/tools/chat.py`, complete `init` → `bob-init` wiring in `bobp/tools/_skill_layout.py`, add concurrency/security/layout tests, and dogfood `bobp update .`.
+- **Earlier progress:** 100%.
   - `bobp/tools/chat.py`: implemented Drop-and-Drain leader election using atomic `.tmp` → `.msg` drop in `agents/.chat-inbox/` (`O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW`, `0o600`, benign `FileNotFoundError` retry on inbox `rmdir`), single non-blocking `fcntl.flock(LOCK_EX | LOCK_NB)` election on `CHAT.md` (creating if missing, `O_NOFOLLOW` + `S_ISREG`), sorted drain + immediate `os.unlink`, single batch `CHAT.diagram.md` regeneration, empty inbox cleanup, post-unlock race guard, SEC-005 fail-closed symlink/size checks (`MAX_MSG_BYTES = 16 KiB`), in-place `make build` coalescing, and Windows fallback.
   - `bobp/tools/_skill_layout.py`: added `"init"` to `RETIRED_SKILLS` and updated `ROOT_AGENTS_POINTER_TEXT` to route to `.agents/skills/bob-init/SKILL.md` while keeping `/unpack` / `*unpack` / `*resume` routing to `.agents/skills/unpack/SKILL.md`.
   - Tests: added `tests/test_chat_leader_election.py` (10 concurrent subprocesses, orphan/crash recovery, non-blocking loser path, symlink/non-dir/oversized SEC-005 fail-closed cases, missing `CHAT.md` + `make build` replacement) and updated `tests/test_skill_spec.py` and `tests/test_skill_layout.py` for `bob-init`.
   - Verification: `uv run bobp update .` (1 added, 14 changed, 1 destroyed), `uv run bobp diff .` (zero drift), `uv run bobp make test` (417 passed, 4 skipped, 436 subtests passed), `uv run bobp make lint` (PASS).
 - **Blockers:** None.
 
+## Pending Windows fixes (2026-12-18, uncommitted, NOT validated via `bobp make`)
+- `bobp/tools/mermaid_render/render.mjs`: run mermaid-cli as `node .../mermaid-cli/src/cli.js` (the `.bin/mmdc` shim is not spawnable on Windows) and find Chrome/Edge without `which`.
+- `bobp/tools/chat_diagram.py` `regenerate()`: write via `write_text_safely` (temp + `replace_with_retry`) instead of in-place truncate; a mapped section on Windows makes truncation fail with `[Errno 22]`.
+- `tests/test_chat_diagram.py`: two regression tests (temp-file cleanup; Windows mmap case).
+- Blocked: `bobp make` cannot run here (uv missing); results so far came from raw pytest, which BOB_AGENTS.md forbids. Awaiting coordinator direction.
+
+- Synced Bob's "Step 0" skill edit (2026-12-18): `bobp update .` changed only `.agents/skills/bob-init` and `.agents/skills/unpack`; `bobp diff .` shows zero drift; `git status --short` identical before and after (363 entries, both files were already modified).
+
 ## Next Steps
-- **Immediate next action:** Await `@Switch *sec review chat-leader-election` security review of `bobp/tools/chat.py` and `bobp/tools/_skill_layout.py`.
-- **Waiting on:** Switch.
-- **Planned work:** Address any security or code review findings if raised.
+Cold-start plan (assume zero memory):
+1. Run `/unpack`, then read root `AGENTS.md`, this file, and the last ~20 messages of `agents/CHAT.md`.
+1a. Packaging fix (`MANIFEST.in`, `pyproject.toml`): eliminated `node_modules` leak from `dist/bobp-0.7.0-py3-none-any.whl` and `dist/bobp-0.7.0.tar.gz` (0 `node_modules`, all 3 `bobp/templates/root/*.txt` present); handed to `@Tank *devops sdlc-check`.
+2. Files touched on 2026-12-18 (all uncommitted, LF, utf-8):
+   - Packaging: `MANIFEST.in`, `pyproject.toml`
+   - Sprint 8: `bobp/tools/_skill_layout.py`, `bobp/tools/_bob_manage.py`, `bobp/tools/bob_install.py`, `bobp/tools/_hook_layout.py`, `tests/test_legacy_migration.py`, `tests/test_permissions.py`, `tests/test_role_migration.py`, `tests/test_skill_spec.py`, `tests/test_bob_manage.py`, `tests/test_cli_help.py`, `tests/test_hook_layout.py`, plus dogfood-synced `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, removed `agents/BOB_AGENTS.md`, synced skills/subagents/docs.
+   - SEC-019/020/021 + mock cleanup + audit_gate + allow-rules + earlier Windows fixes.
+3. Rules: LF only, utf-8 on every file op, Edit/Write tools only for file changes, no rm/rmdir experiments, no WSL, do not touch `Makefile`, `docs/SDLC.md`, `README.md`, or `agents/PROJECT.md` unless directed.
+- **Waiting on:** `@Tank *devops sdlc-check`.
 
 ---
-*Last updated: 2026-12-17*
+*Last updated: 2026-12-18*

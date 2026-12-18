@@ -1,5 +1,8 @@
+import mmap
 import os
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -417,12 +420,52 @@ class RegenerateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file = Path(tmp) / "CHAT.md"
             diagram_file = Path(tmp) / "CHAT.diagram.md"
-            chat_file.write_text(SAMPLE_LOG)
+            chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
 
             chat_diagram.regenerate(chat_file, diagram_file)
 
             self.assertTrue(diagram_file.exists())
-            self.assertIn("Neo->>Oracle:", diagram_file.read_text())
+            self.assertIn("Neo->>Oracle:", diagram_file.read_text(encoding="utf-8"))
+
+    def test_regenerate_leaves_no_temp_file_behind(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            chat_file = Path(tmp) / "CHAT.md"
+            diagram_file = Path(tmp) / "CHAT.diagram.md"
+            chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
+            diagram_file.write_text("stale", encoding="utf-8", newline="\n")
+
+            chat_diagram.regenerate(chat_file, diagram_file)
+
+            self.assertNotIn("stale", diagram_file.read_text(encoding="utf-8"))
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["CHAT.diagram.md", "CHAT.md"])
+
+    @unittest.skipUnless(os.name == "nt", "a mapped section only blocks truncation on Windows")
+    def test_regenerate_survives_a_transiently_mapped_diagram_file(self):
+        """Defender / the indexer / a previewer map files for a moment; truncating
+        a mapped file fails with [Errno 22], which broke `bobp chat` when about ten
+        personas posted at once. The diagram must be replaced, not truncated."""
+        with tempfile.TemporaryDirectory() as tmp:
+            chat_file = Path(tmp) / "CHAT.md"
+            diagram_file = Path(tmp) / "CHAT.diagram.md"
+            chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
+            diagram_file.write_text("stale" * 100, encoding="utf-8", newline="\n")
+
+            holder = open(diagram_file, "r+b")
+            mapping = mmap.mmap(holder.fileno(), 0)
+
+            def release():
+                time.sleep(0.3)
+                mapping.close()
+                holder.close()
+
+            thread = threading.Thread(target=release)
+            thread.start()
+            try:
+                chat_diagram.regenerate(chat_file, diagram_file)
+            finally:
+                thread.join()
+
+            self.assertIn("Neo->>Oracle:", diagram_file.read_text(encoding="utf-8"))
 
 
 class ChatPyIntegrationTests(unittest.TestCase):
@@ -440,7 +483,7 @@ class ChatPyIntegrationTests(unittest.TestCase):
     def test_posting_a_message_regenerates_the_diagram(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "agents").mkdir(parents=True)
-            (Path(tmp) / "agents" / "CHAT.md").write_text("# Chat Log\n")
+            (Path(tmp) / "agents" / "CHAT.md").write_text("# Chat Log\n", encoding="utf-8", newline="\n")
 
             argv = ["chat", "Isolated test message",
                     "--persona", "Trin", "--cmd", "qa test", "--to", "Morpheus"]
@@ -452,7 +495,7 @@ class ChatPyIntegrationTests(unittest.TestCase):
             finally:
                 os.chdir(cwd)
 
-            diagram = (Path(tmp) / "agents" / "CHAT.diagram.md").read_text()
+            diagram = (Path(tmp) / "agents" / "CHAT.diagram.md").read_text(encoding="utf-8")
             self.assertIn("Trin->>Morpheus:", diagram)
 
 

@@ -24,8 +24,10 @@ TLDR:
 import re
 import sys
 import datetime
+import queue
+import shutil
 import subprocess
-from select import select
+import threading
 from pathlib import Path
 
 # ── Constants ────────────────────────────────────────────────────────────────
@@ -37,8 +39,10 @@ CHAT_MAX = 256
 
 try:
     from ._common import EXIT_CODES_EPILOG, find_project_root
+    from ._tools import find_tool, missing_message
 except ImportError:
     from _common import EXIT_CODES_EPILOG, find_project_root
+    from _tools import find_tool, missing_message
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -108,6 +112,29 @@ def post_chat(message, project_root):
     )
 
 
+MAKE_INSTALL_HINT = (
+    "  Install GNU make:\n"
+    "    Windows: winget install ezwinports.make   (or: scoop install make / choco install make)\n"
+    "             Recipes also need a POSIX shell: Git for Windows' sh.exe.\n"
+    "    macOS:   xcode-select --install   (or: brew install make)\n"
+    "    Linux:   sudo apt install make    (or: dnf/pacman/apk equivalent)\n"
+)
+
+
+def find_make():
+    """Return the path of a usable GNU make (env, config, then PATH), or None."""
+    return find_tool("make")
+
+
+def _pump(stream, is_stderr, sink):
+    """Read lines from a pipe on a worker thread (select() cannot poll pipes on Windows)."""
+    try:
+        for line in iter(stream.readline, b''):
+            sink.put((line, is_stderr))
+    finally:
+        sink.put((None, is_stderr))
+
+
 # ── Argument parsing ─────────────────────────────────────────────────────────
 
 def _print_help() -> None:
@@ -163,9 +190,15 @@ def main():
     timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     header = f'=== make {target} @ {timestamp} ===\n'
 
-    cmd = ['make', target] + extra_args
+    make_exe = find_make()
+    if make_exe is None:
+        print(missing_message('make'), file=sys.stderr)
+        print(MAKE_INSTALL_HINT, file=sys.stderr, end='')
+        sys.exit(127)
 
-    with open(build_path, 'w') as out_file:
+    cmd = [make_exe, target] + extra_args
+
+    with open(build_path, 'w', encoding='utf-8', errors='replace', newline='\n') as out_file:
         out_file.write(header)
         out_file.flush()
 
@@ -176,29 +209,29 @@ def main():
             cwd=project_root,
         )
 
-        streams = {proc.stdout: False, proc.stderr: True}  # stream → is_stderr
+        sink = queue.Queue()
+        threads = [
+            threading.Thread(target=_pump, args=(proc.stdout, False, sink), daemon=True),
+            threading.Thread(target=_pump, args=(proc.stderr, True, sink), daemon=True),
+        ]
+        for t in threads:
+            t.start()
 
-        while True:
-            readable, _, _ = select(list(streams.keys()), [], [], 0.1)
+        open_streams = len(threads)
+        while open_streams:
+            line, is_stderr = sink.get()
+            if line is None:
+                open_streams -= 1
+                continue
+            decoded = line.decode(errors='replace')
+            out_file.write(decoded)
+            out_file.flush()
+            if should_echo(decoded, is_stderr, verbosity):
+                dest = sys.stderr if is_stderr else sys.stdout
+                dest.write(decoded)
+                dest.flush()
 
-            for stream in readable:
-                line = stream.readline()
-                if not line:
-                    continue
-                is_stderr = streams[stream]
-                decoded = line.decode(errors='replace')
-                out_file.write(decoded)
-                out_file.flush()
-                if should_echo(decoded, is_stderr, verbosity):
-                    dest = sys.stderr if is_stderr else sys.stdout
-                    dest.write(decoded)
-                    dest.flush()
-
-            if proc.poll() is not None:
-                drain(proc.stdout, out_file, verbosity, is_stderr=False)
-                drain(proc.stderr, out_file, verbosity, is_stderr=True)
-                break
-
+        proc.wait()
         exit_code = proc.returncode
 
     # ── Post-run ─────────────────────────────────────────────────────────────

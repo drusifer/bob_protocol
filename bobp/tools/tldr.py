@@ -21,8 +21,10 @@ from pathlib import Path
 
 try:
     from ._common import EXIT_CODES_EPILOG, find_project_root
+    from ._tools import find_tool
 except ImportError:
     from _common import EXIT_CODES_EPILOG, find_project_root
+    from _tools import find_tool
 
 TARGET_EXTENSIONS = {'.py', '.md'}
 
@@ -96,11 +98,12 @@ SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "build", "dist",
 
 def _git_files(project_root: Path) -> "list[Path] | None":
     """Files git tracks or would track under `project_root`, or None if git cannot say."""
-    if shutil.which("git") is None:
+    git = find_tool("git")
+    if git is None:
         return None
     result = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-        cwd=project_root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        [git, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=project_root, capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL,
     )
     if result.returncode != 0:
         return None

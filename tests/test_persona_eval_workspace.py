@@ -70,7 +70,7 @@ class TestIterations:
     def test_next_follows_the_highest_existing_and_ignores_noise(self, tmp_path: Path) -> None:
         for name in ("iteration-1", "iteration-3", "iteration-x", "notes", "iteration-02x"):
             (tmp_path / name).mkdir()
-        (tmp_path / "iteration-9").write_text("a file, not an iteration")
+        (tmp_path / "iteration-9").write_text("a file, not an iteration", encoding="utf-8", newline="\n")
         assert ws.next_iteration(tmp_path) == 4
 
     def test_make_iteration_creates_a_new_directory_and_never_reuses_one(self, tmp_path: Path) -> None:
@@ -125,17 +125,17 @@ class TestRunFiles:
     def test_write_run_creates_the_documented_files(self, tmp_path: Path) -> None:
         run_dir = tmp_path / "iteration-1" / "eval-x" / "with_skill"
         artifact = tmp_path / "artifact.md"
-        artifact.write_text("produced file\n")
+        artifact.write_text("produced file\n", encoding="utf-8", newline="\n")
 
         ws.write_run(run_dir, promptfoo_report(promptfoo_result()), ["declared"], artifact)
 
-        assert json.loads((run_dir / "timing.json").read_text()) == {
+        assert json.loads((run_dir / "timing.json").read_text(encoding="utf-8")) == {
             "total_tokens": 1000, "duration_ms": 2000
         }
-        grading = json.loads((run_dir / "grading.json").read_text())
+        grading = json.loads((run_dir / "grading.json").read_text(encoding="utf-8"))
         assert grading["summary"]["total"] == 3 and grading["declared_assertions"] == ["declared"]
-        assert (run_dir / "outputs" / "response.txt").read_text() == "final answer"
-        assert (run_dir / "outputs" / "artifact.md").read_text() == "produced file\n"
+        assert (run_dir / "outputs" / "response.txt").read_text(encoding="utf-8") == "final answer"
+        assert (run_dir / "outputs" / "artifact.md").read_text(encoding="utf-8") == "produced file\n"
 
     def test_write_run_without_an_artifact_still_writes_everything_else(self, tmp_path: Path) -> None:
         run_dir = tmp_path / "w"
@@ -148,7 +148,7 @@ class TestRunFiles:
         ws.write_run(run_dir, promptfoo_report(promptfoo_result()), [], None)
         with pytest.raises(FileExistsError):
             ws.write_run(run_dir, promptfoo_report(promptfoo_result(tokens=1)), [], None)
-        assert json.loads((run_dir / "timing.json").read_text())["total_tokens"] == 1000
+        assert json.loads((run_dir / "timing.json").read_text(encoding="utf-8"))["total_tokens"] == 1000
 
     def test_a_report_without_results_is_an_error_not_a_crash(self, tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="no results"):
@@ -156,7 +156,7 @@ class TestRunFiles:
 
     def test_artifact_symlink_is_not_followed(self, tmp_path: Path) -> None:
         secret = tmp_path / "secret.txt"
-        secret.write_text("do not copy")
+        secret.write_text("do not copy", encoding="utf-8", newline="\n")
         link = tmp_path / "artifact.md"
         link.symlink_to(secret)
         run_dir = tmp_path / "w"
@@ -168,12 +168,12 @@ def _make_run(iteration: Path, eval_name: str, config: str, *, passed: int, tota
               tokens: int, ms: int) -> None:
     run = iteration / eval_name / config
     run.mkdir(parents=True)
-    (run / "timing.json").write_text(json.dumps({"total_tokens": tokens, "duration_ms": ms}))
+    (run / "timing.json").write_text(json.dumps({"total_tokens": tokens, "duration_ms": ms}), encoding="utf-8", newline="\n")
     (run / "grading.json").write_text(json.dumps({
         "assertion_results": [],
         "summary": {"passed": passed, "failed": total - passed, "total": total,
                     "pass_rate": round(passed / total, 4)},
-    }))
+    }), encoding="utf-8", newline="\n")
 
 
 class TestBenchmark:
@@ -186,7 +186,7 @@ class TestBenchmark:
 
         benchmark = ws.write_benchmark(it)
 
-        assert json.loads((it / "benchmark.json").read_text()) == benchmark
+        assert json.loads((it / "benchmark.json").read_text(encoding="utf-8")) == benchmark
         with_skill = benchmark["run_summary"]["with_skill"]
         assert with_skill["pass_rate"] == {"mean": 0.75, "stddev": 0.25}
         assert with_skill["time_seconds"] == {"mean": 20.0, "stddev": 10.0}
@@ -232,33 +232,33 @@ class TestBenchmark:
 class TestFeedbackAndSnapshot:
     def test_feedback_json_is_never_touched(self, tmp_path: Path) -> None:
         feedback = tmp_path / "feedback.json"
-        feedback.write_text('{"eval-a": "axis labels missing"}')
+        feedback.write_text('{"eval-a": "axis labels missing"}', encoding="utf-8", newline="\n")
         it = ws.make_iteration(tmp_path)
         _make_run(it, "eval-a", "with_skill", passed=1, total=1, tokens=1, ms=1)
         ws.write_benchmark(it)
         ws.make_iteration(tmp_path)
-        assert feedback.read_text() == '{"eval-a": "axis labels missing"}'
+        assert feedback.read_text(encoding="utf-8") == '{"eval-a": "axis labels missing"}'
 
     def test_snapshot_replaces_the_previous_copy(self, tmp_path: Path) -> None:
         skill = tmp_path / "skill"
         (skill / "evals").mkdir(parents=True)
-        (skill / "SKILL.md").write_text("v2\n")
+        (skill / "SKILL.md").write_text("v2\n", encoding="utf-8", newline="\n")
         workspace = tmp_path / "w"
         (workspace / "skill-snapshot").mkdir(parents=True)
-        (workspace / "skill-snapshot" / "SKILL.md").write_text("v1\n")
-        (workspace / "skill-snapshot" / "stale.txt").write_text("old")
+        (workspace / "skill-snapshot" / "SKILL.md").write_text("v1\n", encoding="utf-8", newline="\n")
+        (workspace / "skill-snapshot" / "stale.txt").write_text("old", encoding="utf-8", newline="\n")
 
         ws.snapshot_skill(skill, workspace)
 
-        assert (workspace / "skill-snapshot" / "SKILL.md").read_text() == "v2\n"
+        assert (workspace / "skill-snapshot" / "SKILL.md").read_text(encoding="utf-8") == "v2\n"
         assert not (workspace / "skill-snapshot" / "stale.txt").exists()
 
     def test_snapshot_does_not_follow_symlinks_in_the_skill(self, tmp_path: Path) -> None:
         skill = tmp_path / "skill"
         skill.mkdir()
-        (skill / "SKILL.md").write_text("v\n")
+        (skill / "SKILL.md").write_text("v\n", encoding="utf-8", newline="\n")
         secret = tmp_path / "secret.txt"
-        secret.write_text("secret")
+        secret.write_text("secret", encoding="utf-8", newline="\n")
         (skill / "link.txt").symlink_to(secret)
         ws.snapshot_skill(skill, tmp_path / "w")
         copied = tmp_path / "w" / "skill-snapshot" / "link.txt"
@@ -273,7 +273,7 @@ class TestFeedbackAndSnapshot:
 def _skill_dir(tmp_path: Path) -> Path:
     skill = tmp_path / "skill"
     skill.mkdir(exist_ok=True)
-    (skill / "SKILL.md").write_text("v\n")
+    (skill / "SKILL.md").write_text("v\n", encoding="utf-8", newline="\n")
     return skill
 
 

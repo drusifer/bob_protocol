@@ -23,6 +23,7 @@ SUBCOMMANDS = {
     "chat": "bobp.tools.chat",
     "chat-diagram": "bobp.tools.chat_diagram",
     "chat-report": "bobp.tools.chat_report",
+    "doctor": "bobp.tools.doctor",
     "make": "bobp.tools.make",
     "merge": "bobp.tools.merge",
     "persona-eval": "bobp.tools.persona_eval",
@@ -55,6 +56,9 @@ def print_help() -> None:
 
 
 def main(argv: "list[str] | None" = None) -> int:
+    from bobp.tools._common import ensure_utf8_streams
+
+    ensure_utf8_streams()
     argv = sys.argv[1:] if argv is None else list(argv)
 
     if not argv:

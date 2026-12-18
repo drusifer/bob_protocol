@@ -1,22 +1,23 @@
 # Agent State
 
 ## Context
-- 2026-12-17 (Second `*ora groom` pass — `bob-init` warm-boot + Drop-and-Drain `bobp chat`):
-  - Swept `README.md`, `agents/PROJECT.md`, `docs/LESSONS.md`, `docs/SDLC.md`, `bobp/templates/agents/docs/`, and `bobp/templates/agents/skills/` for stale `skills/init` / `/init` / `fresh context` references: zero stale `skills/init` or `fresh context` references remain (earlier `bob-init` rename already updated `BOB_AGENTS.md`, `STARTUP.md`, `SHORTHAND_GUIDE.md`, `HELP.md`, `WALKTHROUGH.md`, `BOB_PROTOCOL.md`, `bob-init`, `unpack`, `prompt`, `bob-protocol`, `personas`).
-  - Updated `README.md` (parallel `/bob-init` warm-boot & persistent persona subagent reuse; Drop-and-Drain `bobp chat` + `bobp block-compact` in `bobp/tools/`), `agents/PROJECT.md` (`bob-init` alongside `pack`/`unpack`; Drop-and-Drain `bobp/tools/chat.py` with auto-cleaned `agents/.chat-inbox/`), `docs/LESSONS.md` (added `/bob-init` and `bob-init/SKILL.md.txt` to the slash-command collision lesson), `bobp/templates/agents/skills/chat/SKILL.md.txt` (Drop-and-Drain concurrency safety), and `bobp/templates/agents/skills/bob-tools/SKILL.md.txt` (Drop-and-Drain leader election details under `bobp chat`).
-  - Synced installed mirrors via `uv run bobp update .` (2 changed: `.agents/skills/bob-tools`, `.agents/skills/chat`). Verified `uv run bobp diff .` clean (zero drift), `uv run bobp make lint` PASS, and rubric hygiene clean.
-  - Left `docs/SDLC.md` untouched (Tank's ownership) and handed off line 93 drift (`bob-init` skill + `init` in `RETIRED_SKILLS`, plus `bobp chat` Drop-and-Drain leader election) to `@Tank *devops sdlc`.
-- 2026-12-17 (First `*ora groom` pass — `pack`/`unpack` + `block-compact --on-stop`):
-  - Updated `README.md`, `agents/PROJECT.md`, `bobp/templates/agents/docs/BOB_PROTOCOL.md`, `STARTUP.md`, `bob-tools/SKILL.md.txt`, and `docs/LESSONS.md` (2 Sprint 7 lessons).
-- Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`). `docs/SDLC.md` is owned by Tank.
+- 2026-12-18 (Sprint 8 Task C.2 `*ora report SPRINT_8`):
+  - Ran `uv run bobp chat-report --moniker SPRINT_8 --summary "..."`, generating `agents/chat_archive/CHAT_SPRINT_8.md` (565 lines, capturing all Sprint 8 phases, reviews, gates, Tank C.1 `0.7.0` sdlc-check, and Mouse C.5 retro/closeout) and `agents/chat_archive/CHAT_SPRINT_8.diagram.md` (277 lines).
+  - Confirmed `agents/CHAT.md` reset to clean pointer header referencing `agents/chat_archive/CHAT_SPRINT_8.md` (2026-12-18 03:35:17).
+  - Verified `uv run bobp diff .` exits 0 with zero drift. Did not commit or push.
+- 2026-12-18 (Sprint 8 `*ora groom` — `AGENTS.md` single source & Windows+Linux portability):
+  - Updated `README.md`, `agents/PROJECT.md`, and `docs/LESSONS.md` (SEC-019 safe executable lookup); verified 0 `BOB_AGENTS` hits, 0 HTML rubric blocks, LF+UTF-8, valid links, and clean `bobp diff .`.
+- 2026-12-17 (`*ora groom` passes — `bob-init` warm-boot, Drop-and-Drain `bobp chat`, `pack`/`unpack` + `block-compact --on-stop`):
+  - Groomed `README.md`, `agents/PROJECT.md`, `docs/LESSONS.md`, and packaged templates; synced mirrors.
+- Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`; root rules live in `bobp/templates/root/`). `docs/SDLC.md` is owned by Tank.
 
 ## Current Task
-**Status:** `*ora groom` complete (`bob-init` warm-boot + Drop-and-Drain `bobp chat`); `docs/SDLC.md` line 93 drift handed off to Tank (`@Tank *devops sdlc`).
-**Grooming Gate Verdict:** `ACCURACY: PASS` (except `docs/SDLC.md` line 93, owned by Tank), `USABILITY: PASS`, `CONSISTENCY: PASS`, `SYNC: PASS`.
+**Status:** Sprint 8 `*ora report SPRINT_8` complete (`agents/chat_archive/CHAT_SPRINT_8.md` + `.diagram.md`; `agents/CHAT.md` reset to pointer header; `bobp diff .` zero drift). Ready for local `0.7.0` commit.
+**Grooming Gate Verdict:** `ACCURACY: PASS`, `USABILITY: PASS`, `CONSISTENCY: PASS`, `SYNC: PASS`.
 
 ## Next Steps
-1. Tank runs `*devops sdlc` to update `docs/SDLC.md` line 93 (`bob-init`, `RETIRED_SKILLS` including `init`, and `bobp chat` Drop-and-Drain leader election).
-2. Await owner direction on committing, versioning, and releasing Sprint 7.
+1. Conductor/owner prepares local `0.7.0` commit (not pushed).
+2. Await next sprint or documentation request.
 
 ---
-*Last updated: 2026-12-17*
+*Last updated: 2026-12-18*

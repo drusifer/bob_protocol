@@ -21,8 +21,11 @@ def main() -> None:
     parser.add_argument(
         "--force", action="store_true", help="Install over an existing agents/ dir (memory is kept)"
     )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Preview the install; write nothing"
+    )
     args = parser.parse_args()
-    _bob_manage.install(Path(args.target), force=args.force)
+    _bob_manage.install(Path(args.target), force=args.force, dry_run=args.dry_run)
 
 
 if __name__ == "__main__":

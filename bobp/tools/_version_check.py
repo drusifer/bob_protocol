@@ -23,9 +23,9 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from ._common import INVENTORY_NAME, find_project_root_or_none
+from ._common import INVENTORY_NAME, find_project_root_or_none, open_nofollow
 
-SKIP_SUBCOMMANDS = frozenset({"install", "update", "block-compact"})
+SKIP_SUBCOMMANDS = frozenset({"install", "update", "block-compact", "doctor"})
 ENV_SWITCH = "BOBP_NO_VERSION_CHECK"
 MAX_ECHO = 40
 MAX_STAMP_BYTES = 256
@@ -61,9 +61,9 @@ def _read_stamp(root: Path) -> "str | None":
     symlinks and without blocking (a symlink to /dev/stdin or a FIFO would
     otherwise hang every bobp command, SEC-005), and only a regular file counts.
     """
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(root / "agents" / INVENTORY_NAME, flags)
+        fd = open_nofollow(root / "agents" / INVENTORY_NAME, flags)
     except OSError:
         return None
     try:
@@ -83,13 +83,30 @@ def _disabled(env) -> bool:
     return value not in ("", "0")
 
 
+_WIN_SAFE_RE = re.compile(r"[\w@%+=:,./\\-]+")
+
+
+def _quote_path(path: str) -> str:
+    """Quote `path` so it can be pasted into the user's shell.
+
+    POSIX shells use shlex quoting. Windows paths contain backslashes that
+    shlex would wrap in single quotes, which cmd.exe does not understand;
+    double quotes work in cmd.exe and PowerShell alike.
+    """
+    if os.name != "nt":
+        return shlex.quote(path)
+    if _WIN_SAFE_RE.fullmatch(path):
+        return path
+    return '"' + path.replace('"', '\\"') + '"'
+
+
 def _notice(recorded_text: "str | None", current_text: str, root: Path) -> str:
     recorded = parse_version(recorded_text) if recorded_text is not None else None
     if recorded is None:
         was = "an unrecorded bobp version"
     else:
         was = f"bobp {sanitize(recorded_text.strip())}"
-    project = shlex.quote(sanitize(str(root), limit=4096))
+    project = _quote_path(sanitize(str(root), limit=4096))
     return (
         f"bobp: this project was set up with {was}; installed is bobp "
         f"{sanitize(current_text)}. Run: bobp update {project}"

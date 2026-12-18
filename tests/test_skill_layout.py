@@ -89,25 +89,25 @@ class UpdateTests(unittest.TestCase):
             target = Path(tmp)
             _install(target)
             skill = target / ".agents" / "skills" / "swe" / "SKILL.md"
-            skill.write_text("stale\n")
+            skill.write_text("stale\n", encoding="utf-8", newline="\n")
             state = target / "agents" / "neo" / "state.md"
-            state.write_text("real work\n")
+            state.write_text("real work\n", encoding="utf-8", newline="\n")
             _update(target)
-            self.assertNotEqual(skill.read_text(), "stale\n")
-            self.assertEqual(state.read_text(), "real work\n")
+            self.assertNotEqual(skill.read_text(encoding="utf-8"), "stale\n")
+            self.assertEqual(state.read_text(encoding="utf-8"), "real work\n")
 
     def test_legacy_bobp_symlink_is_replaced_by_a_real_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             (target / "agents" / "skills" / "make").mkdir(parents=True)
-            (target / "agents" / "skills" / "make" / "SKILL.md").write_text("old\n")
+            (target / "agents" / "skills" / "make" / "SKILL.md").write_text("old\n", encoding="utf-8", newline="\n")
             skills = target / ".agents" / "skills"
             skills.mkdir(parents=True)
             os.symlink("../../agents/skills/make", skills / "make")
             _skill_layout.place_skills(target, _bob_manage.templates_dir())
             self.assertFalse((skills / "make").is_symlink())
             self.assertTrue((skills / "make" / "SKILL.md").is_file())
-            self.assertEqual((target / "agents" / "skills" / "make" / "SKILL.md").read_text(), "old\n")
+            self.assertEqual((target / "agents" / "skills" / "make" / "SKILL.md").read_text(encoding="utf-8"), "old\n")
 
     def test_second_update_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -125,7 +125,7 @@ class UpdateTests(unittest.TestCase):
             skills = target / ".agents" / "skills"
             for retired in ("init", "prep-clear", "resume"):
                 (skills / retired).mkdir(parents=True)
-                (skills / retired / "SKILL.md").write_text(f"old {retired}\n", encoding="utf-8")
+                (skills / retired / "SKILL.md").write_text(f"old {retired}\n", encoding="utf-8", newline="\n")
 
             _update(target)
 
@@ -172,13 +172,13 @@ class SafetyTests(unittest.TestCase):
             victim = Path(tmp) / "victim"
             (target / "agents").mkdir(parents=True)
             victim.mkdir()
-            (victim / "keep.txt").write_text("keep\n")
+            (victim / "keep.txt").write_text("keep\n", encoding="utf-8", newline="\n")
             (target / "agents" / ".bobp-inventory").write_text(
                 "".join(f".agents/skills/{n}\n" for n in ("../../victim", "/etc", "neo", ".."))
-            )
+            , encoding="utf-8", newline="\n")
             self.assertEqual(_skill_layout.read_manifest(target / "agents"), {"neo"})
             _skill_layout.place_skills(target, _bob_manage.templates_dir())
-            self.assertEqual((victim / "keep.txt").read_text(), "keep\n")
+            self.assertEqual((victim / "keep.txt").read_text(encoding="utf-8"), "keep\n")
 
     def test_manifest_symlink_or_fifo_is_ignored_without_blocking(self):
         import signal
@@ -212,12 +212,12 @@ class SafetyTests(unittest.TestCase):
             target.mkdir()
             _install(target)
             tmp_victim = victims / "tmp"
-            tmp_victim.write_text("original\n")
+            tmp_victim.write_text("original\n", encoding="utf-8", newline="\n")
             os.symlink(tmp_victim, target / "agents" / "..bobp-inventory.tmp")
 
             _update(target)
 
-            self.assertEqual(tmp_victim.read_text(), "original\n")
+            self.assertEqual(tmp_victim.read_text(encoding="utf-8"), "original\n")
 
     def test_dry_run_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:

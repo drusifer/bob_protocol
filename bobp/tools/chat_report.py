@@ -50,10 +50,12 @@ from pathlib import Path
 try:
     from . import chat_diagram
     from ._common import find_project_root
+    from ._tools import find_tool, missing_message
     from .merge import BLOCK_SEP, parse_blocks
 except ImportError:
     import chat_diagram
     from _common import find_project_root
+    from _tools import find_tool, missing_message
     from merge import BLOCK_SEP, parse_blocks
 
 MERMAID_RENDER_DIR = Path(__file__).resolve().parent / "mermaid_render"
@@ -217,29 +219,35 @@ def render_svg(mermaid_source: str, out_svg: Path) -> bool:
     mermaid-cli itself failing) is a soft "can't do this right now," logged
     to stderr, so the caller can fall back to the live mermaid fence rather
     than aborting the whole archive operation over an optional feature."""
-    if shutil.which("node") is None:
-        print("chat-report --svg: 'node' not found on PATH — falling back to "
-              "the live mermaid fence.", file=sys.stderr)
+    node = find_tool("node")
+    if node is None:
+        print("chat-report --svg: falling back to the live mermaid fence.\n"
+              + missing_message("node"), file=sys.stderr)
         return False
 
     node_modules = MERMAID_RENDER_DIR / "node_modules"
     if not node_modules.is_dir():
         print(f"chat-report --svg: installing mermaid_render dependencies "
               f"(first use) in {MERMAID_RENDER_DIR}...", file=sys.stderr)
-        install = subprocess.run(["npm", "install"], cwd=MERMAID_RENDER_DIR,
-                                  capture_output=True, text=True)
+        npm = find_tool("npm")
+        if npm is None:
+            print("chat-report --svg: falling back to the live mermaid fence.\n"
+                  + missing_message("npm"), file=sys.stderr)
+            return False
+        install = subprocess.run([npm, "install"], cwd=MERMAID_RENDER_DIR,
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
         if install.returncode != 0:
             print(f"chat-report --svg: 'npm install' failed, falling back to "
                   f"the live mermaid fence:\n{install.stderr}", file=sys.stderr)
             return False
 
-    with tempfile.NamedTemporaryFile("w", suffix=".mmd", delete=False) as f:
+    with tempfile.NamedTemporaryFile("w", suffix=".mmd", delete=False, encoding="utf-8") as f:
         f.write(mermaid_source)
         input_path = f.name
     try:
         result = subprocess.run(
-            ["node", str(MERMAID_RENDER_DIR / "render.mjs"), input_path, str(out_svg)],
-            capture_output=True, text=True, timeout=60,
+            [node, str(MERMAID_RENDER_DIR / "render.mjs"), input_path, str(out_svg)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
         )
     finally:
         Path(input_path).unlink(missing_ok=True)
@@ -254,7 +262,7 @@ def render_svg(mermaid_source: str, out_svg: Path) -> bool:
 def archive(chat_file: Path, diagram_file: Path, archive_dir: Path,
             moniker: str, summary: str, force: bool = False, svg: bool = False) -> tuple[Path, Path]:
     """Archive chat_file/diagram_file under moniker, then reset chat_file in place."""
-    text = chat_file.read_text()
+    text = chat_file.read_text(encoding="utf-8")
     header, blocks = parse_blocks(text)
     if not blocks:
         print("Error: CHAT.md has no message blocks to archive.", file=sys.stderr)
@@ -273,11 +281,11 @@ def archive(chat_file: Path, diagram_file: Path, archive_dir: Path,
     archive_dir.mkdir(parents=True, exist_ok=True)
 
     heading = _summary_heading(moniker, summary)
-    archive_md.write_text(heading + "\n---\n" + BLOCK_SEP.join(blocks) + "\n")
+    archive_md.write_text(heading + "\n---\n" + BLOCK_SEP.join(blocks) + "\n", encoding="utf-8", newline="\n")
 
     sections = split_phases(blocks)
     if sections is not None:
-        archive_diagram.write_text(render_phase_report(heading, sections, archive_dir, moniker, svg))
+        archive_diagram.write_text(render_phase_report(heading, sections, archive_dir, moniker, svg), encoding="utf-8", newline="\n")
     else:
         diagram_text = chat_diagram.render(text)
         diagram_body = _strip_diagram_header(diagram_text)
@@ -289,7 +297,7 @@ def archive(chat_file: Path, diagram_file: Path, archive_dir: Path,
                 alt_prefix=f"CHAT_{moniker}",
             )
 
-        archive_diagram.write_text(heading + "\n" + diagram_body)
+        archive_diagram.write_text(heading + "\n" + diagram_body, encoding="utf-8", newline="\n")
 
     summary_first_line = summary.strip().splitlines()[0] if summary.strip() else ""
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -297,7 +305,7 @@ def archive(chat_file: Path, diagram_file: Path, archive_dir: Path,
         f"\n> **Previous sprint archived:** `agents/{ARCHIVE_DIRNAME}/CHAT_{moniker}.md` "
         f"({timestamp}) — {summary_first_line}\n"
     )
-    chat_file.write_text(header.rstrip("\n") + "\n" + pointer + "\n---\n")
+    chat_file.write_text(header.rstrip("\n") + "\n" + pointer + "\n---\n", encoding="utf-8", newline="\n")
     chat_diagram.regenerate(chat_file, diagram_file)
 
     return archive_md, archive_diagram
@@ -319,19 +327,19 @@ def combine(archive_dir: Path, out_md: Path, out_diagram: Path) -> tuple[Path, P
         print(f"Error: no archives found in {archive_dir}.", file=sys.stderr)
         sys.exit(1)
 
-    md_body = "\n\n---\n\n".join(p.read_text().strip() for p in md_archives)
+    md_body = "\n\n---\n\n".join(p.read_text(encoding="utf-8").strip() for p in md_archives)
     out_md.write_text(
         "# CHAT_FULL — Combined Sprint History\n\n"
         "Auto-generated by `bobp chat-report --combine`. Do not edit by hand — "
         "regenerate after archiving a new sprint.\n\n---\n\n" + md_body + "\n"
-    )
+    , encoding="utf-8", newline="\n")
 
-    diagram_body = "\n\n---\n\n".join(p.read_text().strip() for p in diagram_archives)
+    diagram_body = "\n\n---\n\n".join(p.read_text(encoding="utf-8").strip() for p in diagram_archives)
     out_diagram.write_text(
         "# CHAT_FULL — Combined Sprint Diagrams\n\n"
         "Auto-generated by `bobp chat-report --combine`. Do not edit by hand — "
         "regenerate after archiving a new sprint.\n\n---\n\n" + diagram_body + "\n"
-    )
+    , encoding="utf-8", newline="\n")
 
     return out_md, out_diagram
 
@@ -379,7 +387,7 @@ def main() -> None:
     if args.summary and args.summary_file:
         print("Error: pass either --summary or --summary-file, not both.", file=sys.stderr)
         sys.exit(1)
-    summary = args.summary or (Path(args.summary_file).read_text() if args.summary_file else None)
+    summary = args.summary or (Path(args.summary_file).read_text(encoding="utf-8") if args.summary_file else None)
     if not summary or not summary.strip():
         print("Error: --summary or --summary-file is required in archive mode.", file=sys.stderr)
         sys.exit(1)

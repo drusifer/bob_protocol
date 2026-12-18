@@ -39,8 +39,8 @@ class CliHelpSafetyTests(unittest.TestCase):
                 d.mkdir()
             # Give project a minimal agents/ dir and Makefile so subcommands that check project root run realistically
             (proj / "agents").mkdir()
-            (proj / "agents" / "CHAT.md").write_text("# Chat\n")
-            (proj / "Makefile").write_text("help:\n\t@echo project-makefile-help\n")
+            (proj / "agents" / "CHAT.md").write_text("# Chat\n", encoding="utf-8", newline="\n")
+            (proj / "Makefile").write_text("help:\n\t@echo project-makefile-help\n", encoding="utf-8", newline="\n")
 
             env = {
                 **os.environ,
@@ -81,8 +81,8 @@ class CliHelpSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             (proj / "agents").mkdir()
-            (proj / "agents" / "CHAT.md").write_text("# Chat\n")
-            (proj / "Makefile").write_text("help:\n\t@echo PROJECT_MAKEFILE_HELP_OK\n")
+            (proj / "agents" / "CHAT.md").write_text("# Chat\n", encoding="utf-8", newline="\n")
+            (proj / "Makefile").write_text("help:\n\t@echo PROJECT_MAKEFILE_HELP_OK\n", encoding="utf-8", newline="\n")
             env = {**os.environ, "BOBP_NO_VERSION_CHECK": "1"}
             res = subprocess.run(
                 [sys.executable, "-m", "bobp.cli", "make", "-vvv", "help"],
@@ -98,7 +98,7 @@ class CliHelpSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             (proj / "agents").mkdir()
-            (proj / "agents" / ".bobp-inventory").write_text("version: 0.0.1\n")
+            (proj / "agents" / ".bobp-inventory").write_text("version: 0.0.1\n", encoding="utf-8", newline="\n")
             env = {k: v for k, v in os.environ.items() if k != "BOBP_NO_VERSION_CHECK"}
             res = subprocess.run(
                 [sys.executable, "-m", "bobp.cli", "merge", "--help"],
@@ -121,8 +121,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             self._install_project(proj)
             state_file = proj / "agents" / "neo" / "state.md"
             chat_file = proj / "agents" / "CHAT.md"
-            state_file.write_text("KEEP THIS STATE\n")
-            chat_file.write_text("KEEP THIS CHAT\n")
+            state_file.write_text("KEEP THIS STATE\n", encoding="utf-8", newline="\n")
+            chat_file.write_text("KEEP THIS CHAT\n", encoding="utf-8", newline="\n")
 
             env = {**os.environ, "BOBP_NO_VERSION_CHECK": "1"}
             res = subprocess.run(
@@ -134,8 +134,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
             self.assertIn("--yes", res.stdout + res.stderr)
-            self.assertEqual(state_file.read_text(), "KEEP THIS STATE\n")
-            self.assertEqual(chat_file.read_text(), "KEEP THIS CHAT\n")
+            self.assertEqual(state_file.read_text(encoding="utf-8"), "KEEP THIS STATE\n")
+            self.assertEqual(chat_file.read_text(encoding="utf-8"), "KEEP THIS CHAT\n")
 
     def test_clean_dry_run_exits_0_and_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -143,8 +143,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             self._install_project(proj)
             state_file = proj / "agents" / "neo" / "state.md"
             chat_file = proj / "agents" / "CHAT.md"
-            state_file.write_text("KEEP THIS STATE\n")
-            chat_file.write_text("KEEP THIS CHAT\n")
+            state_file.write_text("KEEP THIS STATE\n", encoding="utf-8", newline="\n")
+            chat_file.write_text("KEEP THIS CHAT\n", encoding="utf-8", newline="\n")
 
             env = {**os.environ, "BOBP_NO_VERSION_CHECK": "1"}
             res = subprocess.run(
@@ -157,8 +157,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("state.md", res.stdout)
             self.assertIn("CHAT.md", res.stdout)
-            self.assertEqual(state_file.read_text(), "KEEP THIS STATE\n")
-            self.assertEqual(chat_file.read_text(), "KEEP THIS CHAT\n")
+            self.assertEqual(state_file.read_text(encoding="utf-8"), "KEEP THIS STATE\n")
+            self.assertEqual(chat_file.read_text(encoding="utf-8"), "KEEP THIS CHAT\n")
 
     def test_clean_with_yes_resets_state_and_chat(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -166,8 +166,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             self._install_project(proj)
             state_file = proj / "agents" / "neo" / "state.md"
             chat_file = proj / "agents" / "CHAT.md"
-            state_file.write_text("OLD STATE\n")
-            chat_file.write_text("OLD CHAT\n")
+            state_file.write_text("OLD STATE\n", encoding="utf-8", newline="\n")
+            chat_file.write_text("OLD CHAT\n", encoding="utf-8", newline="\n")
 
             env = {
                 **os.environ,
@@ -183,15 +183,15 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertIn("Not started", state_file.read_text())
-            self.assertIn("Chat Log Format", chat_file.read_text())
+            self.assertIn("Not started", state_file.read_text(encoding="utf-8"))
+            self.assertIn("Chat Log Format", chat_file.read_text(encoding="utf-8"))
 
     def test_update_dry_run_previews_and_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             self._install_project(proj)
             neo_skill = proj / ".agents" / "skills" / "swe" / "SKILL.md"
-            neo_skill.write_text("stale neo skill\n")
+            neo_skill.write_text("stale neo skill\n", encoding="utf-8", newline="\n")
             before = _snapshot(proj)
 
             env = {
@@ -209,14 +209,14 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("dry-run", (res.stdout + res.stderr).lower())
-            self.assertEqual(neo_skill.read_text(), "stale neo skill\n")
+            self.assertEqual(neo_skill.read_text(encoding="utf-8"), "stale neo skill\n")
             self.assertEqual(_snapshot(proj), before)
 
     def test_update_dry_run_handles_legacy_agents_symlink_without_crashing(self):
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             (proj / "agents").mkdir()
-            (proj / "agents" / "AGENTS.md").write_text("# Old\n")
+            (proj / "agents" / "AGENTS.md").write_text("# Old\n", encoding="utf-8", newline="\n")
             (proj / ".agents").symlink_to("agents")
             before = _snapshot(proj)
 
@@ -242,8 +242,8 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             src, dst = Path(src_tmp), Path(dst_tmp)
             self._install_project(src)
             self._install_project(dst)
-            (src / ".agents" / "skills" / "swe" / "SKILL.md").write_text("updated peer text\n")
-            before_text = (dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text()
+            (src / ".agents" / "skills" / "swe" / "SKILL.md").write_text("updated peer text\n", encoding="utf-8", newline="\n")
+            before_text = (dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8")
             before = _snapshot(dst)
 
             env = {**os.environ, "BOBP_NO_VERSION_CHECK": "1"}
@@ -256,8 +256,35 @@ class DryRunAndCleanConfirmationTests(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("swe/SKILL.md", res.stdout)
-            self.assertEqual((dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text(), before_text)
+            self.assertEqual((dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8"), before_text)
             self.assertEqual(_snapshot(dst), before)
+
+    def test_install_dry_run_exits_0_on_fresh_dir_and_1_on_existing_agents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp)
+            env = {**os.environ, "BOBP_NO_VERSION_CHECK": "1"}
+            before = _snapshot(proj)
+            res = subprocess.run(
+                [sys.executable, "-m", "bobp.cli", "install", "--dry-run", str(proj)],
+                cwd=proj,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("Plan:", res.stdout)
+            self.assertEqual(_snapshot(proj), before)
+
+            (proj / "agents").mkdir()
+            res2 = subprocess.run(
+                [sys.executable, "-m", "bobp.cli", "install", "--dry-run", str(proj)],
+                cwd=proj,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res2.returncode, 1)
+            self.assertIn("already exists", res2.stderr)
 
 
 if __name__ == "__main__":

@@ -192,10 +192,10 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
         (proj / "agents").mkdir()
         (proj / ".claude" / "agents").mkdir(parents=True)
         neo = proj / ".claude" / "agents" / "neo.md"
-        neo.write_text("EDITED NEO\n", encoding="utf-8")
+        neo.write_text("EDITED NEO\n", encoding="utf-8", newline="\n")
         extra = proj / ".codex" / "agents"
         extra.mkdir(parents=True)
-        (extra / "my-helper.toml").write_text('name = "my-helper"\n', encoding="utf-8")
+        (extra / "my-helper.toml").write_text('name = "my-helper"\n', encoding="utf-8", newline="\n")
 
         actions = _subagent_layout.place_subagents(proj, self.tmpl)
         self.assertEqual(sum(1 for a in actions if a.kind == "create"), 29)
@@ -285,15 +285,15 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
         gi = proj / ".gitignore"
 
         # Wholesale .claude hides .claude/agents/ even if negated!
-        gi.write_text(".claude\n!.claude/agents/\n", encoding="utf-8")
+        gi.write_text(".claude\n!.claude/agents/\n", encoding="utf-8", newline="\n")
         self.assertEqual(_subagent_layout.gitignore_hides_subagents(proj), [".claude/agents/"])
 
         # Allowlist .claude/* + !.claude/agents/ does NOT hide .claude/agents/.
-        gi.write_text(".claude/*\n!.claude/agents/\n", encoding="utf-8")
+        gi.write_text(".claude/*\n!.claude/agents/\n", encoding="utf-8", newline="\n")
         self.assertEqual(_subagent_layout.gitignore_hides_subagents(proj), [])
 
         # .claude/* without negation hides it, plus .codex/ and .gemini/**.
-        gi.write_text(".claude/*\n.codex/\n.gemini/**\n", encoding="utf-8")
+        gi.write_text(".claude/*\n.codex/\n.gemini/**\n", encoding="utf-8", newline="\n")
         self.assertEqual(
             _subagent_layout.gitignore_hides_subagents(proj),
             [".claude/agents/", ".codex/agents/", ".gemini/agents/"],
@@ -309,7 +309,7 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
                 proj = self._tmp_project(f"gitignore_fix_{index}")
                 subprocess.run(["git", "init", "-q", str(proj)], check=True)
                 (proj / ".claude" / "agents").mkdir(parents=True, exist_ok=True)
-                (proj / agent).write_text("x\n", encoding="utf-8")
+                (proj / agent).write_text("x\n", encoding="utf-8", newline="\n")
                 gi = proj / ".gitignore"
                 gi.write_bytes(f"{form}\r\nbuild/".encode())
                 check = ["git", "-C", str(proj), "-c", f"core.excludesFile={os.devnull}",
@@ -330,7 +330,7 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
             with self.subTest(form=form):
                 proj = self._tmp_project(f"gitignore_keep_{index}")
                 subprocess.run(["git", "init", "-q", str(proj)], check=True)
-                (proj / ".gitignore").write_text(f"{form}\n", encoding="utf-8")
+                (proj / ".gitignore").write_text(f"{form}\n", encoding="utf-8", newline="\n")
 
                 _subagent_layout.fix_gitignore(proj)
 
@@ -346,10 +346,10 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
         self.assertEqual(_subagent_layout.fix_gitignore(proj), ([], ""))
         self.assertFalse(gi.exists())
 
-        gi.write_text(".claude/*\n!.claude/agents/\n", encoding="utf-8")
+        gi.write_text(".claude/*\n!.claude/agents/\n", encoding="utf-8", newline="\n")
         self.assertEqual(_subagent_layout.fix_gitignore(proj), ([], ""))
 
-        gi.write_text(".codex\n", encoding="utf-8")
+        gi.write_text(".codex\n", encoding="utf-8", newline="\n")
         added, _ = _subagent_layout.fix_gitignore(proj, dry_run=True)
         self.assertEqual(
             added, ["!.codex/", ".codex/*", "!.codex/agents/", "!.codex/agents/**"]
@@ -357,7 +357,7 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
         self.assertEqual(gi.read_text(encoding="utf-8"), ".codex\n")
 
         outside = proj.parent / "gitignore_untouched_outside"
-        outside.write_text(".claude\n", encoding="utf-8")
+        outside.write_text(".claude\n", encoding="utf-8", newline="\n")
         gi.unlink()
         gi.symlink_to(outside)
         added, warning = _subagent_layout.fix_gitignore(proj)
@@ -393,7 +393,7 @@ class TestSubagentCliIntegration(unittest.TestCase):
 
     def test_install_update_dry_run_diff_pull_and_clean_end_to_end(self) -> None:
         proj, env = self._tmp_env("e2e_flow")
-        (proj / ".gitignore").write_text(".claude\n", encoding="utf-8")
+        (proj / ".gitignore").write_text(".claude\n", encoding="utf-8", newline="\n")
 
         # 1. Install generates 30 subagents and fixes the .gitignore rule that hid them.
         r_inst = _run_cli("install", str(proj), env=env)
@@ -410,7 +410,7 @@ class TestSubagentCliIntegration(unittest.TestCase):
 
         # 2. Update --dry-run previews exact paths, with .gitignore already fixed, writes nothing.
         neo_claude = proj / ".claude/agents/neo.md"
-        neo_claude.write_text("DRIFTED\n", encoding="utf-8")
+        neo_claude.write_text("DRIFTED\n", encoding="utf-8", newline="\n")
         r_dry = _run_cli("update", "--dry-run", str(proj), env=env)
         self.assertEqual(r_dry.returncode, 0, r_dry.stderr)
         self.assertIn(".claude/agents/neo.md", r_dry.stdout)
@@ -419,7 +419,7 @@ class TestSubagentCliIntegration(unittest.TestCase):
 
         # 3. Diff reports drifted owned subagent and ignores custom user subagent.
         custom = proj / ".claude/agents/my-custom.md"
-        custom.write_text("CUSTOM\n", encoding="utf-8")
+        custom.write_text("CUSTOM\n", encoding="utf-8", newline="\n")
         r_diff = _run_cli("diff", str(proj), env=env)
         self.assertEqual(r_diff.returncode, 0, r_diff.stderr)
         self.assertIn("Files differ: .claude/agents/neo.md", r_diff.stdout)
@@ -429,8 +429,8 @@ class TestSubagentCliIntegration(unittest.TestCase):
         peer, _ = self._tmp_env("e2e_peer")
         self.assertEqual(_run_cli("install", str(peer), env=env).returncode, 0)
         peer_neo = peer / ".claude/agents/neo.md"
-        peer_neo.write_text("PEER UPDATED NEO\n", encoding="utf-8")
-        (peer / ".claude/agents/my-custom.md").write_text("PEER CUSTOM\n", encoding="utf-8")
+        peer_neo.write_text("PEER UPDATED NEO\n", encoding="utf-8", newline="\n")
+        (peer / ".claude/agents/my-custom.md").write_text("PEER CUSTOM\n", encoding="utf-8", newline="\n")
 
         r_pull_dry = _run_cli("pull", "--dry-run", str(peer), cwd=proj, env=env)
         self.assertEqual(r_pull_dry.returncode, 0, r_pull_dry.stderr)
@@ -470,7 +470,7 @@ class TestSubagentCliIntegration(unittest.TestCase):
 
         outside = peer.parent / "outside_secret"
         outside.mkdir()
-        (outside / "neo.md").write_text("SECRET\n", encoding="utf-8")
+        (outside / "neo.md").write_text("SECRET\n", encoding="utf-8", newline="\n")
         shutil.rmtree(peer / ".claude/agents")
         (peer / ".claude/agents").symlink_to(outside)
 
@@ -481,7 +481,7 @@ class TestSubagentCliIntegration(unittest.TestCase):
 
     def test_preflight_refuses_regular_file_at_codex_and_symlinked_gitignore_is_safe(self) -> None:
         proj, env = self._tmp_env("regular_file_codex")
-        (proj / ".codex").write_text("", encoding="utf-8")
+        (proj / ".codex").write_text("", encoding="utf-8", newline="\n")
         r = _run_cli("install", str(proj), env=env)
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("Traceback", r.stderr)
@@ -489,7 +489,7 @@ class TestSubagentCliIntegration(unittest.TestCase):
 
         proj2, _ = self._tmp_env("symlink_gitignore")
         outside = proj2.parent / "outside_gi"
-        outside.write_text(".claude\n", encoding="utf-8")
+        outside.write_text(".claude\n", encoding="utf-8", newline="\n")
         (proj2 / ".gitignore").symlink_to(outside)
         self.assertEqual(_subagent_layout.gitignore_hides_subagents(proj2), [])
 

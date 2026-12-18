@@ -8,6 +8,7 @@ Formalizes the initialization, parallel team warm-boot, and session resume proce
 
 TLDR:
     Invoked via `/bob-init`, `*init`, `*bob-init`, `*startup`, `/bob-protocol init` (or delegates `/unpack` / `*unpack` to `.agents/skills/unpack/SKILL.md`). Named `bob-init` to avoid colliding with built-in `/init` slash commands in Claude Code, Codex CLI, and Gemini CLI.
+    Step 0 (always first, conductor included): read root `AGENTS.md` in full — it is the conductor's own rulebook, not just the personas'.
     Fresh session (Mode A): read CHAT.md & PROJECT.md, update `agents/bob/state.md`, post ready status and start-of-day prompt as Bob, then parallel warm-boot all persona subagents (on harnesses supporting resumable subagents) so each loads its role skill + state.md, posts its own genuine greeting, and stays warm for reuse. Fall back to a lightweight single-call greeting on harnesses without subagent resume (or skip greeting on quiet start). Display quick reference and wait for user direction.
     Cold start recovery (Mode B): delegate directly to `.agents/skills/unpack/SKILL.md` (`/unpack` or `*unpack`) so recovery skips fresh-session greetings and quick-reference overhead.
     Hard rule: Rapid Startup — NEVER run full test suites on init. Never auto-execute tasks without user direction. Never use `/compact`; use `/pack` → `/clear` → `/unpack`.
@@ -20,7 +21,7 @@ TLDR:
 
 ## Overview
 
-The `bob-init` skill governs the entry lifecycle for any AI agent entering a BobProtocol workspace. It guarantees that working memory, project setup (`.agents/skills/` and root `AGENTS.md`), team chat context, project facts, and warm persona subagents are reconciled consistently across supported Agent Skills harnesses without colliding with built-in `/init` commands.
+The `bob-init` skill governs the entry lifecycle for any AI agent entering a BobProtocol workspace. It first loads the shared operating rules (root `AGENTS.md`, for the conductor as well as the personas), then guarantees that working memory, project setup (`.agents/skills/` and root `AGENTS.md`), team chat context, project facts, and warm persona subagents are reconciled consistently across supported Agent Skills harnesses without colliding with built-in `/init` commands.
 
 ---
 
@@ -39,7 +40,8 @@ The `bob-init` skill governs the entry lifecycle for any AI agent entering a Bob
 
 ```mermaid
 flowchart TD
-    Start["Startup / Invocation Trigger"] --> Step1["1. Log User Request to CHAT.md"]
+    Start["Startup / Invocation Trigger"] --> Step0["0. Load Operating Rules (AGENTS.md)"]
+    Step0 --> Step1["1. Log User Request to CHAT.md"]
     Step1 --> Step2["2. Check Setup (agents/PROJECT.md)"]
     Step2 --> Step3["3. Read CHAT.md (last 10-20 messages) & PROJECT.md"]
     Step3 --> Branch{"Handoff or Active Work Pending?"}
@@ -60,7 +62,14 @@ flowchart TD
 
 ## Step-by-Step Procedure
 
-### 1. Log Request (ALWAYS FIRST)
+### 0. Load the Operating Rules (ALWAYS BEFORE EVERYTHING)
+Read root `AGENTS.md` in full. This is the **conductor's own rulebook**, not just the personas'. Do not copy its rules into this skill. The ones the conductor most often breaks:
+- **Automation First**: run project tasks with `bobp make <target>` only, never bare `make` or uncaptured shell commands.
+- **Edit with tools**: change files with Edit/Write, never `sed -i`, `awk`, `perl -pi`, or shell redirects/heredocs.
+- **Bounded Testing**: run tests only for code that changed, quiet and targeted (`bobp make test-q`), never full suites on startup.
+- **Delegate persona work**: the conductor routes; warm persona subagents do the persona's work (see "Delegate to Persona Subagents").
+
+### 1. Log Request
 Any explicit slash command or invocation message must immediately be recorded to `agents/CHAT.md`:
 ```bash
 bobp chat "<user request>" --persona User --cmd request
@@ -101,7 +110,7 @@ When starting a new session or after a sprint/task has completed:
         bobp chat "<favorite part, in character>. Why: <one-line reason>." --persona <Name> --cmd greeting --to all
         ```
      4. Return ready/idle without performing any project work.
-   - **Record & Reuse Subagent IDs**: The conductor records each persona's subagent ID (`agentId` / `conversationId`) and **resumes** that warm subagent whenever work routes to that persona. Start a fresh subagent for a persona only after it runs `/pack` due to low context (then invoke `/unpack` in the new subagent).
+   - **Record & Reuse Subagent IDs**: The conductor records each persona's subagent ID (`agentId` / `conversationId`) and **resumes** that warm subagent whenever work routes to that persona. These IDs are also the **pack roster**: on a pack signal, relay `/pack` to each (see `.agents/skills/pack/SKILL.md`, "Conductor Relay"). Start a fresh subagent for a persona only after it runs `/pack` due to low context (then invoke `/unpack` in the new subagent).
 
 3. **Fallback on Harnesses Without Subagent Resume (or Quiet Start)**:
    - On harnesses without resumable subagents (e.g., Gemini CLI), do **not** spawn non-reusable subagents. Instead, fall back to the lightweight single-call greeting: post one short in-character `bobp chat` reply per persona (drawn from each persona's definition, without loading every `state.md`) in a single shell call.

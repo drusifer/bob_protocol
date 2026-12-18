@@ -91,7 +91,7 @@ TOOL_COLORS = {
 def load_rules(path: Path) -> dict[str, dict]:
     rules = dict(BUILTIN_RULES)
     if path.exists():
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             saved = json.load(f)
         rules.update(saved)
         # Backfill color if missing (rules.json written before colors were added)
@@ -100,7 +100,7 @@ def load_rules(path: Path) -> dict[str, dict]:
                 rule['color'] = BUILTIN_RULES[code]['color']
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, 'w') as f:
+        with open(path, 'w', encoding="utf-8", newline='\n') as f:
             json.dump({k: {kk: vv for kk, vv in v.items() if kk != 'color'}
                        for k, v in BUILTIN_RULES.items()}, f, indent=2)
         print(f'Created rules file: {path}')
@@ -148,7 +148,7 @@ def classify_bash(cmd: str) -> list[str]:
 
 def parse_session(path: Path) -> list[dict]:
     events = []
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             try:
                 obj = json.loads(line)
@@ -586,7 +586,7 @@ def main():
             flag_counts=flag_counts.most_common(),
             ap_codes=list(rules.keys()),
         )
-        out_path.write_text(rendered)
+        out_path.write_text(rendered, encoding="utf-8", newline="\n")
     else:
         # Markdown fallback
         lines = [f'# Tool-Use Trace — {cwd.name} {target_date}', '']
@@ -601,7 +601,7 @@ def main():
                   '| AP | Count |', '|---|---|']
         for ap, cnt in flag_counts.most_common():
             lines.append(f'| `{ap}` | {cnt} |')
-        out_path.write_text('\n'.join(lines))
+        out_path.write_text('\n'.join(lines), encoding="utf-8", newline="\n")
 
     print(f'Written: {out_path}')
     print(f'{total_calls} tool calls · {len(total_flags_list)} flags · {len(sessions_data)} sessions')

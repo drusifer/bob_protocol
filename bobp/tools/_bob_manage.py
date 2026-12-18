@@ -73,13 +73,22 @@ def _exit_on_layout_error():
         sys.exit(1)
 
 
-def _preflight(target: Path, tmpl: Path) -> None:
+def _preflight(target: Path, tmpl: Path, *, force: bool = False) -> None:
     """Check everything install/update will write to, before the first write."""
     with _exit_on_layout_error():
         _subagent_layout.compile_subagents(tmpl)
         _skill_layout.preflight(target)
         _subagent_layout.preflight(target)
         _hook_layout.preflight(target)
+        root_plan = _skill_layout.plan_root_rules(target, tmpl)
+        regular_replaces = [
+            name
+            for name, status, _ in root_plan
+            if status == "replace"
+            and not (target / name).is_symlink()
+            and (target / name).is_file()
+        ]
+        _skill_layout.check_overwrite_policy(target, regular_replaces, force=force)
 
 
 def _print_lines(lines: "list[str]") -> None:
@@ -94,8 +103,8 @@ _TEMPLATE_CHECK_RE = re.compile(
 
 def _copy_artifact_template(template: Path, destination: Path) -> None:
     """Copy an artifact template without its reviewer-only check block."""
-    content = _TEMPLATE_CHECK_RE.sub("", template.read_text()).rstrip() + "\n"
-    destination.write_text(content)
+    content = _TEMPLATE_CHECK_RE.sub("", template.read_text(encoding="utf-8")).rstrip() + "\n"
+    destination.write_text(content, encoding="utf-8", newline="\n")
 
 
 def _write_missing_state_files(
@@ -128,7 +137,7 @@ def _bobp_written_files(target: Path, tmpl: Path) -> "list[str]":
     """Every project-relative path bobp writes, including the memory files it creates."""
     relpaths = list(_skill_layout.package_files(tmpl))
     relpaths += list(_subagent_layout.compile_subagents(tmpl))
-    relpaths += ["AGENTS.md", _skill_layout.BOB_AGENTS_MD.as_posix(), f"agents/{INVENTORY_NAME}"]
+    relpaths += [name for name, _ in _skill_layout.ROOT_RULES] + [f"agents/{INVENTORY_NAME}"]
     relpaths += ["agents/CHAT.md", "agents/CHAT.diagram.md", "agents/PROJECT.md"]
     for name in _skill_layout.persona_names(tmpl):
         relpaths += [f"agents/{name}/{memory}" for memory in ("state.md", "lessons.md", "memory.md")]
@@ -190,7 +199,7 @@ def _merge_existing(src: Path, dst: Path, *, dry_run: bool = False) -> "list[Pat
     return updated
 
 
-def install(target: Path, force: bool = False) -> None:
+def install(target: Path, force: bool = False, *, dry_run: bool = False) -> None:
     _require_dir(target, "target")
     if (target / "agents").exists() and not force:
         print(
@@ -200,8 +209,9 @@ def install(target: Path, force: bool = False) -> None:
         )
         sys.exit(1)
     with _exit_on_layout_error():
-        _update(target, dry_run=False, verb="Install")
-    print("Run `bobp tldr` inside it to verify.")
+        _update(target, dry_run=dry_run, verb="Install", force=force)
+    if not dry_run:
+        print("Run `bobp tldr` inside it to verify.")
 
 
 def update(target: Path, *, dry_run: bool = False) -> None:
@@ -209,17 +219,18 @@ def update(target: Path, *, dry_run: bool = False) -> None:
         _update(target, dry_run=dry_run)
 
 
-def _update(target: Path, *, dry_run: bool, verb: str = "Updat") -> None:
+def _update(target: Path, *, dry_run: bool, verb: str = "Updat", force: bool = False) -> None:
     """install and update are the same operation: make the project match the package."""
     _require_dir(target, "target")
     tmpl = templates_dir()
     agents_dir = target / "agents"
-    _preflight(target, tmpl)
+    _preflight(target, tmpl, force=force)
     previously_owned = _skill_layout.read_manifest(agents_dir)
     previously_owned |= {name for name, _ in _skill_layout.template_skills(tmpl)}
     previously_owned |= set(_skill_layout.persona_names(tmpl)) | set(_skill_layout.RETIRED_SKILLS)
     if dry_run:
-        print(f"Dry-run: previewing BobProtocol update in {target} (no changes will be written)...")
+        action_noun = "install" if verb == "Install" else "update"
+        print(f"Dry-run: previewing BobProtocol {action_noun} in {target} (no changes will be written)...")
     else:
         print(f"{verb}ing BobProtocol in {target}...")
         if agents_dir.is_dir():
@@ -248,18 +259,29 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat") -> None:
     actions += _subagent_layout.place_subagents(target, tmpl, dry_run=dry_run)
     hook_actions = _hook_layout.place_hooks(target, dry_run=dry_run)
     actions += hook_actions
-    actions += _skill_layout.place_bob_agents_md(target, tmpl, dry_run=dry_run)
-    actions += _skill_layout.ensure_root_agents_md(target, tmpl, dry_run=dry_run)
+    actions += _hook_layout.place_allow_rules(target, dry_run=dry_run)
     actions += _skill_layout.remove_old_records(target, dry_run=dry_run)
     actions += _old_makefiles.remove_old_makefiles(target, dry_run=dry_run)
+    gitignore_existed = os.path.lexists(target / ".gitignore")
     ignore_rules, ignore_warning = _subagent_layout.fix_gitignore(
-        target, dry_run=dry_run, extra_paths=_hook_layout.MANAGED_RELPATHS
+        target,
+        dry_run=dry_run,
+        extra_paths=_hook_layout.MANAGED_RELPATHS,
+        ignore_paths=(_hook_layout.LOCAL_SETTINGS_RELPATH,),
     )
     if ignore_rules:
         actions.append(
-            _skill_layout.Action("replace", ".gitignore", "un-ignore subagents and hooks")
+            _skill_layout.Action(
+                "replace" if gitignore_existed else "create",
+                ".gitignore",
+                "subagent, hook and local-settings ignore rules",
+            )
         )
+    root_actions = _skill_layout.place_root_rules(target, tmpl, dry_run=dry_run)
+    actions += root_actions
     _print_lines(_skill_layout.render(actions, dry_run=dry_run))
+    replaced_roots = [a.path for a in root_actions if a.kind == "replace"]
+    _print_lines(_skill_layout.root_rules_notice(replaced_roots, str(target), dry_run=dry_run))
     if ignore_rules:
         print(f"Lines {'to append' if dry_run else 'appended'} to .gitignore:")
         _print_lines([f"  + {rule}" for rule in ignore_rules])
@@ -316,18 +338,17 @@ def pull(src: Path, *, dry_run: bool = False) -> None:
             dry_run=dry_run,
         )
     updated += _merge_existing(src / "agents" / "templates", agents_dir / "templates", dry_run=dry_run)
-    bob_agents_rel = _skill_layout.BOB_AGENTS_MD.as_posix()
-    src_bob_agents = read_regular_safe(src, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES)
-    dst_bob_agents = read_regular_safe(root, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES)
-    if src_bob_agents is not None and dst_bob_agents is not None:
-        dst_path = root / _skill_layout.BOB_AGENTS_MD
+    src_agents_md = read_regular_safe(src, "AGENTS.md", _skill_layout.MAX_AGENTS_MD_BYTES)
+    dst_agents_md = read_regular_safe(root, "AGENTS.md", _skill_layout.MAX_AGENTS_MD_BYTES)
+    if src_agents_md is not None and dst_agents_md is not None:
+        dst_path = root / "AGENTS.md"
         if not dry_run:
-            write_text_safely(dst_path, src_bob_agents)
+            write_text_safely(dst_path, src_agents_md)
         updated.append(dst_path)
     updated += _subagent_layout.pull_subagents(src, root, dry_run=dry_run)
     if dry_run:
         for path in updated:
-            print(f"  would update {_skill_layout.printable(str(path.relative_to(root)))}")
+            print(f"  would update {_skill_layout.printable(path.relative_to(root).as_posix())}")
         print(f"Dry-run complete: {len(updated)} file(s) would be updated. No files were modified.")
         return
     print(f"\nDone. BobProtocol pulled from {src}")
@@ -345,14 +366,14 @@ def clean(*, dry_run: bool = False, yes: bool = False) -> None:
     if dry_run:
         print("Dry-run: the following files would be reset:")
         for path in targets:
-            print(f"  would reset {_skill_layout.printable(str(path.relative_to(root)))}")
+            print(f"  would reset {_skill_layout.printable(path.relative_to(root).as_posix())}")
         print("Dry-run complete. No files were modified.")
         return
 
     if not yes:
         print("The following files would be reset:", file=sys.stderr)
         for path in targets:
-            print(f"  {_skill_layout.printable(str(path.relative_to(root)))}", file=sys.stderr)
+            print(f"  {_skill_layout.printable(path.relative_to(root).as_posix())}", file=sys.stderr)
         print(
             "Refusing to reset persona state and CHAT.md without confirmation. "
             "Re-run with: bobp clean --yes",
@@ -393,13 +414,7 @@ def diff(target: Path) -> None:
             print(f"Only in template: {rel}")
         elif installed != (source / "SKILL.md.txt").read_text(encoding="utf-8"):
             print(f"Files differ: {rel}")
-    bob_agents_rel = _skill_layout.BOB_AGENTS_MD.as_posix()
-    tmpl_bob_agents = (tmpl / _skill_layout.BOB_AGENTS_MD).read_text(encoding="utf-8")
-    tgt_bob_agents = read_regular_safe(target, bob_agents_rel, _skill_layout.MAX_AGENTS_MD_BYTES)
-    if tgt_bob_agents is None:
-        print(f"Only in template: {bob_agents_rel}")
-    elif tgt_bob_agents != tmpl_bob_agents:
-        print(f"Files differ: {bob_agents_rel}")
+    _print_lines(_skill_layout.diff_root_rules(target, tmpl))
     with _exit_on_layout_error():
         _print_lines(_subagent_layout.diff_subagents(target, tmpl))
         _print_lines(_hook_layout.diff_hooks(target))

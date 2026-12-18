@@ -1,20 +1,20 @@
 # Agent State
 
 ## Context
-- 2026-12-16 (Sprint 7): Completed `*pm launch SPRINT_7` (Task C.6) for **Multi-Harness Compact Blocking & `/prep-clear` → `/clear` → `/resume`**.
-- Verified all 4 stories (`STORY-CMP-1..4`) and all closeout gates complete:
-  - Phase 1 & Phase 2 implementation, Trin UAT, Switch security gates, and Morpheus code reviews passed.
-  - Tank `*devops sdlc-check`: `docs/SDLC.md` §7 updated; clean rebuild (`test` 403 passing, `lint`, `security-scan`, `build`, `diff`) green.
-  - Oracle `*ora groom` & SDLC rubric PASS; mirrors clean.
-  - Trin authored `docs/sprints/UAT_PLAN_SPRINT7.md`.
-  - Smith `*user approve` passed (`rubric UAT`: all PASS).
-  - Mouse `*sprint retro` complete and `agents/mouse/sprint_log.md` updated.
-- Updated `task.md` (Task C.6 `[x]`, Status set to `Complete & launched 2026-12-16 (uncommitted; commit, version bump, and release are the owner's call per docs/SDLC.md §6/§7)`), archived completed snapshot to `docs/sprints/TASK_SPRINT7.md`, and posted official launch announcement to `agents/CHAT.md` handing off to `@Oracle *ora report SPRINT_7`.
+- 2026-12-18: Tier 2 fast-track `*pm story` for **AGENTS.md single source** (owner: drop `agents/BOB_AGENTS.md`; full rules go into root `AGENTS.md`; `CLAUDE.md`/`GEMINI.md` also overwritten; old `agents/BOB_AGENTS.md` deleted; pre-existing user-authored root files backed up once to `<name>.bak`; project facts belong in `agents/PROJECT.md`).
+- Wrote story half of combined doc `docs/sprints/USER_STORIES_AGENTS_SINGLE_SOURCE.md`: STORY-AGS-1 (full rules in AGENTS.md), AGS-2 (CLAUDE.md/GEMINI.md), AGS-3 (.bak rule), AGS-4 (retire BOB_AGENTS.md everywhere), AGS-5 (idempotent update + source-only-edits AC per owner reminder).
+- Assumptions: backup only for non-bobp content; existing `.bak` never overwritten, next free `.bak.<n>` used; BOB_AGENTS.md deleted without backup; dirs skipped, symlinks replaced as links.
+- Open questions for Morpheus: (1) CLAUDE.md/GEMINI.md full copy vs `@AGENTS.md` import (Cypher recommends import, with live verification, fallback full copy); (2) uninstall vs .bak; (3) how to recognise bobp-written files (marker + known pointer text); (4) Codex 32 KiB doc size guard.
+- Code touchpoints seen: `bobp/tools/_skill_layout.py` (BOB_AGENTS_MD, ensure_root_agents_md, ROOT_AGENTS_POINTER_TEXT, preflight, LEGACY_LINKS incl. GEMINI.md), `bobp/tools/_bob_manage.py` (_bobp_written_files, copy-back ~l.319, diff ~l.396), tests test_legacy_migration/test_permissions/test_role_migration/test_skill_spec.
+- Earlier: Sprint 7 launched & closed 2026-12-16.
+
+- 2026-12-18 (later): Owner decided NO backups (git is the backup); Morpheus rewrote story for that. Smith CHANGES REQUESTED (R1–R6, OD-1, OD-2). Cypher `*pm update` applied R1–R5 to story half: AGS-1 AC6 directory-skip message says rename + re-run; AGS-2 AC1 stub = plain sentence (no `@`) then `@AGENTS.md` then marker, AC2 double-load pass condition (once PASS, twice needs OD-2); AGS-3 AC3–5 notice names only replaced files, after totals line before Codex note, conditional `git show HEAD:<file>` line, preview command; dry-run notice says "commit these files first"; `bobp install --dry-run` does not exist (option for Morpheus); AC8 OD-1 marked pending.
 
 ## Current Task
-**Status:** Sprint 7 launched & closed out (`*pm launch SPRINT_7` complete). Handed off to `@Oracle *ora report SPRINT_7`.
+**Status:** Story half revised for Smith R1–R5 (100%). Handed off to `@Morpheus *lead arch` to update §5 (and §4/§6 AC refs: hint is now STORY-AGS-3 AC 4/5).
 
 ## Next Steps
-1. Oracle generates the Sprint 7 chat report (`*ora report SPRINT_7`).
-2. Await owner direction on git commit, version bump, and release per `docs/SDLC.md` §6/§7.
-3. Track retro carry-forwards (interactive Claude/Gemini/Codex `/hooks` trust TUI spot-check; Python SAST scanner gap in `make security-scan`) and deferred `EVAL-E2E` backlog item for future sprint planning.
+1. Morpheus fills "Architecture (Morpheus)" section and answers Open Questions 1–4.
+2. Smith reviews the combined doc (STORIES rubric); Mouse plans tasks for Neo.
+3. Owner to confirm Assumption 2 (`.bak.<n>`) and, if Morpheus picks a full copy, Open Question 1.
+4. After landing: `agents/PROJECT.md` still references `agents/BOB_AGENTS.md` — owner/Oracle edit needed.

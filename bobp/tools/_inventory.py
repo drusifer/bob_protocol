@@ -15,7 +15,7 @@ import stat
 from pathlib import Path
 from typing import Callable, Iterable
 
-from ._common import INVENTORY_NAME, write_text_safely
+from ._common import INVENTORY_NAME, open_nofollow, write_text_safely
 
 LEGACY_RECORDS = (".bobp-version", ".bobp-skills", ".bobp-subagents", ".bobp-files")
 MAX_BYTES = 64 * 1024
@@ -25,9 +25,9 @@ _VERSION_PREFIX = "version:"
 
 def read_lines(path: Path) -> "list[str]":
     """Lines of a small regular file, never following a link; anything else -> empty."""
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(path, flags)
+        fd = open_nofollow(path, flags)
     except OSError:
         return []
     try:

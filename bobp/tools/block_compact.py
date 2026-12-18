@@ -20,11 +20,18 @@ import io
 import json
 import os
 import re
+import queue
 import select
+import threading
 import stat
 import sys
 import tempfile
 from pathlib import Path
+
+try:
+    from ._common import open_nofollow
+except ImportError:  # run directly as a script
+    from _common import open_nofollow
 
 MAX_STDIN_BYTES = 64 * 1024
 _STDIN_FIRST_TIMEOUT_S = 0.05
@@ -89,12 +96,37 @@ def _read_stdin_json() -> "dict[str, object] | None":
             total += len(data)
             timeout = _STDIN_NEXT_TIMEOUT_S
     else:
-        try:
-            raw_bytes = os.read(fd, MAX_STDIN_BYTES)
-        except OSError:
-            return None
-        if raw_bytes:
-            chunks.append(raw_bytes)
+        # select() cannot poll a pipe on Windows, and a plain os.read would block
+        # forever when the harness leaves stdin open. Read on a daemon thread and
+        # wait with the same first/next timeouts the POSIX branch uses.
+        inbox: "queue.Queue[bytes | None]" = queue.Queue()
+
+        def _pump() -> None:
+            got = 0
+            try:
+                while got < MAX_STDIN_BYTES:
+                    data = os.read(fd, MAX_STDIN_BYTES - got)
+                    if not data:
+                        break
+                    got += len(data)
+                    inbox.put(data)
+            except (OSError, ValueError):
+                pass
+            finally:
+                inbox.put(None)
+
+        threading.Thread(target=_pump, daemon=True).start()
+        timeout = _STDIN_FIRST_TIMEOUT_S
+        while total < MAX_STDIN_BYTES:
+            try:
+                data = inbox.get(timeout=timeout)
+            except queue.Empty:
+                break
+            if data is None:
+                break
+            chunks.append(data)
+            total += len(data)
+            timeout = _STDIN_NEXT_TIMEOUT_S
 
     if not chunks:
         return None
@@ -157,10 +189,10 @@ def _mark_pending(session_id: str) -> None:
     if state_dir is None:
         return
     marker = state_dir / f"{session_id}.pending"
-    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     fd = -1
     try:
-        fd = os.open(marker, flags, 0o600)
+        fd = open_nofollow(marker, flags, 0o600)
         if stat.S_ISREG(os.fstat(fd).st_mode):
             os.write(fd, b"1\n")
     except OSError:

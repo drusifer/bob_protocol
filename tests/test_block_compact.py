@@ -134,7 +134,7 @@ class TestBlockCompact(unittest.TestCase):
         agents_dir = proj / "agents"
         agents_dir.mkdir()
         # Outdated version stamp would normally trigger a stderr notice.
-        (agents_dir / ".bobp-inventory").write_text("version: 0.0.1\n", encoding="utf-8")
+        (agents_dir / ".bobp-inventory").write_text("version: 0.0.1\n", encoding="utf-8", newline="\n")
 
         env = os.environ.copy()
         env.pop("BOBP_NO_VERSION_CHECK", None)

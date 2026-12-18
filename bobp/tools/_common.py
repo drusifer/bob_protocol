@@ -17,8 +17,12 @@ import os
 import secrets
 import stat
 import sys
+import time
 import unicodedata
 from pathlib import Path
+
+
+IS_WINDOWS = os.name == "nt"
 
 
 class SafeIOError(Exception):
@@ -95,15 +99,16 @@ def read_regular_strict(
     target = root.joinpath(*parts)
     safe_rel = printable(rel_path)
 
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(target, flags)
+        fd = open_nofollow(target, flags)
     except FileNotFoundError:
         return None
     except OSError as exc:
         if exc.errno == errno.ELOOP:
             raise error_cls(f"{safe_rel} is a symlink; refusing to read or overwrite it.") from exc
-        if exc.errno == errno.EISDIR:
+        # Windows reports opening a directory as EACCES rather than EISDIR.
+        if exc.errno == errno.EISDIR or (os.name == "nt" and os.path.isdir(target)):
             raise error_cls(f"{safe_rel} is not a regular file; refusing to read it.") from exc
         raise error_cls(f"Cannot open {safe_rel}: {printable(str(exc))}") from exc
 
@@ -151,6 +156,60 @@ EXIT_CODES_EPILOG = (
 )
 
 
+def ensure_utf8_streams() -> None:
+    """Make stdout/stderr UTF-8 and unable to raise on an unencodable character.
+
+    On Windows a redirected or piped stream defaults to the ANSI code page
+    (cp1252), so printing an emoji from a chat message or a CHAT.md line raises
+    UnicodeEncodeError after the work has already succeeded. Harmless elsewhere.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
+def open_nofollow(path, flags: int, mode: int = 0o777) -> int:
+    """`os.open` that never opens through a symlink, on every platform (SEC-005/006).
+
+    POSIX gets this atomically from O_NOFOLLOW (the caller's flags already carry
+    it). Windows has no O_NOFOLLOW, so a symlink or junction at the leaf is
+    refused up front with the same ELOOP error the callers already handle.
+    """
+    if not hasattr(os, "O_NOFOLLOW"):
+        if stat.S_ISLNK(_lstat_mode(path)) or getattr(os.path, "isjunction", lambda _p: False)(path):
+            raise OSError(errno.ELOOP, "Too many levels of symbolic links", os.fspath(path))
+    return os.open(path, flags, mode)
+
+
+def _lstat_mode(path) -> int:
+    try:
+        return os.lstat(path).st_mode
+    except OSError:
+        return 0  # missing or unreadable: let os.open report it
+
+
+def replace_with_retry(src, dst, *, attempts: int = 12, delay: float = 0.05) -> None:
+    """`os.replace` that rides out Windows' transient sharing violations.
+
+    On Windows a freshly written file or directory tree is often held open for a
+    moment by Defender or the search indexer, so renaming it fails with
+    PermissionError (WinError 5/32) until the scanner lets go. POSIX never hits
+    this, and there the first attempt always succeeds. Backs off up to ~5 s.
+    """
+    for attempt in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if not IS_WINDOWS or attempt == attempts - 1:
+                raise
+            time.sleep(delay * (attempt + 1))
+
+
 def default_file_mode() -> int:
     """The permissions an ordinary new file gets under the caller's umask."""
     mask = os.umask(0)
@@ -158,7 +217,7 @@ def default_file_mode() -> int:
     return 0o666 & ~mask
 
 
-def write_text_safely(path: Path, text: str, newline: "str | None" = None) -> None:
+def write_text_safely(path: Path, text: str, newline: "str | None" = "\n") -> None:
     """Write `text` to `path` without ever writing through a symlink at `path`.
 
     The project may be a cloned repository that planted a symlink where bobp
@@ -174,14 +233,14 @@ def write_text_safely(path: Path, text: str, newline: "str | None" = None) -> No
     except OSError:
         keep = None
     tmp = path.parent / f".{path.name}.{secrets.token_hex(8)}.tmp"
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     fd = os.open(tmp, flags, 0o666)  # the umask applies; mkstemp would force 600
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as handle:
             if keep is not None and hasattr(os, "fchmod"):
                 os.fchmod(handle.fileno(), keep)  # before any content is written
             handle.write(text)
-        os.replace(tmp, path)
+        replace_with_retry(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)

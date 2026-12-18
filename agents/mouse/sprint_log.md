@@ -111,3 +111,23 @@ Retro:
 - **Went well:** Zero-rework multi-gate flow across Phases 1–2; DRY architecture (`_common.py` shared safe-I/O, data-driven `HARNESS_HOOK_SPECS`, single `bobp block-compact` command); Switch Gate 2b hardening caught all 6 edge cases before coding; clean rebuild passed 403 tests, lint, security-scan, and build.
 - **Watch / carry forward:** Interactive harness TUI spot-check for Claude Code / Gemini CLI / Codex CLI `/hooks` trust; Python SAST scanner gap in `make security-scan`.
 - **Backlog:** `EVAL-E2E` stays deferred (explicit user direction required to reopen). Commit/version bump/release remain owner decisions per `docs/SDLC.md` §6/§7.
+
+## SPRINT_8 — `AGENTS.md` Single Source of Operating Rules (Tier 2)
+
+Stories + architecture (combined): `docs/sprints/USER_STORIES_AGENTS_SINGLE_SOURCE.md` (Smith approved 2026-12-18: `STORIES` & `ARCH` all PASS)
+Task board: root `task.md` (Sprint 7's board is archived at `docs/sprints/TASK_SPRINT7.md`)
+
+| Phase | Scope | Owner |
+|---|---|---|
+| 1 | Move `BOB_AGENTS.md` → `bobp/templates/root/AGENTS.md.txt` (merged session-start + delegation, root-relative links, `<24 KiB`), add `CLAUDE.md.txt` & `GEMINI.md.txt` stubs, scrub `BOB_AGENTS` across 18 packaged templates (source-only, no `bobp update .` yet; `bobp make test` deferred to Phase 2) — **all of Sprint 8 sequenced AFTER Neo's allow-rules D1 fix clears Trin verification** | Bob |
+| 2 | Implement `plan_root_rules`/`place_root_rules`/`diff_root_rules`/`root_rules_notice`/`check_overwrite_policy` (OD-1 seam) in `_skill_layout.py`, wire `_bob_manage.py` (`place_root_rules` after `.gitignore` action append) & `bob_install.py` (`--dry-run`, plus `bob_update.py --force` if OD-1 (b)/(c)), full TDD test suite | Neo |
+| 3 | Dogfood `uv run bobp update .` + `diff .` clean + full test suite; live harness verification **V-1..V-3** (Gemini, Claude Code double-load / OD-2, Codex) | Neo, Trin |
+
+Each phase: impl → Trin UAT → Switch security review (Gate 5a; full subprocess review in Phase 2 if OD-1 (b)/(c) selected) → Morpheus review. No Phase 0 (pure Python stdlib, `Build-environment check: No`).
+Pending owner decisions tracked in `task.md`: OD-1 (untracked/non-git overwrite policy), Q1 & OD-2 (`@AGENTS.md` import & Claude Code V-2 double load), and owner-gated repo doc updates (`README.md`, `docs/SDLC.md`, `agents/PROJECT.md` in Stage 3 Closeout).
+Status (2026-12-18): **COMPLETE & CLOSED OUT (`bobp 0.7.0` local commit only; no push/release)**. Delivered alongside Windows/Linux portability & security hardening (SEC-019/020/021 closed, bootstrap `deps` SEC-022/023 closed, allow-rules D1 closed, `.githooks` enabled). All Sprint 8 Phases 1–3 and Stage 3 Closeout passed: `bobp make test` **448 passed, 0 failed, 33 skipped, 460 subtests**; 8/8 Trin scratch probes + live **V-3 (Codex CLI)** PASS (`docs/sprints/UAT_PLAN_SPRINT8.md`); Switch `No blocking findings` + full `bobp make security-scan` PASS (gitleaks, pip-audit, npm-audit); Morpheus `APPROVED` (`LOOP_FIX` & `LOOP_IMPL` all PASS); Smith `*user approve` (6/6 live CLI probes, `rubric UAT` all PASS); Oracle groomed `README.md`, `agents/PROJECT.md`, `docs/LESSONS.md`; Tank bumped `bobp` to `0.7.0`, updated `docs/SDLC.md`, caught & verified fix for `node_modules` wheel/sdist leak (`0 node_modules` in `bobp-0.7.0` wheel/sdist). Archived board: `docs/sprints/TASK_SPRINT8.md`.
+Velocity: 19 completed tasks (1 × L3, 7 × L2, 11 × L1).
+Retro:
+- **Went well:** Morpheus Step 3a caught the Phase 1 sequencing dependency on allow-rules D1 before coding started, avoiding broken mid-sprint tests; zero-rework Phases 1–3 with `12,160 B` root `AGENTS.md` and zero `BOB_AGENTS` drift; Tank's closeout wheel/sdist audit caught a real `node_modules` packaging leak (5 katex `.py` files) fixed cleanly in `MANIFEST.in` and `pyproject.toml`.
+- **Watch / carry forward:** Owner pre-push/pre-release live spot-checks for **V-1** (Gemini CLI `/memory show` after interactive OAuth) and **V-2** (Claude Code `/memory` after 5-hour 429 reset to decide **OD-2**); bare Windows & Linux/macOS live `make deps` runs; Python SAST scanner gap in `make security-scan`; keep `bobp make test-q` `ARGS` free of nested single quotes for Windows `cmd.exe`.
+- **Backlog:** `EVAL-E2E` (deferred 2026-12-10); `CRLF-NORM-DEBT` (extend CRLF-normalised comparison to non-root packaged files); `LIVE-V1-V2` (owner pre-push/pre-release live spot-checks). Push and PyPI release remain explicit owner decisions per `docs/SDLC.md` §6/§7.

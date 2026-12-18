@@ -47,7 +47,7 @@ resolution = "highest"
 
 [tool.setuptools.packages.find]
 include = ["bobp*"]
-exclude = ["tests*"]
+exclude = ["tests*", "*node_modules*", "bobp.*.node_modules*"]
 
 [tool.setuptools.package-data]
 bobp = [
@@ -56,4 +56,13 @@ bobp = [
     "tools/mermaid_render/*.json",
     "tools/mermaid_render/*.mjs",
     "tools/persona_eval_assets/*.json",
+]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*node_modules*"]
+bobp = [
+    "tools/mermaid_render/node_modules/*",
+    "tools/mermaid_render/node_modules/**/*",
+    "tools/persona_eval_assets/node_modules/*",
+    "tools/persona_eval_assets/node_modules/**/*",
 ]

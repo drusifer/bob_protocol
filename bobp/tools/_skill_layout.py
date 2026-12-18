@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import _inventory
-from ._common import INVENTORY_NAME, default_file_mode, printable, write_text_safely
+from ._common import INVENTORY_NAME, default_file_mode, open_nofollow, printable, replace_with_retry, write_text_safely
 
 SKILLS_DIR = Path(".agents") / "skills"
 # Where Claude Code itself looks. Older bobp versions linked skills here, and an
@@ -66,6 +66,7 @@ _RETIRED_TOOLS = (
 )
 # Files earlier versions installed, from releases that did not record them.
 RETIRED_FILES = (
+    "agents/BOB_AGENTS.md",
     "agents/DOCUMENTATION_INDEX.md",
     "agents/oracle/.archive_COMMANDS.md",
     "agents/AGENTS.md",
@@ -148,9 +149,8 @@ def preflight(project: Path) -> None:
     A legacy bobp `.agents -> agents` link is allowed through: update removes it first.
     """
     agents_dir = project / "agents"
-    for path in (agents_dir, project / BOB_AGENTS_MD):
-        if path.is_symlink():
-            raise SkillLayoutError(f"{printable(str(path))} is a symlink; refusing to write through it.")
+    if agents_dir.is_symlink():
+        raise SkillLayoutError(f"{printable(str(agents_dir))} is a symlink; refusing to write through it.")
     if agents_dir.exists() and not agents_dir.is_dir():
         raise SkillLayoutError(f"{printable(str(agents_dir))} exists and is not a directory.")
     dot_agents = project / SKILLS_DIR.parent
@@ -237,9 +237,9 @@ def _remove_path(path: Path) -> None:
 
 def _file_matches(path: Path, data: bytes) -> bool:
     """True if `path` is a regular file (not a link) holding exactly `data`."""
-    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(path, flags)
+        fd = open_nofollow(path, flags)
     except OSError:
         return False
     try:
@@ -301,7 +301,7 @@ def place_skills(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Acti
         _remove_path(staging)
         build_skill(src, staging)
         _remove_path(dest)
-        os.replace(staging, dest)
+        replace_with_retry(staging, dest)
 
     if not dry_run and agents_dir.is_dir():
         write_manifest(agents_dir, installed)
@@ -458,7 +458,6 @@ def package_files(tmpl: Path) -> "dict[str, Path]":
             or "__pycache__" in rel.parts
             or path.name == PERSONA_FILE
             or (path.name in MEMORY_FILES and rel.parts[0] != "templates")
-            or rel.as_posix() == "BOB_AGENTS.md"
         ):
             continue
         files[f"agents/{rel.as_posix()}"] = path
@@ -573,22 +572,14 @@ def seed_memory(project: Path, tmpl: Path) -> None:
 
 
 MAX_AGENTS_MD_BYTES = 1024 * 1024
-BOB_AGENTS_MD = Path("agents") / "BOB_AGENTS.md"
-ROOT_AGENTS_POINTER_TEXT = (
-    "# Project Agent Instructions\n\n"
-    "Read and follow [`agents/BOB_AGENTS.md`](agents/BOB_AGENTS.md) for all Bob Protocol "
-    "operating rules, state management, persona roster, and core principles.\n\n"
-    "**Run bob-init or unpack at session start.** If my first message invokes `/unpack` "
-    "(or `*unpack` / `*resume`), read and follow "
-    "[`.agents/skills/unpack/SKILL.md`](.agents/skills/unpack/SKILL.md) "
-    "directly instead of full `bob-init`. Otherwise, before answering my first message, read "
-    "[`.agents/skills/bob-init/SKILL.md`](.agents/skills/bob-init/SKILL.md) and follow it, without "
-    "waiting for me to type `/bob-init` or `*init`. Do this once per session, in the main conversation; "
-    "persona subagents skip full `bob-init`. If my first message asks for work, do that work after `bob-init`.\n\n"
-    "**I explicitly ask you to use the persona subagents** for persona work, on your own "
-    "initiative, without waiting for me to ask. See \"Delegate to Persona Subagents\" there.\n\n"
-    "<!-- Installed by bobp and overwritten by `bobp update`. -->\n"
+# Keep root AGENTS.md well under Codex's 32 KiB project_doc_max_bytes so nested project docs fit.
+ROOT_RULES_BUDGET_BYTES = 24 * 1024
+ROOT_RULES: "tuple[tuple[str, str], ...]" = (
+    ("AGENTS.md", "AGENTS.md.txt"),
+    ("CLAUDE.md", "CLAUDE.md.txt"),
+    ("GEMINI.md", "GEMINI.md.txt"),
 )
+ROOT_DIR_SKIP_NOTE = "is a directory; rules not installed — rename it and re-run bobp update"
 
 
 def _read_regular(path: Path) -> "str | None":
@@ -601,51 +592,121 @@ def _read_regular(path: Path) -> "str | None":
         return None
 
 
-def place_bob_agents_md(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
-    """Install or refresh bobp-owned `agents/BOB_AGENTS.md` from packaged templates.
+def _root_rule_text(tmpl: Path, tmpl_name: str) -> str:
+    """Read a packaged root rules template normalised to LF line endings."""
+    return (tmpl / "root" / tmpl_name).read_text(encoding="utf-8").replace("\r\n", "\n")
 
-    `agents/BOB_AGENTS.md` is owned
-    by bobp and always updated so upgrades deliver new Bob Protocol operating rules.
-    Refuses to write through a symlinked `agents/` or symlinked/non-regular target.
+
+def _file_matches_lf(path: Path, expected_text: str) -> bool:
+    """True if `path` is a regular file (not a symlink) matching `expected_text` after CRLF->LF."""
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_BINARY", 0)
+    )
+    try:
+        fd = open_nofollow(path, flags)
+    except OSError:
+        return False
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return False
+        chunks: list[bytes] = []
+        total = 0
+        limit = MAX_AGENTS_MD_BYTES + 1
+        while total < limit:
+            chunk = os.read(fd, min(65536, limit - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        if total > MAX_AGENTS_MD_BYTES:
+            return False
+        return b"".join(chunks).decode("utf-8").replace("\r\n", "\n") == expected_text
+    except (OSError, UnicodeDecodeError):
+        return False
+    finally:
+        os.close(fd)
+
+
+def plan_root_rules(project: Path, tmpl: Path) -> "list[tuple[str, str, str]]":
+    """Classify each ROOT_RULES file without writing: current | directory | create | replace."""
+    plan: "list[tuple[str, str, str]]" = []
+    for name, tmpl_name in ROOT_RULES:
+        packaged = _root_rule_text(tmpl, tmpl_name)
+        dest = project / name
+        if not os.path.lexists(dest):
+            status = "create"
+        elif dest.is_dir() and not dest.is_symlink():
+            status = "directory"
+        elif _file_matches_lf(dest, packaged):
+            status = "current"
+        else:
+            status = "replace"
+        plan.append((name, status, packaged))
+    return plan
+
+
+def check_overwrite_policy(target: Path, replace_names: "list[str]", force: bool = False) -> None:
+    """Preflight policy seam for replacing existing regular root rules files (ADR-AGS-6).
+
+    Owner decision OD-1 = (a): unconditional overwrite with notice; this hook is a no-op.
     """
-    agents_dir = project / "agents"
-    if agents_dir.is_symlink():
-        raise SkillLayoutError(
-            f"{printable(str(agents_dir))} is a symlink; refusing to write BOB_AGENTS.md through it."
-        )
-    if agents_dir.exists() and not agents_dir.is_dir():
-        raise SkillLayoutError(f"{printable(str(agents_dir))} exists and is not a directory.")
+    del target, replace_names, force
 
-    dest = project / BOB_AGENTS_MD
-    if dest.is_symlink():
-        raise SkillLayoutError(
-            f"{printable(str(dest))} is a symlink; refusing to overwrite it."
-        )
-    if dest.exists() and not dest.is_file():
-        raise SkillLayoutError(f"{printable(str(dest))} exists and is not a regular file.")
 
-    packaged = (tmpl / BOB_AGENTS_MD).read_text(encoding="utf-8")
-    if _file_matches(dest, packaged.encode("utf-8")):
+def place_root_rules(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
+    """Install or refresh root AGENTS.md, CLAUDE.md, and GEMINI.md unconditionally (no backup)."""
+    actions: "list[Action]" = []
+    for name, status, packaged in plan_root_rules(project, tmpl):
+        if status == "current":
+            continue
+        if status == "directory":
+            actions.append(Action("skipped", name, ROOT_DIR_SKIP_NOTE))
+            continue
+        actions.append(Action(status, name))
+        if not dry_run:
+            write_text_safely(project / name, packaged)  # replaces a link, never its target
+    return actions
+
+
+def root_rules_notice(
+    replaced: "list[str]", target_display: str, *, dry_run: bool = False
+) -> "list[str]":
+    """Return overwrite notice lines when one or more root rules files are replaced."""
+    if not replaced:
         return []
-    kind = "replace" if dest.exists() else "create"
-    if not dry_run:
-        agents_dir.mkdir(parents=True, exist_ok=True)
-        write_text_safely(dest, packaged)
-    return [Action(kind, BOB_AGENTS_MD.as_posix())]
+    files = ", ".join(replaced)
+    if dry_run:
+        return [
+            f"Will replace {files} with the Bob Protocol rules. "
+            "bobp owns AGENTS.md, CLAUDE.md and GEMINI.md and rewrites them on every update.",
+            "  Commit these files first, or copy out anything you want to keep, "
+            "then move project facts to agents/PROJECT.md.",
+        ]
+    first = replaced[0]
+    return [
+        f"Replaced {files} with the Bob Protocol rules. "
+        "bobp owns AGENTS.md, CLAUDE.md and GEMINI.md and rewrites them on every update.",
+        f"  If it was committed, recover your previous text from git:  git show HEAD:{first}",
+        "  Keep project facts in agents/PROJECT.md (bobp never rewrites it).",
+        f"  Preview this next time with: bobp update {printable(target_display)} --dry-run",
+    ]
 
 
-def ensure_root_agents_md(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
-    """Install `<project>/AGENTS.md`, the pointer to `agents/BOB_AGENTS.md`, over whatever is there."""
-    del tmpl  # Full rules live in agents/BOB_AGENTS.md.
-    root = project / "AGENTS.md"
-    if _file_matches(root, ROOT_AGENTS_POINTER_TEXT.encode("utf-8")):
-        return []
-    if root.is_dir() and not root.is_symlink():
-        return [Action("skipped", "AGENTS.md", "is a directory")]
-    kind = "replace" if os.path.lexists(root) else "create"
-    if not dry_run:
-        write_text_safely(root, ROOT_AGENTS_POINTER_TEXT)  # replaces a link, never its target
-    return [Action(kind, "AGENTS.md")]
+def diff_root_rules(project: Path, tmpl: Path) -> "list[str]":
+    """Report missing or differing root rules files after CRLF->LF normalisation."""
+    lines: "list[str]" = []
+    for name, tmpl_name in ROOT_RULES:
+        packaged = _root_rule_text(tmpl, tmpl_name)
+        dest = project / name
+        if not os.path.lexists(dest):
+            lines.append(f"Only in template: {name}")
+        elif not _file_matches_lf(dest, packaged):
+            lines.append(f"Files differ: {name}")
+    return lines
 
 
 _HIDING_GITIGNORE_LINES = frozenset(

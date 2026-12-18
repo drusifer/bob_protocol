@@ -34,7 +34,7 @@ def _write_project(tmp: str) -> tuple[Path, Path, Path]:
     agents_dir.mkdir(parents=True)
     chat_file = agents_dir / "CHAT.md"
     diagram_file = agents_dir / "CHAT.diagram.md"
-    chat_file.write_text(SAMPLE_LOG)
+    chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
     from bobp.tools import chat_diagram
     chat_diagram.regenerate(chat_file, diagram_file)
     return chat_file, diagram_file, agents_dir / "chat_archive"
@@ -78,7 +78,7 @@ PHASED_LOG = """# Chat Message Template:
 
 def _write_phased_project(tmp: str, log: str = PHASED_LOG) -> tuple[Path, Path, Path]:
     chat_file, diagram_file, archive_dir = _write_project(tmp)
-    chat_file.write_text(log)
+    chat_file.write_text(log, encoding="utf-8", newline="\n")
     from bobp.tools import chat_diagram
     chat_diagram.regenerate(chat_file, diagram_file)
     return chat_file, diagram_file, archive_dir
@@ -89,7 +89,7 @@ class PhaseReportTests(unittest.TestCase):
         chat_file, diagram_file, archive_dir = _write_phased_project(tmp)
         _, archive_diagram = chat_report.archive(
             chat_file, diagram_file, archive_dir, "SPRINT_9", "Sprint nine summary.", **kwargs)
-        return chat_file, archive_dir, archive_diagram.read_text()
+        return chat_file, archive_dir, archive_diagram.read_text(encoding="utf-8")
 
     def test_summary_first_then_one_section_per_phase_in_order(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -136,11 +136,11 @@ class PhaseReportTests(unittest.TestCase):
     def test_full_text_archive_and_reset_are_unchanged_by_markers(self):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, archive_dir, _ = self._archive(tmp)
-            md_text = (archive_dir / "CHAT_SPRINT_9.md").read_text()
+            md_text = (archive_dir / "CHAT_SPRINT_9.md").read_text(encoding="utf-8")
             self.assertIn("Parser done.", md_text)
             self.assertIn("*phase 1*", md_text)
-            self.assertIn("Previous sprint archived", chat_file.read_text())
-            self.assertNotIn("Parser done.", chat_file.read_text())
+            self.assertIn("Previous sprint archived", chat_file.read_text(encoding="utf-8"))
+            self.assertNotIn("Parser done.", chat_file.read_text(encoding="utf-8"))
 
     def test_log_starting_with_a_marker_has_no_empty_planning_section(self):
         first_marker = "---\n[<small>2026-04-12 12:10:00"
@@ -148,18 +148,18 @@ class PhaseReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, diagram_file, archive_dir = _write_phased_project(tmp, log)
             _, archive_diagram = chat_report.archive(chat_file, diagram_file, archive_dir, "S", "Summary.")
-            text = archive_diagram.read_text()
+            text = archive_diagram.read_text(encoding="utf-8")
         self.assertNotIn("## Planning", text)
         self.assertIn("## Phase 1", text)
 
     def test_log_without_markers_archives_exactly_as_before(self):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, diagram_file, archive_dir = _write_project(tmp)
-            live_diagram = diagram_file.read_text()
+            live_diagram = diagram_file.read_text(encoding="utf-8")
             _, archive_diagram = chat_report.archive(chat_file, diagram_file, archive_dir, "OLD", "Summary.")
             expected = (chat_report._summary_heading("OLD", "Summary.") + "\n"
                         + live_diagram[live_diagram.find("```mermaid"):])
-            self.assertEqual(archive_diagram.read_text(), expected)
+            self.assertEqual(archive_diagram.read_text(encoding="utf-8"), expected)
 
     def test_split_phases_returns_none_without_markers(self):
         from bobp.tools.merge import parse_blocks
@@ -182,11 +182,11 @@ class ArchiveTests(unittest.TestCase):
 
             self.assertTrue(archive_md.exists())
             self.assertTrue(archive_diagram.exists())
-            md_text = archive_md.read_text()
+            md_text = archive_md.read_text(encoding="utf-8")
             self.assertIn("# CHAT_SPRINT_1 — Sprint Archive", md_text)
             self.assertIn("Shipped the archive tool.", md_text)
             self.assertIn("Neo", md_text)
-            diagram_text = archive_diagram.read_text()
+            diagram_text = archive_diagram.read_text(encoding="utf-8")
             self.assertIn("Shipped the archive tool.", diagram_text)
             self.assertIn("```mermaid", diagram_text)
 
@@ -196,7 +196,7 @@ class ArchiveTests(unittest.TestCase):
 
             chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_1", "Summary text.")
 
-            reset_text = chat_file.read_text()
+            reset_text = chat_file.read_text(encoding="utf-8")
             self.assertIn("Chat Message Template", reset_text)
             self.assertIn("Previous sprint archived", reset_text)
             self.assertIn("CHAT_SPRINT_1.md", reset_text)
@@ -208,14 +208,14 @@ class ArchiveTests(unittest.TestCase):
 
             chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_1", "Summary text.")
 
-            self.assertNotIn("Neo->>Oracle", diagram_file.read_text())
+            self.assertNotIn("Neo->>Oracle", diagram_file.read_text(encoding="utf-8"))
 
     def test_refuses_to_overwrite_existing_archive_without_force(self):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, diagram_file, archive_dir = _write_project(tmp)
             chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_1", "First close.")
             # Re-seed CHAT.md so there's something to archive again.
-            chat_file.write_text(SAMPLE_LOG)
+            chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
 
             with self.assertRaises(SystemExit):
                 chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_1", "Second close.")
@@ -224,12 +224,12 @@ class ArchiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, diagram_file, archive_dir = _write_project(tmp)
             chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_1", "First close.")
-            chat_file.write_text(SAMPLE_LOG)
+            chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
 
             archive_md, _ = chat_report.archive(
                 chat_file, diagram_file, archive_dir, "SPRINT_1", "Second close.", force=True)
 
-            self.assertIn("Second close.", archive_md.read_text())
+            self.assertIn("Second close.", archive_md.read_text(encoding="utf-8"))
 
 
 class CombineTests(unittest.TestCase):
@@ -237,18 +237,18 @@ class CombineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, diagram_file, archive_dir = _write_project(tmp)
             chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_2", "Second sprint.")
-            chat_file.write_text(SAMPLE_LOG)
+            chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
             chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_10", "Tenth sprint.")
-            chat_file.write_text(SAMPLE_LOG)
+            chat_file.write_text(SAMPLE_LOG, encoding="utf-8", newline="\n")
             chat_report.archive(chat_file, diagram_file, archive_dir, "SPRINT_1", "First sprint.")
 
             out_md, out_diagram = chat_report.combine(
                 archive_dir, archive_dir / "CHAT_FULL.md", archive_dir / "CHAT_FULL.diagram.md")
 
-            text = out_md.read_text()
+            text = out_md.read_text(encoding="utf-8")
             self.assertLess(text.index("First sprint."), text.index("Second sprint."))
             self.assertLess(text.index("Second sprint."), text.index("Tenth sprint."))
-            self.assertIn("Tenth sprint.", out_diagram.read_text())
+            self.assertIn("Tenth sprint.", out_diagram.read_text(encoding="utf-8"))
 
     def test_errors_when_no_archives_exist(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -265,9 +265,9 @@ class CombineTests(unittest.TestCase):
             out_md = archive_dir / "CHAT_FULL.md"
             out_diagram = archive_dir / "CHAT_FULL.diagram.md"
             chat_report.combine(archive_dir, out_md, out_diagram)
-            first = out_md.read_text()
+            first = out_md.read_text(encoding="utf-8")
             chat_report.combine(archive_dir, out_md, out_diagram)
-            second = out_md.read_text()
+            second = out_md.read_text(encoding="utf-8")
 
             self.assertEqual(first, second)
 
@@ -309,7 +309,7 @@ class MultiDateReportTests(unittest.TestCase):
             _, archive_diagram = chat_report.archive(
                 chat_file, diagram_file, archive_dir, "SPRINT_2", "Multi-day unphased.",
             )
-            text = archive_diagram.read_text()
+            text = archive_diagram.read_text(encoding="utf-8")
 
         self.assertIn("## 📅 2026-04-12", text)
         self.assertIn("## 📅 2026-04-13", text)
@@ -320,11 +320,11 @@ class MultiDateReportTests(unittest.TestCase):
     def test_unphased_archive_ignores_stale_diagram_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, diagram_file, archive_dir = _write_phased_project(tmp, self.MULTI_DATE_UNPHASED)
-            diagram_file.write_text("# stale\n```mermaid\nsequenceDiagram\n    Neo->>bob: old\n```\n")
+            diagram_file.write_text("# stale\n```mermaid\nsequenceDiagram\n    Neo->>bob: old\n```\n", encoding="utf-8", newline="\n")
             _, archive_diagram = chat_report.archive(
                 chat_file, diagram_file, archive_dir, "SPRINT_STALE", "Multi-day unphased.",
             )
-            text = archive_diagram.read_text()
+            text = archive_diagram.read_text(encoding="utf-8")
 
         self.assertIn("## 📅 2026-04-12", text)
         self.assertIn("## 📅 2026-04-13", text)
@@ -336,7 +336,7 @@ class MultiDateReportTests(unittest.TestCase):
             _, archive_diagram = chat_report.archive(
                 chat_file, diagram_file, archive_dir, "SPRINT_3", "Multi-day planning.",
             )
-            text = archive_diagram.read_text()
+            text = archive_diagram.read_text(encoding="utf-8")
 
         top_headings = [line for line in text.splitlines() if line.startswith("## ")]
         self.assertEqual(top_headings, ["## Summary", "## Planning", "## Phase 1"])
@@ -350,7 +350,7 @@ class MultiDateReportTests(unittest.TestCase):
 
     def test_svg_renders_every_date_diagram_in_phased_and_unphased_archives(self):
         def fake_render_svg(src, out_svg):
-            out_svg.write_text(f"<svg><!-- {src.splitlines()[3]} --></svg>")
+            out_svg.write_text(f"<svg><!-- {src.splitlines()[3]} --></svg>", encoding="utf-8", newline="\n")
             return True
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -359,7 +359,7 @@ class MultiDateReportTests(unittest.TestCase):
                 _, archive_diagram = chat_report.archive(
                     chat_file, diagram_file, archive_dir, "SPRINT_3", "SVG phased.", svg=True,
                 )
-            text = archive_diagram.read_text()
+            text = archive_diagram.read_text(encoding="utf-8")
             self.assertNotIn("```mermaid", text)
             self.assertTrue((archive_dir / "CHAT_SPRINT_3.planning.2026-04-12.svg").exists())
             self.assertTrue((archive_dir / "CHAT_SPRINT_3.planning.2026-04-13.svg").exists())
@@ -376,7 +376,7 @@ class MultiDateReportTests(unittest.TestCase):
                 _, archive_diagram = chat_report.archive(
                     chat_file, diagram_file, archive_dir, "SPRINT_2", "SVG unphased.", svg=True,
                 )
-            text = archive_diagram.read_text()
+            text = archive_diagram.read_text(encoding="utf-8")
             self.assertNotIn("```mermaid", text)
             self.assertTrue((archive_dir / "CHAT_SPRINT_2.2026-04-12.svg").exists())
             self.assertTrue((archive_dir / "CHAT_SPRINT_2.2026-04-13.svg").exists())
@@ -392,16 +392,16 @@ class SvgFallbackTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             chat_file, diagram_file, archive_dir = _write_project(tmp)
 
-            with patch("shutil.which", return_value=None):
+            with patch.object(chat_report, "find_tool", return_value=None):
                 archive_md, archive_diagram = chat_report.archive(
                     chat_file, diagram_file, archive_dir, "SPRINT_1", "No Node available.", svg=True)
 
-            diagram_text = archive_diagram.read_text()
+            diagram_text = archive_diagram.read_text(encoding="utf-8")
             self.assertIn("```mermaid", diagram_text)
             self.assertNotIn(".svg", diagram_text)
 
     def test_render_svg_returns_false_when_node_missing(self):
-        with patch("shutil.which", return_value=None):
+        with patch.object(chat_report, "find_tool", return_value=None):
             ok = chat_report.render_svg("sequenceDiagram\n    A->>B: hi\n", Path("/tmp/unused.svg"))
         self.assertFalse(ok)
 
@@ -421,10 +421,10 @@ class SvgRenderTests(unittest.TestCase):
             archive_svg = archive_dir / "CHAT_SPRINT_1.svg"
             self.assertTrue(archive_svg.exists(), "expected a real .svg file to be written")
             self.assertGreater(archive_svg.stat().st_size, 0)
-            svg_content = archive_svg.read_text()
+            svg_content = archive_svg.read_text(encoding="utf-8")
             self.assertIn("<svg", svg_content)
 
-            diagram_text = archive_diagram.read_text()
+            diagram_text = archive_diagram.read_text(encoding="utf-8")
             self.assertIn("![CHAT_SPRINT_1 diagram](CHAT_SPRINT_1.svg)", diagram_text)
             self.assertNotIn("```mermaid", diagram_text)
 
@@ -436,7 +436,7 @@ class SvgRenderTests(unittest.TestCase):
             out_md, out_diagram = chat_report.combine(
                 archive_dir, archive_dir / "CHAT_FULL.md", archive_dir / "CHAT_FULL.diagram.md")
 
-            self.assertIn("![CHAT_SPRINT_1 diagram](CHAT_SPRINT_1.svg)", out_diagram.read_text())
+            self.assertIn("![CHAT_SPRINT_1 diagram](CHAT_SPRINT_1.svg)", out_diagram.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

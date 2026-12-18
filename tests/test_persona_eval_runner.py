@@ -66,11 +66,11 @@ class FakePromptfoo:
     def __call__(self, command: list[str], **_kwargs: Any) -> Any:
         if "--config" not in command:  # e.g. the fixture's `git` probe
             return SimpleNamespace(returncode=1, stdout="", stderr="")
-        config = json.loads(Path(command[command.index("--config") + 1]).read_text())
+        config = json.loads(Path(command[command.index("--config") + 1]).read_text(encoding="utf-8"))
         self.configs.append(config)
         baseline = len(config["tests"][0]["assert"]) == 1
         output = Path(command[command.index("--output") + 1])
-        output.write_text(json.dumps(_report(passed=not (baseline and self.fail_baseline))))
+        output.write_text(json.dumps(_report(passed=not (baseline and self.fail_baseline))), encoding="utf-8", newline="\n")
         return SimpleNamespace(returncode=1 if baseline and self.fail_baseline else 0)
 
 
@@ -82,12 +82,12 @@ def runner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(persona_eval, "check_jev_prerequisites", lambda: None)
     monkeypatch.setattr(persona_eval, "check_node_prerequisites", lambda: None)
     monkeypatch.setattr(persona_eval, "_global_node_runtime_error", lambda *_: None)
-    monkeypatch.setattr(persona_eval.shutil, "which", lambda _name: "/usr/bin/promptfoo")
+    monkeypatch.setattr(persona_eval, "find_tool", lambda name: str(tmp_path / name))
     monkeypatch.setattr(persona_eval.subprocess, "run", fake)
 
     def install(project: Path, _temp_root: Path) -> None:
         _bob_manage.install(project)
-        (project / "agents" / "PROJECT.md").write_text("via: disabled\n")
+        (project / "agents" / "PROJECT.md").write_text("via: disabled\n", encoding="utf-8", newline="\n")
 
     monkeypatch.setattr(persona_eval, "install_local_bobp", install)
     return SimpleNamespace(root=root, fake=fake, iteration=tmp_path / "ws" / "iteration-1")
@@ -104,11 +104,11 @@ def test_with_skill_run_is_recorded_in_the_documented_layout(runner: SimpleNames
     assert _run(runner) == 0
 
     run = runner.iteration / "eval-neo-personality" / "with_skill"
-    assert json.loads((run / "timing.json").read_text()) == {"total_tokens": 400, "duration_ms": 1500}
-    grading = json.loads((run / "grading.json").read_text())
+    assert json.loads((run / "timing.json").read_text(encoding="utf-8")) == {"total_tokens": 400, "duration_ms": 1500}
+    grading = json.loads((run / "grading.json").read_text(encoding="utf-8"))
     assert grading["summary"]["total"] == 2
     assert grading["declared_assertions"] == ["Reviews the function"]
-    assert (run / "outputs" / "response.txt").read_text() == "the answer"
+    assert (run / "outputs" / "response.txt").read_text(encoding="utf-8") == "the answer"
     assert not (runner.iteration / "eval-neo-personality" / "without_skill").exists()
     assert len(runner.fake.configs) == 1
 
@@ -138,14 +138,14 @@ def test_previous_baseline_runs_the_snapshotted_skill_as_old_skill(
 ) -> None:
     snapshot = tmp_path / "snap"
     snapshot.mkdir()
-    (snapshot / "SKILL.md").write_text("OLD VERSION of the skill\n")
+    (snapshot / "SKILL.md").write_text("OLD VERSION of the skill\n", encoding="utf-8", newline="\n")
 
     assert _run(runner, baseline="previous", snapshot=snapshot) == 0
 
     baseline_cfg = runner.fake.configs[1]
     baseline_project = Path(baseline_cfg["providers"][0]["config"]["working_dir"])
     installed = baseline_project / ".agents" / "skills" / "swe" / "SKILL.md"
-    assert installed.read_text() == "OLD VERSION of the skill\n"
+    assert installed.read_text(encoding="utf-8") == "OLD VERSION of the skill\n"
     assert (runner.iteration / "eval-neo-personality" / "old_skill" / "grading.json").is_file()
     assert not (runner.iteration / "eval-neo-personality" / "without_skill").exists()
 
@@ -174,19 +174,19 @@ def test_a_failing_baseline_does_not_fail_the_suite(
     runner.fake.fail_baseline = True
     assert _run(runner, baseline="without-skill") == 0
     grading = json.loads(
-        (runner.iteration / "eval-neo-personality" / "without_skill" / "grading.json").read_text()
+        (runner.iteration / "eval-neo-personality" / "without_skill" / "grading.json").read_text(encoding="utf-8")
     )
     assert grading["summary"]["failed"] == 1
 
 
 def test_an_earlier_run_is_never_overwritten(runner: SimpleNamespace) -> None:
     _run(runner)
-    first = (runner.iteration / "eval-neo-personality" / "with_skill" / "timing.json").read_text()
+    first = (runner.iteration / "eval-neo-personality" / "with_skill" / "timing.json").read_text(encoding="utf-8")
     runner.fake.configs.clear()
 
     _run(runner)  # same iteration directory again: the recorded run must survive
 
-    assert (runner.iteration / "eval-neo-personality" / "with_skill" / "timing.json").read_text() == first
+    assert (runner.iteration / "eval-neo-personality" / "with_skill" / "timing.json").read_text(encoding="utf-8") == first
 
 
 def test_without_an_iteration_directory_nothing_is_recorded(runner: SimpleNamespace) -> None:
@@ -213,8 +213,8 @@ def test_main_creates_a_new_iteration_each_time_and_writes_benchmark_and_snapsho
     workspace_dir = runner.root / "build" / "persona-eval" / "neo-workspace"
     first, second = workspace_dir / "iteration-1", workspace_dir / "iteration-2"
     assert (first / "benchmark.json").is_file() and (second / "benchmark.json").is_file()
-    assert "without_skill" in json.loads((first / "benchmark.json").read_text())["run_summary"]
-    assert "old_skill" in json.loads((second / "benchmark.json").read_text())["run_summary"]
+    assert "without_skill" in json.loads((first / "benchmark.json").read_text(encoding="utf-8"))["run_summary"]
+    assert "old_skill" in json.loads((second / "benchmark.json").read_text(encoding="utf-8"))["run_summary"]
     assert (workspace_dir / "skill-snapshot" / "SKILL.md").is_file()
     out = capsys.readouterr().out
     assert "iteration-1" in out and "iteration-2" in out
@@ -241,11 +241,11 @@ def test_main_leaves_feedback_json_alone(
     monkeypatch.setattr(persona_eval, "find_project_root", lambda: runner.root)
     workspace_dir = runner.root / "build" / "persona-eval" / "neo-workspace"
     workspace_dir.mkdir(parents=True)
-    (workspace_dir / "feedback.json").write_text('{"eval-neo-personality": "too terse"}')
+    (workspace_dir / "feedback.json").write_text('{"eval-neo-personality": "too terse"}', encoding="utf-8", newline="\n")
 
     persona_eval.main(["neo-personality"])
 
-    assert (workspace_dir / "feedback.json").read_text() == '{"eval-neo-personality": "too terse"}'
+    assert (workspace_dir / "feedback.json").read_text(encoding="utf-8") == '{"eval-neo-personality": "too terse"}'
 
 
 def test_workspace_helper_names_match_the_documented_layout() -> None:

@@ -1,0 +1,235 @@
+"""Run-time tool resolution: env var, then ~/.config/bobp/config.yaml, then PATH."""
+
+import io
+import os
+import stat
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from bobp.tools import _tools
+
+
+def _exe(directory: Path, name: str) -> str:
+    path = directory / (name + (".exe" if sys.platform == "win32" else ""))
+    path.write_text("#!/bin/sh\n", encoding="utf-8")
+    path.chmod(0o755)
+    return str(path)
+
+
+class ResolveTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+        self.cfg = self.dir / "config.yaml"
+        self._saved = {k: os.environ.get(k) for k in ("BOBP_CONFIG", "BOBP_NODE")}
+        os.environ["BOBP_CONFIG"] = str(self.cfg)
+        os.environ.pop("BOBP_NODE", None)
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def test_missing_everywhere_is_none_with_instructions(self):
+        path, source = _tools.resolve("node", which=lambda _n: None)
+        self.assertIsNone(path)
+        self.assertEqual(source, "missing")
+        message = _tools.missing_message("node")
+        self.assertIn("bobp doctor --save", message)
+        self.assertIn("BOBP_NODE", message)
+        self.assertIn(str(self.cfg), message)
+
+    def test_path_is_the_last_resort(self):
+        found = _exe(self.dir, "node")
+        self.assertEqual(_tools.resolve("node", which=lambda _n: found), (found, "PATH"))
+
+    def test_config_beats_path(self):
+        configured, on_path = _exe(self.dir, "cfgnode"), _exe(self.dir, "pathnode")
+        _tools.save_config({"node": configured})
+        self.assertEqual(_tools.resolve("node", which=lambda _n: on_path), (configured, "config"))
+
+    def test_env_beats_config(self):
+        configured, from_env = _exe(self.dir, "cfgnode"), _exe(self.dir, "envnode")
+        _tools.save_config({"node": configured})
+        os.environ["BOBP_NODE"] = from_env
+        self.assertEqual(_tools.resolve("node", which=lambda _n: None), (from_env, "env"))
+
+    def test_broken_config_is_reported_not_replaced_by_path(self):
+        on_path = _exe(self.dir, "pathnode")
+        _tools.save_config({"node": str(self.dir / "does-not-exist")})
+        path, source = _tools.resolve("node", which=lambda _n: on_path)
+        self.assertIsNone(path)
+        self.assertTrue(source.startswith("broken-config:"))
+        self.assertIn("is not an executable file", _tools.missing_message("node"))
+
+    def test_config_round_trips_windows_paths_and_quotes(self):
+        if sys.platform == "win32":
+            values = {"node": r"C:\Program Files\nodejs\node.exe", "git": r"C:\opt\it's here\git.exe"}
+        else:
+            values = {"node": "/opt/Program Files/node", "git": "/opt/it's here/git"}
+        _tools.save_config(values)
+        self.assertEqual(_tools.load_config(), values)
+        self.assertNotIn("\r", self.cfg.read_text(encoding="utf-8"))
+
+    def test_save_merges_instead_of_replacing(self):
+        node_path = str(self.dir / "node")
+        npm_path = str(self.dir / "npm")
+        _tools.save_config({"node": node_path})
+        _tools.save_config({"npm": npm_path})
+        self.assertEqual(_tools.load_config(), {"node": node_path, "npm": npm_path})
+
+    def test_hand_written_yaml_is_understood(self):
+        self.cfg.write_text(
+            "# mine\nnode: /usr/bin/node  # system\nnpm: \"/usr/bin/npm\"\nnested:\n  x: 1\n\n",
+            encoding="utf-8",
+        )
+        cfg = _tools.load_config()
+        self.assertEqual(cfg["node"], "/usr/bin/node")
+        self.assertEqual(cfg["npm"], "/usr/bin/npm")
+
+    def test_garbage_or_oversized_config_is_ignored(self):
+        self.cfg.write_bytes(b"\xff\xfe\x00junk")
+        self.assertEqual(_tools.load_config(), {})
+        self.cfg.write_text("node: /x\n" + "#" * (_tools.MAX_CONFIG_BYTES + 1), encoding="utf-8")
+        self.assertEqual(_tools.load_config(), {})
+
+    def test_planted_cwd_executable_never_returned_or_discovered(self):
+        work_dir = self.dir / "repo"
+        real_bin = self.dir / "real_bin"
+        work_dir.mkdir()
+        real_bin.mkdir()
+        _exe(work_dir, "git")
+        _exe(work_dir, "promptfoo")
+        real_git = _exe(real_bin, "git")
+
+        old_cwd = Path.cwd()
+        old_path = os.environ.get("PATH")
+        try:
+            os.chdir(work_dir)
+            # Only cwd / relative entries on PATH: must not find the planted binaries.
+            os.environ["PATH"] = os.pathsep.join(["", ".", str(work_dir)])
+            self.assertIsNone(_tools.safe_which("promptfoo"))
+            self.assertIsNone(_tools.find_tool("promptfoo"))
+            self.assertIsNone(_tools.discover("promptfoo"))
+
+            # With a real absolute dir later on PATH: must skip cwd and find real_bin.
+            os.environ["PATH"] = os.pathsep.join(["", ".", str(work_dir), str(real_bin)])
+            found = _tools.find_tool("git")
+            self.assertEqual(Path(found).resolve(), Path(real_git).resolve())
+            self.assertNotEqual(Path(found).parent.resolve(), work_dir.resolve())
+        finally:
+            os.chdir(old_cwd)
+            if old_path is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = old_path
+
+    def test_resolve_rejects_relative_env_config_and_custom_which(self):
+        on_path = _exe(self.dir, "realnode")
+
+        # Relative BOBP_NODE -> broken-env, never falls back to PATH.
+        os.environ["BOBP_NODE"] = "./node.exe"
+        path, source = _tools.resolve("node", which=lambda _n: on_path)
+        self.assertIsNone(path)
+        self.assertEqual(source, "broken-env:./node.exe")
+        os.environ.pop("BOBP_NODE", None)
+
+        # Relative config entry -> broken-config, never falls back to PATH.
+        self.cfg.write_text("node: '.\\\\node.exe'\n", encoding="utf-8")
+        path, source = _tools.resolve("node", which=lambda _n: on_path)
+        self.assertIsNone(path)
+        self.assertTrue(source.startswith("broken-config:"))
+
+        # Custom which returning relative or cwd-parent path is ignored.
+        self.cfg.unlink()
+        self.assertEqual(_tools.resolve("node", which=lambda _n: r".\node.exe"), (None, "missing"))
+        cwd_exe = str(Path.cwd() / "node.exe")
+        self.assertEqual(_tools.resolve("node", which=lambda _n: cwd_exe), (None, "missing"))
+
+    def test_save_config_refuses_relative_newlines_and_control_chars(self):
+        for bad in (
+            "./node",
+            r".\promptfoo.EXE",
+            "git.exe",
+            "/usr/bin/node\nevil: /bin/sh",
+            "/usr/bin/node\r",
+            "/usr/bin/node\x1b[31m",
+            "/usr/bin/node\x00",
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    _tools.save_config({"node": bad})
+                self.assertFalse(self.cfg.exists())
+
+    def test_load_config_rejects_foreign_owner_or_group_world_writable_on_posix(self):
+        self.cfg.write_text("node: '/usr/bin/node'\n", encoding="utf-8")
+
+        if os.name != "nt":
+            os.chmod(self.cfg, 0o664)
+            err = io.StringIO()
+            with mock.patch.object(sys, "stderr", err):
+                self.assertEqual(_tools.load_config(), {})
+            self.assertIn("Warning: ignoring", err.getvalue())
+
+            os.chmod(self.cfg, 0o600)
+            self.assertEqual(_tools.load_config(), {"node": "/usr/bin/node"})
+
+        # Cross-platform coverage for foreign owner and group/world-writable bits.
+        real_fstat = os.fstat
+        for label, uid, mode in (
+            ("group_writable", 1000, stat.S_IFREG | 0o660),
+            ("world_writable", 1000, stat.S_IFREG | 0o602),
+            ("foreign_owner", 2000, stat.S_IFREG | 0o600),
+        ):
+            with self.subTest(case=label):
+                fake_st = mock.Mock(st_mode=mode, st_uid=uid)
+                err = io.StringIO()
+                with mock.patch.object(_tools, "_IS_POSIX", True), \
+                        mock.patch.object(_tools.os, "geteuid", lambda: 1000, create=True), \
+                        mock.patch.object(_tools.os, "fstat", return_value=fake_st), \
+                        mock.patch.object(sys, "stderr", err):
+                    self.assertEqual(_tools.load_config(), {})
+                self.assertIn("Warning: ignoring", err.getvalue())
+        self.assertIsNotNone(real_fstat)
+
+    def test_save_config_sets_strict_permissions_on_posix(self):
+        nested_cfg = self.dir / "new_bobp_dir" / "config.yaml"
+        os.environ["BOBP_CONFIG"] = str(nested_cfg)
+        if os.name != "nt":
+            _tools.save_config({"node": "/usr/bin/node"})
+            self.assertEqual(stat.S_IMODE(os.stat(nested_cfg.parent).st_mode), 0o700)
+            self.assertEqual(stat.S_IMODE(os.stat(nested_cfg).st_mode), 0o600)
+        else:
+            chmod_calls = []
+            with mock.patch.object(_tools, "_IS_POSIX", True), \
+                    mock.patch.object(_tools.os, "chmod", side_effect=lambda p, m: chmod_calls.append((Path(p), m))), \
+                    mock.patch.object(_tools, "load_config", return_value={}):
+                _tools.save_config({"node": r"C:\Program Files\nodejs\node.exe"})
+            self.assertIn((nested_cfg.parent, 0o700), chmod_calls)
+            self.assertIn((nested_cfg, 0o600), chmod_calls)
+
+    def test_load_config_ignores_symlink(self):
+        target = self.dir / "real_config.yaml"
+        target.write_text("node: '/usr/bin/node'\n", encoding="utf-8")
+        try:
+            os.symlink(target, self.cfg)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks not available")
+        self.assertEqual(_tools.load_config(), {})
+
+    def test_candidate_dirs_never_includes_chocolatey(self):
+        with mock.patch.object(_tools.sys, "platform", "win32"), \
+                mock.patch.object(Path, "is_dir", return_value=True):
+            dirs = _tools._candidate_dirs()
+        self.assertFalse(any("chocolatey" in str(d).lower() for d in dirs))
+
+
+if __name__ == "__main__":
+    unittest.main()

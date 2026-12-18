@@ -18,6 +18,7 @@ TLDR:
 import argparse
 import datetime
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +26,78 @@ from pathlib import Path
 LEVELS = ["info", "low", "moderate", "high", "critical"]
 WARN_DAYS = 14
 MAX_DAYS = 90  # longest allowed acceptance, counted from the `date` it was granted
+DEFAULT_WINDOWS_PATHEXT = ".COM;.EXE;.BAT;.CMD"
+
+
+def resolve_tool(
+    name: str,
+    explicit: "str | None" = None,
+    *,
+    path_env: "str | None" = None,
+    pathext_env: "str | None" = None,
+    cwd: "Path | None" = None,
+    is_windows: "bool | None" = None,
+) -> str:
+    """Resolve `name` to an absolute executable path without searching the current directory.
+
+    Walks `PATH` (and `PATHEXT` on Windows so `.cmd`/`.exe` shims such as `npm.cmd`
+    run via `CreateProcess` without `shell=True`), skipping empty, `.`, relative, and
+    cwd entries to prevent cwd binary hijacking (CWE-427 / SEC-019).
+    """
+    win = (sys.platform == "win32") if is_windows is None else is_windows
+    if explicit is not None:
+        exp_path = Path(explicit)
+        if not exp_path.is_absolute():
+            raise FileNotFoundError(f"{name} path must be absolute: {explicit}")
+        if exp_path.is_file() and (win or os.access(exp_path, os.X_OK)):
+            return str(exp_path)
+        raise FileNotFoundError(f"{name} executable not found at {explicit}")
+
+    raw_path = os.environ.get("PATH", "") if path_env is None else path_env
+    resolved_cwd = (Path.cwd() if cwd is None else cwd).resolve()
+
+    if win:
+        raw_ext = os.environ.get("PATHEXT", DEFAULT_WINDOWS_PATHEXT) if pathext_env is None else pathext_env
+        exts = [
+            ext if ext.startswith(".") else f".{ext}"
+            for raw in raw_ext.split(";")
+            if (ext := raw.strip())
+        ] or list(DEFAULT_WINDOWS_PATHEXT.split(";"))
+        ext_lower = {e.lower() for e in exts}
+        if Path(name).suffix.lower() in ext_lower:
+            candidates = [name]
+        else:
+            candidates = []
+            seen: set[str] = set()
+            for ext in exts:
+                for variant in (f"{name}{ext.lower()}", f"{name}{ext}"):
+                    if variant not in seen:
+                        seen.add(variant)
+                        candidates.append(variant)
+    else:
+        candidates = [name]
+
+    for raw_entry in raw_path.split(os.pathsep):
+        entry = raw_entry.strip().strip('"')
+        if not entry or entry == ".":
+            continue
+        entry_path = Path(entry)
+        if not entry_path.is_absolute():
+            continue
+        try:
+            resolved_dir = entry_path.resolve()
+        except OSError:
+            continue
+        if resolved_dir == resolved_cwd:
+            continue
+        for cand in candidates:
+            candidate = resolved_dir / cand
+            if candidate.is_file() and (win or os.access(candidate, os.X_OK)):
+                return str(candidate)
+
+    raise FileNotFoundError(
+        f"{name} executable not found on PATH (ignoring current working directory)"
+    )
 
 
 def advisories(audit):
@@ -100,18 +173,33 @@ def main():
     parser.add_argument("--requirements", help="pinned requirements file to audit (python)")
     parser.add_argument("--accepted", required=True, help="JSON file of accepted advisories")
     parser.add_argument("--level", default="high", choices=LEVELS)
+    parser.add_argument("--npm", help="explicit absolute path to npm executable (npm)")
+    parser.add_argument("--uvx", help="explicit absolute path to uvx executable (python)")
     args = parser.parse_args()
 
     accepted_file = Path(args.accepted)
     accepted = {}
     if accepted_file.is_file():
-        accepted = {e["id"]: e for e in json.loads(accepted_file.read_text())["accepted"]}
+        accepted = {e["id"]: e for e in json.loads(accepted_file.read_text(encoding="utf-8"))["accepted"]}
 
-    if args.ecosystem == "npm":
-        command = ["npm", "audit", "--prefix", args.prefix, "--json"]
-    else:
-        command = ["uvx", "pip-audit", "-r", args.requirements, "--disable-pip", "--no-deps", "-f", "json"]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    try:
+        if args.ecosystem == "npm":
+            npm = resolve_tool("npm", args.npm)
+            command = [npm, "audit", "--prefix", args.prefix, "--json"]
+        else:
+            uvx = resolve_tool("uvx", args.uvx)
+            command = [uvx, "pip-audit", "-r", args.requirements, "--disable-pip", "--no-deps", "-f", "json"]
+    except FileNotFoundError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False
+        )
+    except OSError as exc:
+        print(f"failed to run {command[0]}: {exc}", file=sys.stderr)
+        return 2
     try:
         audit = json.loads(result.stdout)
     except json.JSONDecodeError:

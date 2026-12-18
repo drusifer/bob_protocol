@@ -27,13 +27,13 @@ class InstallTests(unittest.TestCase):
             self.assertFalse(list((target / "agents").rglob("*.txt")))
             self.assertFalse(list((target / ".claude").rglob("*.txt")))
 
-            chat = (target / "agents" / "CHAT.md").read_text()
+            chat = (target / "agents" / "CHAT.md").read_text(encoding="utf-8")
             self.assertIn("Chat Message Template", chat)
 
-            lessons = (target / "agents" / "oracle" / "lessons.md").read_text()
+            lessons = (target / "agents" / "oracle" / "lessons.md").read_text(encoding="utf-8")
             self.assertNotIn("2026-05-06", lessons)  # no leaked project-specific history
 
-            project_md = (target / "agents" / "PROJECT.md").read_text()
+            project_md = (target / "agents" / "PROJECT.md").read_text(encoding="utf-8")
             self.assertIn(f"# Project: {target.resolve().name}", project_md)
             self.assertIn("## Working rules", project_md)
             self.assertFalse((target / "agents" / "PROJECT.md.template").exists())
@@ -48,28 +48,28 @@ class InstallTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            (target / "agents" / "CHAT.md").write_text("real history, do not destroy\n")
+            (target / "agents" / "CHAT.md").write_text("real history, do not destroy\n", encoding="utf-8", newline="\n")
 
             with self.assertRaises(SystemExit):
                 _install(target)
 
             self.assertEqual(
-                (target / "agents" / "CHAT.md").read_text(), "real history, do not destroy\n"
+                (target / "agents" / "CHAT.md").read_text(encoding="utf-8"), "real history, do not destroy\n"
             )
 
     def test_install_force_reinstalls_and_keeps_memory(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            (target / "agents" / "CHAT.md").write_text("real history\n")
-            (target / "agents" / "neo" / "state.md").write_text("real state\n")
-            (target / "agents" / "bob" / "HELP.md").write_text("old help\n")
+            (target / "agents" / "CHAT.md").write_text("real history\n", encoding="utf-8", newline="\n")
+            (target / "agents" / "neo" / "state.md").write_text("real state\n", encoding="utf-8", newline="\n")
+            (target / "agents" / "bob" / "HELP.md").write_text("old help\n", encoding="utf-8", newline="\n")
 
             _install(target, force=True)
 
-            self.assertIn("real history", (target / "agents" / "CHAT.md").read_text())
-            self.assertEqual((target / "agents" / "neo" / "state.md").read_text(), "real state\n")
-            self.assertNotEqual((target / "agents" / "bob" / "HELP.md").read_text(), "old help\n")
+            self.assertIn("real history", (target / "agents" / "CHAT.md").read_text(encoding="utf-8"))
+            self.assertEqual((target / "agents" / "neo" / "state.md").read_text(encoding="utf-8"), "real state\n")
+            self.assertNotEqual((target / "agents" / "bob" / "HELP.md").read_text(encoding="utf-8"), "old help\n")
 
     def test_install_errors_on_missing_target(self):
         with self.assertRaises(SystemExit):
@@ -84,17 +84,17 @@ class UpdateTests(unittest.TestCase):
 
             # Simulate real accumulated project history since the install.
             state_file = target / "agents" / "neo" / "state.md"
-            state_file.write_text("## Current Task\nreal in-progress work\n")
+            state_file.write_text("## Current Task\nreal in-progress work\n", encoding="utf-8", newline="\n")
             chat_file = target / "agents" / "CHAT.md"
-            chat_file.write_text("real chat history\n")
+            chat_file.write_text("real chat history\n", encoding="utf-8", newline="\n")
             skill_file = target / ".agents" / "skills" / "swe" / "SKILL.md"
-            skill_file.write_text("stale persona content from an older bobp version\n")
+            skill_file.write_text("stale persona content from an older bobp version\n", encoding="utf-8", newline="\n")
 
             _bob_manage.update(target)
 
-            self.assertEqual(state_file.read_text(), "## Current Task\nreal in-progress work\n")
-            self.assertEqual(chat_file.read_text(), "real chat history\n")
-            self.assertIn("Software Engineering Role Skill", skill_file.read_text())  # refreshed from template
+            self.assertEqual(state_file.read_text(encoding="utf-8"), "## Current Task\nreal in-progress work\n")
+            self.assertEqual(chat_file.read_text(encoding="utf-8"), "real chat history\n")
+            self.assertIn("Software Engineering Role Skill", skill_file.read_text(encoding="utf-8"))  # refreshed from template
             self.assertTrue((target / ".agents" / "skills" / "make" / "SKILL.md").is_file())
             self.assertFalse(list((target / "agents").rglob("*.txt")))
 
@@ -119,19 +119,19 @@ class UpdateTests(unittest.TestCase):
             for state in sorted(agents_dir.glob("*/state.md")):
                 persona = state.parent
                 persona.rename(agents_dir / f"{persona.name}.docs")
-                (agents_dir / f"{persona.name}.docs" / "SKILL.md").write_text("stale\n")
-            (agents_dir / "neo.docs" / "state.md").write_text("real in-progress work\n")
+                (agents_dir / f"{persona.name}.docs" / "SKILL.md").write_text("stale\n", encoding="utf-8", newline="\n")
+            (agents_dir / "neo.docs" / "state.md").write_text("real in-progress work\n", encoding="utf-8", newline="\n")
 
             with redirect_stdout(io.StringIO()):
                 _bob_manage.update(target)
 
             self.assertFalse(list(agents_dir.glob("*.docs")))
             self.assertEqual(
-                (agents_dir / "neo" / "state.md").read_text(), "real in-progress work\n"
+                (agents_dir / "neo" / "state.md").read_text(encoding="utf-8"), "real in-progress work\n"
             )
             self.assertIn(
                 "Software Engineering Role Skill",
-                (target / ".agents" / "skills" / "swe" / "SKILL.md").read_text(),
+                (target / ".agents" / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8"),
             )
 
 
@@ -142,16 +142,27 @@ class PullTests(unittest.TestCase):
             _install(src)
             _install(dst)
 
-            (src / ".agents" / "skills" / "swe" / "SKILL.md").write_text("updated persona text\n")
+            (src / ".agents" / "skills" / "swe" / "SKILL.md").write_text("updated persona text\n", encoding="utf-8", newline="\n")
+            (src / "AGENTS.md").write_text("updated root agents rules\n", encoding="utf-8", newline="\n")
+            (src / "CLAUDE.md").write_text("peer claude stub\n", encoding="utf-8", newline="\n")
+            dst_claude_before = (dst / "CLAUDE.md").read_text(encoding="utf-8")
             new_file = src / ".agents" / "skills" / "chat" / "brand_new_file.md"
-            new_file.write_text("should not be pulled in\n")
+            new_file.write_text("should not be pulled in\n", encoding="utf-8", newline="\n")
 
             with patch.object(_bob_manage, "find_project_root", return_value=dst):
                 _bob_manage.pull(src)
 
             self.assertEqual(
-                (dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text(),
+                (dst / ".agents" / "skills" / "swe" / "SKILL.md").read_text(encoding="utf-8"),
                 "updated persona text\n",
+            )
+            self.assertEqual(
+                (dst / "AGENTS.md").read_text(encoding="utf-8"),
+                "updated root agents rules\n",
+            )
+            self.assertEqual(
+                (dst / "CLAUDE.md").read_text(encoding="utf-8"),
+                dst_claude_before,
             )
             self.assertFalse(
                 (dst / ".agents" / "skills" / "chat" / "brand_new_file.md").exists()
@@ -163,20 +174,20 @@ class CleanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            (target / "agents" / "neo" / "state.md").write_text("real work in progress\n")
-            (target / "agents" / "CHAT.md").write_text("real chat history\n")
+            (target / "agents" / "neo" / "state.md").write_text("real work in progress\n", encoding="utf-8", newline="\n")
+            (target / "agents" / "CHAT.md").write_text("real chat history\n", encoding="utf-8", newline="\n")
 
             with patch("subprocess.run") as run:
                 with patch.object(_bob_manage, "find_project_root", return_value=target):
                     _bob_manage.clean(yes=True)
 
             self.assertIn(
-                "Not started", (target / "agents" / "neo" / "state.md").read_text()
+                "Not started", (target / "agents" / "neo" / "state.md").read_text(encoding="utf-8")
             )
             self.assertNotIn(
-                "RUBRIC-START", (target / "agents" / "neo" / "state.md").read_text()
+                "RUBRIC-START", (target / "agents" / "neo" / "state.md").read_text(encoding="utf-8")
             )
-            chat = (target / "agents" / "CHAT.md").read_text()
+            chat = (target / "agents" / "CHAT.md").read_text(encoding="utf-8")
             self.assertIn(
                 "Chat Log Format", chat
             )
@@ -188,7 +199,9 @@ class DiffTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp)
             _install(target)
-            (target / ".agents" / "skills" / "swe" / "SKILL.md").write_text("locally modified\n")
+            (target / ".agents" / "skills" / "swe" / "SKILL.md").write_text("locally modified\n", encoding="utf-8", newline="\n")
+            (target / "AGENTS.md").write_text("modified root rules\n", encoding="utf-8", newline="\n")
+            (target / "GEMINI.md").unlink()
             import shutil
 
             shutil.rmtree(target / "agents" / "templates")
@@ -199,6 +212,9 @@ class DiffTests(unittest.TestCase):
 
             output = buf.getvalue()
             self.assertIn("Files differ: .agents/skills/swe/SKILL.md", output)
+            self.assertIn("Files differ: AGENTS.md", output)
+            self.assertIn("Only in template: GEMINI.md", output)
+            self.assertNotIn("BOB_AGENTS.md", output)
             self.assertIn("Only in template: agents/templates/", output)
 
 
@@ -218,6 +234,26 @@ class InstallCliIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue((target / ".agents" / "skills" / "prompt" / "SKILL.md").is_file())
+            self.assertTrue((target / "AGENTS.md").is_file())
+            self.assertTrue((target / "CLAUDE.md").is_file())
+            self.assertTrue((target / "GEMINI.md").is_file())
+            self.assertFalse((target / "agents" / "BOB_AGENTS.md").exists())
+
+    def test_install_dry_run_via_cli_writes_nothing_and_skips_tldr_hint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            (target / "CLAUDE.md").write_text("existing claude\n", encoding="utf-8", newline="\n")
+            env = {**os.environ, "CODEX_HOME": str(target / ".codex-home"), "BOBP_NO_VERSION_CHECK": "1"}
+            result = subprocess.run(
+                [sys.executable, "-m", "bobp.cli", "install", "--dry-run", str(target)],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("previewing BobProtocol install", result.stdout)
+            self.assertIn("Will replace CLAUDE.md", result.stdout)
+            self.assertNotIn("Run `bobp tldr`", result.stdout)
+            self.assertFalse((target / "agents").exists())
+            self.assertEqual((target / "CLAUDE.md").read_text(encoding="utf-8"), "existing claude\n")
 
 
 if __name__ == "__main__":

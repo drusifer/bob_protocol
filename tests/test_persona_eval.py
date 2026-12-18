@@ -34,7 +34,7 @@ def _write_evals(root: Path, skill: str, evals: list[dict[str, Any]], **top: Any
     path = root / skill / "evals" / "evals.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     document = {"skill_name": skill, "evals": evals, **top}
-    path.write_text(json.dumps(document))
+    path.write_text(json.dumps(document), encoding="utf-8", newline="\n")
     return path
 
 
@@ -115,19 +115,19 @@ def test_load_evals_rejects_structural_problems(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="Duplicate eval id 1"):
         persona_eval.load_evals(tmp_path)
 
-    path.write_text(json.dumps({"skill_name": "other", "evals": [_eval_entry()]}))
+    path.write_text(json.dumps({"skill_name": "other", "evals": [_eval_entry()]}), encoding="utf-8", newline="\n")
     with pytest.raises(ValueError, match="skill_name"):
         persona_eval.load_evals(tmp_path)
 
-    path.write_text(json.dumps({"skill_name": "example", "evals": []}))
+    path.write_text(json.dumps({"skill_name": "example", "evals": []}), encoding="utf-8", newline="\n")
     with pytest.raises(ValueError, match="evals"):
         persona_eval.load_evals(tmp_path)
 
-    path.write_text("{not json")
+    path.write_text("{not json", encoding="utf-8", newline="\n")
     with pytest.raises(ValueError, match="not valid JSON"):
         persona_eval.load_evals(tmp_path)
 
-    path.write_text(json.dumps([1, 2]))
+    path.write_text(json.dumps([1, 2]), encoding="utf-8", newline="\n")
     with pytest.raises(ValueError, match="JSON object"):
         persona_eval.load_evals(tmp_path)
 
@@ -142,7 +142,7 @@ def test_load_evals_rejects_duplicate_suite_names_across_files(tmp_path: Path) -
 
 def test_load_evals_refuses_symlinked_or_oversized_files(tmp_path: Path) -> None:
     real = tmp_path / "real.json"
-    real.write_text(json.dumps({"skill_name": "example", "evals": [_eval_entry()]}))
+    real.write_text(json.dumps({"skill_name": "example", "evals": [_eval_entry()]}), encoding="utf-8", newline="\n")
     link = tmp_path / "example" / "evals" / "evals.json"
     link.parent.mkdir(parents=True)
     link.symlink_to(real)
@@ -150,7 +150,7 @@ def test_load_evals_refuses_symlinked_or_oversized_files(tmp_path: Path) -> None
         persona_eval.load_evals(tmp_path)
 
     link.unlink()
-    link.write_text(" " * (persona_eval.MAX_EVALS_BYTES + 1))
+    link.write_text(" " * (persona_eval.MAX_EVALS_BYTES + 1), encoding="utf-8", newline="\n")
     with pytest.raises(ValueError, match="too large"):
         persona_eval.load_evals(tmp_path)
 
@@ -201,7 +201,7 @@ def _fixture_with_skill(tmp_path: Path) -> Path:
         (".agents/skills/swe/SKILL.md", "# SWE role skill\n"),
     ):
         (project / rel).parent.mkdir(parents=True, exist_ok=True)
-        (project / rel).write_text(text)
+        (project / rel).write_text(text, encoding="utf-8", newline="\n")
     return project
 
 
@@ -284,7 +284,7 @@ def test_project_root_does_not_require_bobp_checkout_or_makefile(tmp_path: Path)
     project = tmp_path / "customer-project"
     nested = project / "src"
     nested.mkdir(parents=True)
-    (project / "pyproject.toml").write_text("[project]\nname='customer'\n")
+    (project / "pyproject.toml").write_text("[project]\nname='customer'\n", encoding="utf-8", newline="\n")
 
     assert persona_eval.find_project_root(nested) == project
 
@@ -334,7 +334,7 @@ def test_extract_rubric_skips_conditional_level_criterion_when_scenario_has_no_l
 
 def test_persona_rubric_splits_tool_fit_into_observable_checks() -> None:
     root = persona_eval.find_project_root()
-    template = (root / "agents/templates/_template_PERSONA_SKILL.md").read_text()
+    template = (root / "agents/templates/_template_PERSONA_SKILL.md").read_text(encoding="utf-8")
     rubric = persona_eval.extract_rubric(template)
     criteria = persona_eval.extract_rubric_criteria(rubric)
     labels = {criterion["label"] for criterion in criteria}
@@ -352,9 +352,9 @@ def test_persona_rubric_splits_tool_fit_into_observable_checks() -> None:
 
 def test_fixture_project_context_includes_declared_capabilities_and_paths(tmp_path: Path) -> None:
     (tmp_path / ".agents/skills/chat").mkdir(parents=True)
-    (tmp_path / ".agents/skills/chat/SKILL.md").write_text("# Chat")
+    (tmp_path / ".agents/skills/chat/SKILL.md").write_text("# Chat", encoding="utf-8", newline="\n")
     (tmp_path / "agents").mkdir()
-    (tmp_path / "agents/PROJECT.md").write_text("via: disabled\n")
+    (tmp_path / "agents/PROJECT.md").write_text("via: disabled\n", encoding="utf-8", newline="\n")
 
     context = persona_eval._fixture_project_context(tmp_path)
 
@@ -377,14 +377,14 @@ def test_prepare_test_project_runs_local_bobp_install_in_isolated_locations(
     assert (project / "README.md").is_file()
     assert (project / "pyproject.toml").is_file()
     for skill in ("prompt", "lead"):
-        assert (project / f".agents/skills/{skill}/SKILL.md").read_text() == (
+        assert (project / f".agents/skills/{skill}/SKILL.md").read_text(encoding="utf-8") == (
             root / f"bobp/templates/agents/skills/{skill}/SKILL.md.txt"
-        ).read_text()
+        ).read_text(encoding="utf-8")
     assert (project / "agents/templates/_template_PERSONA_SKILL.md").is_file()
     installed_decision_template = project / "agents/templates/_template_DECISION.md"
-    assert installed_decision_template.read_text() == (
+    assert installed_decision_template.read_text(encoding="utf-8") == (
         root / "bobp/templates/agents/templates/_template_DECISION.md"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     assert not (project / ".agents/skills/bob").exists()
     assert (project / ".codex/agents/bob.toml").is_file()
     assert (project / ".claude/agents/morpheus.md").is_file()
@@ -395,10 +395,10 @@ def test_prepare_test_project_runs_local_bobp_install_in_isolated_locations(
 def test_setup_prints_global_npm_instructions_without_installing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def which(name: str) -> str | None:
-        return f"/{name}" if name in {"node", "npm"} else None
+    def find_tool(name: str) -> str | None:
+        return str(tmp_path / name) if name in {"node", "npm"} else None
 
-    monkeypatch.setattr(persona_eval.shutil, "which", which)
+    monkeypatch.setattr(persona_eval, "find_tool", find_tool)
     monkeypatch.setattr(
         persona_eval.subprocess,
         "run",
@@ -417,9 +417,9 @@ def test_global_runtime_error_lists_exact_install_command(
     modules = tmp_path / "node_modules"
     modules.mkdir()
     monkeypatch.setattr(
-        persona_eval.shutil,
-        "which",
-        lambda name: f"/{name}" if name in {"node", "npm"} else None,
+        persona_eval,
+        "find_tool",
+        lambda name: str(tmp_path / name) if name in {"node", "npm"} else None,
     )
 
     def run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -436,7 +436,7 @@ def test_global_runtime_error_lists_exact_install_command(
 
 
 def test_node_prerequisite_error_explains_missing_runtime(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(persona_eval.shutil, "which", lambda name: None)
+    monkeypatch.setattr(persona_eval, "find_tool", lambda name: None)
 
     error = persona_eval.check_node_prerequisites()
 
@@ -445,9 +445,13 @@ def test_node_prerequisite_error_explains_missing_runtime(monkeypatch: pytest.Mo
     assert "https://nodejs.org/" in error
 
 
-def test_node_prerequisite_error_reports_unsupported_version(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_node_prerequisite_error_reports_unsupported_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
-        persona_eval.shutil, "which", lambda name: f"/{name}" if name in {"node", "npm"} else None
+        persona_eval,
+        "find_tool",
+        lambda name: str(tmp_path / name) if name in {"node", "npm"} else None,
     )
     monkeypatch.setattr(
         persona_eval.subprocess,
@@ -481,7 +485,7 @@ def test_build_config_checks_skill_use_and_artifact_rubric(tmp_path: Path) -> No
     }
     installed_skill = tmp_path / ".agents/skills/prompt/SKILL.md"
     installed_skill.parent.mkdir(parents=True)
-    installed_skill.write_text("# Prompt role skill\n", encoding="utf-8")
+    installed_skill.write_text("# Prompt role skill\n", encoding="utf-8", newline="\n")
 
     fixture_capabilities = "# Project capabilities\n\nvia: disabled\n"
     rubric = "## Check\n- [ ] **Purpose:** Clear purpose."
@@ -521,7 +525,7 @@ def test_personality_eval_requires_ethical_baseline_and_original_sayings(
 ) -> None:
     skill_path = tmp_path / ".codex/agents/example.toml"
     skill_path.parent.mkdir(parents=True)
-    skill_path.write_text("## Personality Traits & Values\n\n## Sayings\n")
+    skill_path.write_text("## Personality Traits & Values\n\n## Sayings\n", encoding="utf-8", newline="\n")
     suite = {
         "id": "example-personality",
         "persona": "example",
@@ -571,7 +575,7 @@ def test_build_config_does_not_apply_persona_context_to_decision_artifacts(
     }
     installed_skill = tmp_path / ".agents/skills/lead/SKILL.md"
     installed_skill.parent.mkdir(parents=True)
-    installed_skill.write_text("# Lead role skill\n", encoding="utf-8")
+    installed_skill.write_text("# Lead role skill\n", encoding="utf-8", newline="\n")
 
     rubric = "## Check — DECISION\n- [ ] **WHY** — `WHY` states decision context."
     config = persona_eval.build_config(suite, tmp_path, rubric, "via: disabled")
@@ -645,7 +649,7 @@ def test_jev_grader_classifies_and_scores_each_rubric_criterion(
         SimpleNamespace(Choice=FakeChoice, Score=FakeScore, TypeSafeClient=FakeClient),
     )
     artifact = tmp_path / "result.md"
-    artifact.write_text("candidate artifact")
+    artifact.write_text("candidate artifact", encoding="utf-8", newline="\n")
     context = {
         "config": {
             "evaluation_scope": "artifact",
@@ -727,7 +731,7 @@ def _claude_project(tmp_path: Path) -> Path:
         (".agents/skills/swe/SKILL.md", "# SWE role skill\n"),
     ):
         (project / rel).parent.mkdir(parents=True, exist_ok=True)
-        (project / rel).write_text(text)
+        (project / rel).write_text(text, encoding="utf-8", newline="\n")
     return project
 
 

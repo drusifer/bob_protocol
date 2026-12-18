@@ -1,29 +1,22 @@
 # Agent State
 
 ## Context
-- Renamed packaged skill `init` → `bob-init` under `bobp/templates/` on 2026-12-17 to eliminate `/init` built-in slash-command collisions in Claude Code, Codex CLI, and Gemini CLI, and upgraded Mode A to parallel warm-boot all 10 persona subagents on harnesses supporting resumable subagents.
-- Created `bobp/templates/agents/skills/bob-init/SKILL.md.txt` (`name: bob-init`; triggers `/bob-init`, `*init`, `*bob-init`, `*startup`, `/bob-protocol init`; Mode A parallel team warm-boot with subagent ID reuse + fallback on non-resumable harnesses or quiet start; Mode B delegates DRY to `.agents/skills/unpack/SKILL.md`).
-- Removed `bobp/templates/agents/skills/init/SKILL.md.txt` and empty `bobp/templates/agents/skills/init/` directory.
-- Updated all 11 packaged template files under `bobp/templates/` referencing `init`: `BOB_AGENTS.md`, `bob/PERSONA.md`, `bob/HELP.md`, `skills/unpack/SKILL.md.txt`, `skills/bob-protocol/SKILL.md.txt`, `skills/prompt/SKILL.md.txt`, `skills/personas/SKILL.md.txt`, and 4 docs (`BOB_PROTOCOL.md`, `STARTUP.md`, `SHORTHAND_GUIDE.md`, `WALKTHROUGH.md`).
-- Verified zero stale `skills/init`, `/init`, or `` `init` `` skill references under `bobp/templates/` via `grep`, and passed `uv run bobp make lint` (exit 0).
-- Edited authoritative `bobp/templates/` ONLY; did not hand-edit generated `.agents/skills/` or `agents/BOB_AGENTS.md` (Neo updates Python code/tests and runs `uv run bobp update .`).
-- Previous work: renamed `prep-clear` → `pack` and `resume` → `unpack` across `bobp/templates/` on 2026-12-17.
-- Durable prompt/eval notes remain at `agents/bob/persona_eval_2026-10-30.md` and `agents/bob/persona_sayings_eval_2026-10-30.md`; EVAL-E2E remains backlogged/deferred.
+- Completed Sprint 8 Phase 1 Task 1.1 (`AGENTS.md` Single Source of Operating Rules) on 2026-12-18, strictly source-only under `bobp/templates/` (no generated installed files or Python modules touched; `bobp update .` and `bobp make test` intentionally deferred until Phase 2 updates `_skill_layout.py`).
+- Created `bobp/templates/root/AGENTS.md.txt` (12,160 bytes, well under the 24,576-byte Codex budget) from `bobp/templates/agents/BOB_AGENTS.md` and removed `bobp/templates/agents/BOB_AGENTS.md`:
+  - Added generated-file + `agents/PROJECT.md` header note, merged session-start (`bob-init`/`unpack`) and standing persona-subagent request once each at the top, changed `"See ... there"` to `"below"`, preserved all sections and Core Operational Principles 1–11, converted all 24 relative links to root-relative paths (0 `../`, 0 missing targets), and ended with `<!-- Installed by bobp and overwritten by \`bobp update\`. -->`.
+- Created `bobp/templates/root/CLAUDE.md.txt` and `bobp/templates/root/GEMINI.md.txt` per `STORY-AGS-2 AC 1` and Architecture §3/§5 (`@`-free explanatory sentence naming `Claude Code` / `Gemini CLI` and `agents/PROJECT.md`, blank line, `@AGENTS.md`, blank line, marker line).
+- Scrubbed all 18 `BOB_AGENTS` template references under `bobp/templates/` to point to root `AGENTS.md` (all 10 `*/PERSONA.md`, `skills/{bloop,bob-init,bob-protocol,bob-tools,doc,personas,unpack}/SKILL.md.txt`, and `docs/BOB_PROTOCOL.md`).
+- Verified: `BOB_AGENTS_MATCHES=0` in `bobp/templates/`, `DOTDOT_MATCHES=0` in `bobp/templates/root/AGENTS.md.txt`, `AGENTS_BYTES=12160` (`< 24576`), `LINK_COUNT=24; MISSING_LINKS=0`, `CR=0 BOM=0` across all 21 created/updated files, `SESSION_START_COUNT=1`, `STANDING_REQ_COUNT=1`, `DELETED_BOB_AGENTS=True`.
+- Earlier prompt history: renamed `init` → `bob-init`, `prep-clear` → `pack`, `resume` → `unpack`; added Step 0 operating-rules load and Conductor Relay to `pack`/`bob-init`/`unpack`. Durable eval notes at `agents/bob/persona_eval_2026-10-30.md` and `agents/bob/persona_sayings_eval_2026-10-30.md`.
 
 ## Current Task
-- **Status:** Completed — Rename packaged skill `init` → `bob-init` with parallel team warm-boot (100%).
-- **Assigned to:** Bob (handed off to Neo for `*swe impl bob-init`).
-- **Updated:** 2026-12-17.
-- **Description:** Rename `bobp/templates/agents/skills/init/` to `bob-init/` and update Mode A for parallel warm-boot of all 10 persona subagents plus all template references under `bobp/templates/`.
-- **Progress:**
-  - [x] Created `bobp/templates/agents/skills/bob-init/SKILL.md.txt` with `name: bob-init`, parallel warm-boot Mode A, fallback/quiet-start handling, and DRY Mode B delegation to `unpack`
-  - [x] Removed `bobp/templates/agents/skills/init/SKILL.md.txt` and empty `bobp/templates/agents/skills/init/`
-  - [x] Updated all 11 template files across `bobp/templates/` (`BOB_AGENTS.md`, `bob/PERSONA.md`, `bob/HELP.md`, 4 skills, 4 docs)
-  - [x] Verified zero stale references via `grep` and Mermaid diagrams via `uv run bobp make lint` (exit 0)
-  - [x] Posted handoff to Neo in `agents/CHAT.md`
-- **Blockers:** None.
-- **Consultations:** None.
+- **Status:** Completed — Sprint 8 Phase 1 Task 1.1 (`bobp/templates/` single-source root rules, stubs, and `BOB_AGENTS` scrub).
+- **Assigned to:** Bob (handed off to `@Neo *swe impl phase-2` after Phase 1 verification/gates).
+- **Updated:** 2026-12-18.
+- **Description:** Moved `bobp/templates/agents/BOB_AGENTS.md` to `bobp/templates/root/AGENTS.md.txt`, created `CLAUDE.md.txt` and `GEMINI.md.txt` stubs, and scrubbed all 18 `BOB_AGENTS` template references.
+- **Blockers:** None for Bob; `bobp update .` and `bobp make test` wait on Neo Phase 2 (`_skill_layout.py` / `_bob_manage.py` / tests).
 
 ## Next Steps
-1. Neo executes `*swe impl bob-init`: update Python code (`ROOT_AGENTS_POINTER_TEXT`, install/update/tests referencing `skills/init`), run `uv run bobp update .`, verify `uv run bobp diff .`, and run `bobp make test` + `bobp make lint`.
-2. If review or UAT flags any template wording adjustment, Bob applies surgical edits under `bobp/templates/`.
+1. Await Phase 1 verification/gates (Trin Task 1.2, Switch Task 1.3, Morpheus Task 1.4) and address any template findings if raised.
+2. Neo proceeds with Phase 2 Task 2.1 (`bobp/tools/_skill_layout.py`, `_bob_manage.py`, `bob_install.py`, and tests; owner approved `OD-1=(a)` and `Q1=yes`).
+3. If Trin's live V-2 check triggers `OD-2` or any stub/wording refinement is needed in Phase 3, revise `bobp/templates/root/` via `*reprompt`.

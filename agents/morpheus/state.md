@@ -23,6 +23,14 @@
 - 2026-11-28: Sprint 6 reviews APPROVE; Sprint 4 `bobp merge` arch.
 
 ## Current Task
+2026-12-18 INIT-5 review complete (100%): APPROVE integration. `_initialization.load_initialization` centralizes the complete ordered source package and safe reads for init/handoff; init has no task-board dependency. Packaged init template distinguishes omitted-persona conductor from explicit Bob/persona workers, prohibits nested warm-boots, and both templates/protocol explicitly suppress recursive init while retaining logging/state lifecycle and unpack precedence. Full current generated assignment consumed. Reviewed source, tests, task contract and Switch report; reused Trin PASS and 501 passed/26 skipped/464 subtests without repeats. No blocking findings. Behavior-eval and Python/Jinja SAST gaps remain disclosed. rubric LOOP_IMPL: TFIRST=A VERIF=A MODUL=A REGRESS=A BUDGET=A.
+2026-12-18 HANDOFF-5 renewed review complete (100%): APPROVE code/protocol integration after first correction. Earlier rejection below is superseded. Shared PLACEHOLDER recognizes only documented TODO[...] markers; templates migrated, ordinary JSON/HTML/f-string literals retained. RecursionError converted at JSON decode boundary to normal ValueError diagnostic with empty stdout. Both prior findings closed. Full current generated brief consumed; renewed Trin functional PASS and 493 passed/26 skipped/462 subtests reused without repeating tests. Persona-eval and Python/Jinja SAST limitations remain explicit; approval does not attest those checks ran. rubric LOOP_IMPL: TFIRST=A VERIF=A MODUL=A REGRESS=A BUDGET=A.
+2026-12-18 HANDOFF-5 review complete (100%): REJECT pending functional correction. Runtime/template/protocol boundaries are cohesive; live generated Morpheus brief succeeds and complete source package consumed in chunks. No implementation edits or repeated tests.
+- Medium blocking: handoff.py:29-43 treats any angle/braced content as a placeholder, rejecting concrete descriptions such as `Return {"ok": true}` or `Render <button>`. Same overreach at loop output validation. Narrow to explicit scaffold markers; cover legitimate literals and unresolved scaffold cases.
+- Low nonblocking: handoff.py:64 json.loads may raise RecursionError, not caught at :209; malformed deeply nested input produces traceback instead of concise diagnostic. Catch at metadata decode boundary with empty stdout.
+- Evidence reused: Trin functional PASS, 486 passed/26 skipped/462 subtests; Switch no blocking findings and security scan PASS. Persona behavior evaluation remains unverified (no matching scenario/key); Python/Jinja SAST unavailable. Do not claim those checks passed.
+- rubric LOOP_IMPL: TFIRST=A VERIF=W MODUL=A REGRESS=A BUDGET=A. VERIF reflects newly identified valid-input rejection, not a failing existing suite.
+
 **Status:** Linux Compatibility `*fix` Bloop code review (`*lead review`, Step 3) — **APPROVED** (`rubric LOOP_FIX: REPRO=S DIAG=S SURG=S NOSIDE=S GUARD=A`).
 - Verified Neo's (`bobp/tools/{_common,_tools,doctor}.py`, `bobp/tools/mermaid_render/render.mjs`, `tools/audit_gate.py`, `tests/`) and Tank's (`Makefile`, `docs/SDLC.md`) non-overlapping diffs against all 6+6 Step 0 guardrails:
   - **DRY & atomic permissions:** `_common.write_text_safely(..., mode=...)` sets `open_mode` + `os.fchmod` before write and atomic `replace_with_retry`, eliminating the `save_config()` `0664` window under Linux `umask 0002` (SEC-020). `load_config()` adds sanitized `chmod 600` hint.
@@ -34,5 +42,6 @@
 - Previous: Hardening & backlog Bloop code review (`git diff 86ba346 -- bobp/ tests/`) — **APPROVED** (`rubric LOOP_IMPL: TFIRST=PASS VERIF=PASS MODUL=PASS REGRESS=PASS BUDGET=PASS`; live V-2 PASS, OD-2 closed).
 
 ## Next Steps
+0. Conductor generates Smith INIT-6 brief for live CLI UX gate. Preserve unresolved behavior-eval/SAST limitations in final acceptance. HANDOFF gates complete; INIT-5 approved, no required correction.
 1. Ready for closeout doc refresh (Tank/Oracle: `docs/SDLC.md` verification footer & `agents/PROJECT.md` `MERMAID_*` note) and local commit when directed by user.
 2. Track deferred Low security polish (`str(candidate)` / reject `".."` in `safe_which`/`resolve_tool`, `_is_safe_resolved_path`, `render.mjs` `mkdtempSync`) in next maintenance batch.

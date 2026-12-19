@@ -93,6 +93,11 @@ Analyze the request and route to the best persona:
 For multi-step workflows, use a Bloop command instead: `*fix`, `*impl`, `*qa`, `*review`, `*plan sprint`.
 
 ### Step 4: Load Persona and Execute
+Task scaffolds use reserved `TODO[...]` markers; ordinary braces and HTML tags in code literals are not unresolved placeholders.
+Generation validates each selected task's unique checkbox ID, concrete description, and single Owner/Level/Trace/Verification metadata block, including recipient-owner match and resolved required-field placeholders. Fix task/field errors through Mouse before dispatching; empty stdout on failure is not a usable brief. Structural validation does not replace reviewer judgment.
+Mouse maintains explicit loop/step/output/next-gate metadata for assigned IDs in the board's single `bobp-handoff` JSON fence (see `agents/templates/_template_task.md`). The brief includes that position and the full active loop skill; standalone tasks declare no loop. Missing metadata blocks generation. Recipients read shared board acceptance/phase context as well as selected task snapshots. The next gate is a handoff boundary, not an additional assignment.
+For tracked work, the conductor first runs `bobp handoff <persona> <Task IDs>` and supplies successful stdout verbatim to the new or resumed persona through the harness. This command renders the packaged `handoff.md.j2` template with full initialization source text and the selected definitions from root `task.md`. It does not dispatch agents or replace the board. Pass runtime deltas separately; do not paraphrase the generated brief. Resolve errors before dispatch. The recipient follows persona initialization only, never conductor team warm-boot or nested delegation.
+
 Spawn the persona's subagent to run the command (see "Delegate to Persona Subagents" in root `AGENTS.md`; the user has asked for this). Adopt the persona yourself only if you are already that subagent, the task is trivial, or the harness has no subagents. Whoever runs the command:
 
 1. Reads the role skill, `.agents/skills/<role>/SKILL.md`
@@ -127,6 +132,8 @@ Each persona has exactly one state file — `agents/[persona]/state.md` (followi
 For a **large, growing reference doc** (not `state.md` itself — those stay small) like `agents/oracle/lessons.md`, `agents/oracle/memory.md`, or `docs/ARCH.md`, don't re-read the whole file on every entry once it accumulates many dated entries. Find the heading you need first, then read only that section.
 
 ### ENTRY (When Activating / Rapid Startup)
+
+Fresh entry consumes `bobp init` (conductor) or `bobp init <persona>` (persona worker). Full source text already supplied by init or handoff satisfies the read/load steps below: do not recursively rerun init or reread those same files for startup. Continue logging and lifecycle actions. Explicit unpack recovery retains its own procedure.
 
 Read `.agents/skills/bob-init/SKILL.md` when initializing a fresh session or resuming from a cold start.
 

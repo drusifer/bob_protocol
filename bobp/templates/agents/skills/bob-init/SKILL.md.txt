@@ -62,6 +62,11 @@ flowchart TD
 
 ## Step-by-Step Procedure
 
+### Single-command source loading (before the lifecycle)
+For fresh conductor entry, run `bobp init`; for persona-only entry, use `bobp init <persona>`. Consume successful stdout in full. The packaged init template embeds all required initialization sources, with recent CHAT context and optional SDLC, so these supplied sources satisfy the read/load steps below without separate file-selection calls. A rendered init or handoff package already containing those sources must not invoke init again or reread the same files just for startup. Continue with logging, state reconciliation and the applicable lifecycle actions; source inclusion is not completion of those actions. On failure, resolve the diagnostic before continuing, without treating partial or missing output as initialization. Explicit unpack/resume continues directly to the unpack skill instead.
+
+Only the conductor generates child packages: run `bobp init <persona>` for each warm-boot and pass stdout verbatim through the harness. The persona consumes its worker-mode package, posts entry/greeting and returns ready; no nested warm-boot or conductor adoption, including for Bob. `bobp init` only renders text; it does not dispatch, log, install, save state or run tests.
+
 ### 0. Load the Operating Rules (ALWAYS BEFORE EVERYTHING)
 Read root `AGENTS.md` in full. This is the **conductor's own rulebook**, not just the personas'. Do not copy its rules into this skill. The ones the conductor most often breaks:
 - **Automation First**: run project tasks with `bobp make <target>` only, never bare `make` or uncaptured shell commands.

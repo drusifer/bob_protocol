@@ -3,6 +3,8 @@
 Type `*help` anytime to see this. One AI switches between 10 specialized personas driven by `agents/CHAT.md`.
 
 **Basic usage:**
+- `bobp init [persona]` — render full installed initialization sources; omitted persona selects Bob conductor mode, explicit persona selects worker-only startup. Consume stdout verbatim, without rerunning init or rereading embedded sources. No task board, dispatch, installation or tests; unpack recovery stays separate.
+- `bobp handoff <persona> <Task IDs>` — render a packaged assignment template with full initialization sources and exact board definitions; pass successful stdout verbatim to a new or resumed persona. The conductor dispatches through the harness. Send runtime deltas separately. Initial warm-boots and Mouse planning before IDs exist use normal startup/planning instructions.
 - `*chat <message>` — auto-routes to the right persona
 - `*chat @<Persona> *<command> <args>` — direct invocation
 - `@<Persona> <message>` — direct invocation (Gemini-style)

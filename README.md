@@ -11,12 +11,25 @@ needed to scaffold the framework into any project.
 
 ## Contents
 
+- [Persona handoff briefs](#persona-handoff-briefs)
 - [Install](#install)
 - [What's in here](#whats-in-here)
 - [Bob Protocol overview](#bob-protocol-overview)
 - [Development](#development)
 - [Documentation and guides](#documentation-and-guides)
 - [License](#license)
+
+## Persona handoff briefs
+
+For startup without a task assignment, run `bobp init` for the Bob conductor or `bobp init neo` for a persona worker. The packaged init template embeds the same complete installed initialization sources used by handoff, without requiring `task.md`. Consume stdout in full; do not rerun init or reread embedded sources merely to initialize. Apply remaining logging/state/greeting actions afterward. Conductors pass `bobp init <persona>` stdout verbatim to warm-booted workers; workers return ready without spawning agents. The CLI only renders text, with diagnostics on stderr and empty stdout on failure. It performs no setup, logging, dispatch or tests. Explicit unpack/resume still uses unpack recovery.
+
+Selected tasks must have a unique exact checkbox ID, a concrete nonempty description, and one metadata block with nonempty Owner, Level (L1–L4, optional explanation), Trace, and Verification fields. Each field must occur once, placeholders must be resolved, and Owner must match the recipient persona. The command fails with task/field-specific stderr and empty stdout when structure or loop context is invalid. Unselected historical tasks are not structurally graded; deterministic checks do not replace review rubrics.
+
+Mouse records each task's loop, current step, expected output, and next gate in one `bobp-handoff` JSON fence in `task.md`, following `agents/templates/_template_task.md`. Explicit standalone entries use a null loop. The CLI validates this metadata rather than guessing stages, and embeds the full installed loop skill for active loops. Missing or inconsistent metadata must be corrected before dispatch. Recipients also consult board-wide acceptance and phase constraints; the selected snapshots do not replace shared board context.
+
+Run `bobp handoff neo HANDOFF-1` from an initialized project to render a persona assignment. Replace the example ID with one or more exact IDs on root `task.md`, all owned by the recipient; quote IDs containing spaces. Pass successful stdout verbatim as the input to the new or resumed persona subagent; send runtime deltas separately. The command renders a packaged Jinja template (`bobp/templates/handoff.md.j2`); the conductor uses the harness to dispatch the agent.
+
+The brief embeds complete `AGENTS.md`, bob-init and bob-protocol skills, `agents/PROJECT.md`, `docs/SDLC.md` when present, the installed persona definition, role skill, and persona state, plus recent chat and exact selected task definitions. Initialization documents are never summarized or truncated. The board remains the source of scope. Recipients perform persona initialization and assigned work without spawning a team. A failed command must be resolved before dispatch. Initial warm-boots and Mouse planning before task IDs exist use their normal initialization/planning instructions; once Mouse registers tasks, use generated briefs for tracked assignments.
 
 ## Install
 

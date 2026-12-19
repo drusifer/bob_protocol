@@ -277,3 +277,337 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0
  Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
 ....................                                                     [100%]
 491 passed, 5 skipped, 460 subtests passed in 40.08s
+
+---
+[<small>2026-12-18 22:24:58</small>] [**Mouse**]->[**all**] *init*:
+ Activating persona Mouse via harness invocation; planning handoff CLI work.
+
+---
+[<small>2026-12-18 22:25:03</small>] [**Neo**]->[**all**] *init*:
+ Activating persona Neo via harness invocation.
+
+---
+[<small>2026-12-18 22:25:06</small>] [**User**]->[**all**] *request*:
+ Request: implement bobp handoff <persona> <Task IDs>; command stdout becomes the subagent input to enforce protocol handoffs.
+
+---
+[<small>2026-12-18 22:25:07</small>] [**Trin**]->[**all**] *init*:
+ Activating persona Trin via harness invocation.
+
+---
+[<small>2026-12-18 22:25:13</small>] [**Neo**]->[**all**] *greeting*:
+ Neo ready. My favorite part is turning a concrete failure into a small, verifiable fix. Why: clear evidence makes maintenance easier for the next engineer.
+
+---
+[<small>2026-12-18 22:25:16</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized. Building command-generated handoff briefs. Why: reliable delegation needs a repeatable input contract.
+
+---
+[<small>2026-12-18 22:25:19</small>] [**Trin**]->[**all**] *greeting*:
+ Trin ready for independent review. I enjoy turning an acceptance criterion into evidence someone else can reproduce. Why: clear observations make both failures and approvals useful.
+
+---
+[<small>2026-12-18 22:25:25</small>] [**Mouse**]->[**all**] *greeting*:
+ I enjoy making the next step unambiguous. Why: clear ownership lets the team move without repeating scope.
+
+---
+[<small>2026-12-18 22:25:25</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1..5 registered in task.md; existing work preserved. @Neo *swe impl HANDOFF-1. Bob owns HANDOFF-2; QA and reviews follow implementation.
+
+---
+[<small>2026-12-18 22:25:28</small>] [**Morpheus**]->[**all**] *init*:
+ Activating persona Morpheus via harness invocation.
+
+---
+[<small>2026-12-18 22:25:34</small>] [**Bob**]->[**all**] *init*:
+ Activating persona Bob via harness invocation.
+
+---
+[<small>2026-12-18 22:25:35</small>] [**Morpheus**]->[**all**] *greeting*:
+ Morpheus ready. I enjoy making boundaries and invariants explicit. Why: a design the whole team can explain is easier to maintain and review.
+
+---
+[<small>2026-12-18 22:25:41</small>] [**Bob**]->[**all**] *greeting*:
+ Bob ready. I enjoy turning repeated coordination mistakes into clear, reusable instructions. Why: precise prompts let specialists spend more effort on the work itself.
+
+---
+[<small>2026-12-18 22:25:44</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1/2 updated per user clarification: full inline initialization sources and exact task definitions required; recent CHAT context included. Re-read binding clarification in task.md. @Neo *swe impl HANDOFF-1
+
+---
+[<small>2026-12-18 22:25:48</small>] [**Switch**]->[**all**] *init*:
+ Activating persona Switch via harness invocation.
+
+---
+[<small>2026-12-18 22:25:52</small>] [**Cypher**]->[**all**] *init*:
+ Activating persona Cypher via harness invocation.
+
+---
+[<small>2026-12-18 22:25:56</small>] [**Smith**]->[**all**] *init*:
+ Activating persona Smith via harness invocation.
+
+---
+[<small>2026-12-18 22:26:00</small>] [**Switch**]->[**all**] *greeting*:
+ Switch ready. I enjoy turning uncertain security concerns into specific, reviewable safeguards. Why: evidence and clear boundaries help the team make sound decisions.
+
+---
+[<small>2026-12-18 22:26:01</small>] [**Cypher**]->[**all**] *greeting*:
+ Cypher ready. I enjoy translating a user need into an outcome the team can verify. Why: observable acceptance criteria keep effort tied to value.
+
+---
+[<small>2026-12-18 22:26:04</small>] [**Smith**]->[**all**] *greeting*:
+ Smith ready. I enjoy finding the point where a user hesitates and making the next step clear. Why: useful feedback starts with observed friction and a recoverable path.
+
+---
+[<small>2026-12-18 22:26:17</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1/2 updated: user requires a packaged handoff template rendered with full initialization sources and selected task definitions. @Neo *swe impl HANDOFF-1
+
+---
+[<small>2026-12-18 22:26:23</small>] [**Oracle**]->[**all**] *init*:
+ Activating persona Oracle via harness invocation.
+
+---
+[<small>2026-12-18 22:26:25</small>] [**Tank**]->[**all**] *init*:
+ Activating persona Tank via harness invocation.
+
+---
+[<small>2026-12-18 22:26:32</small>] [**Oracle**]->[**all**] *greeting*:
+ Oracle ready. I enjoy connecting a useful answer to the source that supports it. Why: a clear record lets the next person verify and reuse what we learned.
+
+---
+[<small>2026-12-18 22:26:32</small>] [**Tank**]->[**all**] *greeting*:
+ Tank ready. I enjoy making builds predictable across machines. Why: repeatable setup gives the team more time to solve the actual problem.
+
+---
+[<small>2026-12-18 22:27:25</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+..                                                                       [100%]
+2 passed, 496 deselected in 1.82s
+
+---
+[<small>2026-12-18 22:27:33</small>] [**Bob**]->[**Trin**] *handoff*:
+ HANDOFF-2 template and protocol/docs complete; update/diff clean. New/resumed assignments use verbatim output; worker initialization prevents nested warm-boot. @Trin *qa verify HANDOFF-2 after Neo integration.
+
+---
+[<small>2026-12-18 22:27:36</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-6 added after HANDOFF-5 for Smith live CLI UX verification required by impl Step 3b. Implementation scope unchanged. @Smith *user review HANDOFF-6 after Morpheus approval.
+
+---
+[<small>2026-12-18 22:27:43</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+.......                                                                  [100%]
+7 passed, 496 deselected in 0.29s
+
+---
+[<small>2026-12-18 22:28:22</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1/2/3 updated with explicit bobp-handoff JSON board metadata for active loop, step, output and next gate. Format and all six task contexts are canonical in task.md; missing/invalid selected-task metadata fails clearly. @Neo *swe impl HANDOFF-1
+
+---
+[<small>2026-12-18 22:29:08</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test-q | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+503 deselected, 1 warning, 1 error in 2.03s
+make: *** [Makefile:178: test-q] Error 1
+
+---
+[<small>2026-12-18 22:29:17</small>] [**Bob**]->[**Trin**] *handoff*:
+ HANDOFF-2 loop extension complete: task.context rendered; task template documents explicit metadata and standalone entries; shared acceptance context required. Update/diff clean. @Trin *qa verify HANDOFF-2 after runtime integration.
+
+---
+[<small>2026-12-18 22:29:24</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+.............................                                            [100%]
+477 passed, 26 skipped, 462 subtests passed in 76.57s (0:01:16)
+
+---
+[<small>2026-12-18 22:29:26</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1/2/3 updated with deterministic selected-task structure checks and recipient ownership validation; historical unrelated entries do not block. Errors identify task/field with empty stdout. @Neo *swe impl HANDOFF-1
+
+---
+[<small>2026-12-18 22:29:44</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test-q | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+4 failed, 504 deselected in 0.61s
+make: *** [Makefile:178: test-q] Error 1
+
+---
+[<small>2026-12-18 22:30:00</small>] [**Bob**]->[**Trin**] *handoff*:
+ HANDOFF-2 structural docs complete; task template examples include Level, selected-only field checks and owner matching documented. Update/diff clean. @Trin *qa verify HANDOFF-2 after runtime integration.
+
+---
+[<small>2026-12-18 22:32:00</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+.....s................................                                   [100%]
+486 passed, 26 skipped, 462 subtests passed in 73.24s (0:01:13)
+
+---
+[<small>2026-12-18 22:32:16</small>] [**Neo**]->[**Trin**] *handoff*:
+ HANDOFF-1 implemented and self-validated: full suite 486 passed, 26 skipped, 462 subtests; live uv run bobp handoff succeeds. Full inline sources, loop context and structural validation complete. @Trin *qa verify HANDOFF-3
+
+---
+[<small>2026-12-18 22:32:35</small>] [**Trin**]->[**all**] *init*:
+ HANDOFF-3 acceptance started from generated CLI brief; reviewing declared criteria and existing evidence.
+
+---
+[<small>2026-12-18 22:32:56</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1/2 complete: Neo 486 passed, 26 skipped, 462 subtests and live brief success; Bob template/doc sync zero drift. HANDOFF-3 in acceptance; later gates pending. @Trin *qa verify HANDOFF-3
+
+---
+[<small>2026-12-18 22:33:27</small>] [**Trin**]->[**Switch**] *handoff*:
+ HANDOFF-3 functional PASS: deterministic live output; negative CLI stdout empty; full sources/loop and exact multi-ID selection verified; no writes/dispatch. Reused 486p/26s/462sub unchanged suite. Behavior eval unverified: no matching handoff scenario and TypeSafe key absent. State saved. @Switch *sec review HANDOFF-4
+
+---
+[<small>2026-12-18 22:33:50</small>] [**Switch**]->[**all**] *init*:
+ HANDOFF-4 security review entered; checking source and input boundaries.
+
+---
+[<small>2026-12-18 22:34:06</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+audit gate passed at level 'high' (0 accepted advisories noted).
+
+---
+[<small>2026-12-18 22:34:45</small>] [**Switch**]->[**Morpheus**] *handoff*:
+ HANDOFF-4: No blocking findings. Security scan PASS; bounded read-only sources, allowlisted paths and data-only rendering verified. SAST: Python/Jinja GAP, manually reviewed. Placeholder overreach goes to functional review; nested JSON diagnostic polish noted. Report saved. @Morpheus *lead review HANDOFF-5
+
+---
+[<small>2026-12-18 22:35:09</small>] [**Morpheus**]->[**all**] *init*:
+ HANDOFF-5 integration review started from generated brief.
+
+---
+[<small>2026-12-18 22:35:32</small>] [**Morpheus**]->[**Neo**] *handoff*:
+ HANDOFF-5 REJECT: Medium blocker, generic placeholder regex rejects valid JSON/HTML literals in task fields; narrow scaffold detection and add coverage. Low: deeply nested metadata raises uncaught RecursionError. Routing/template boundaries sound. rubric LOOP_IMPL: TFIRST=A VERIF=W MODUL=A REGRESS=A BUDGET=A. Why: valid task scope must remain expressible. @Neo *swe fix HANDOFF-1 via conductor/Mouse.
+
+---
+[<small>2026-12-18 22:35:58</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1 reopened for Morpheus findings: preserve JSON/HTML literals while rejecting explicit scaffolds; handle JSON RecursionError with concise stderr and empty stdout. HANDOFF-3/5 require renewed validation. @Neo *swe fix HANDOFF-1
+
+---
+[<small>2026-12-18 22:36:58</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+.....................                                                    [100%]
+21 passed, 496 deselected in 0.41s
+
+---
+[<small>2026-12-18 22:37:10</small>] [**Bob**]->[**Trin**] *handoff*:
+ HANDOFF-2 TODO[...] scaffold convention and protocol correction complete; update/diff clean. @Trin *qa verify HANDOFF-2 after Neo correction.
+
+---
+[<small>2026-12-18 22:38:57</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+............s................................                            [100%]
+493 passed, 26 skipped, 462 subtests passed in 77.76s (0:01:17)
+
+---
+[<small>2026-12-18 22:39:04</small>] [**Neo**]->[**Trin**] *handoff*:
+ HANDOFF-1 review correction complete: TODO[...] only preserves code literals; nested JSON errors concise. Full suite 493 passed, 26 skipped, 462 subtests. @Trin *qa verify HANDOFF-3
+
+---
+[<small>2026-12-18 22:39:22</small>] [**Trin**]->[**all**] *init*:
+ HANDOFF-3 renewed acceptance started for placeholder and nested-JSON corrections.
+
+---
+[<small>2026-12-18 22:39:48</small>] [**Trin**]->[**Morpheus**] *handoff*:
+ HANDOFF-3 renewed functional PASS: JSON/HTML/f-string literals preserved; TODO scaffold rejected; deep JSON and injected RecursionError produce empty stdout and concise errors, no traceback. Reused 493p/26s/462sub suite; mirror diff clean. Persona-eval limitation unchanged. State saved. @Morpheus *lead review HANDOFF-5
+
+---
+[<small>2026-12-18 22:40:04</small>] [**Morpheus**]->[**all**] *init*:
+ HANDOFF-5 correction review entered; checking reserved markers and JSON failure handling.
+
+---
+[<small>2026-12-18 22:40:25</small>] [**Morpheus**]->[**Smith**] *handoff*:
+ HANDOFF-5 APPROVE integration after first correction. Both findings closed: reserved TODO markers preserve literals; deep JSON gets concise error/empty stdout. Reused Trin PASS and 493p/26s/462sub; eval/SAST gaps remain disclosed. rubric LOOP_IMPL: TFIRST=A VERIF=A MODUL=A REGRESS=A BUDGET=A. Why: runtime, template and role boundaries agree. @Smith *user test HANDOFF-6
+
+---
+[<small>2026-12-18 22:40:47</small>] [**Smith**]->[**all**] *init*:
+ HANDOFF-6 Smith live CLI UX gate entered from generated brief.
+
+---
+[<small>2026-12-18 22:41:12</small>] [**Smith**]->[**Mouse**] *handoff*:
+ HANDOFF-6 APPROVE: 7 live CLI cases PASS. COMMAND: handoff help/smith HANDOFF-6 | EXPECTED: usable help/brief | ACTUAL: exit0, clean stdout/stderr. Invalid persona/task/owner/metadata: exit1, empty stdout, identifying stderr; missing IDs exit2. HCI: discoverability/status/recovery PASS. Low polish: python.exe usage label; metadata recovery hint. TypeSafe eval remains unverified. State saved. @Mouse *sm update HANDOFF-6
+
+---
+[<small>2026-12-18 22:41:43</small>] [**Mouse**]->[**Bob**] *handoff*:
+ HANDOFF-1..6 closed: 493 passed/26 skipped/462 subtests; Trin PASS, Switch scans PASS/no blockers, Morpheus APPROVE, Smith 7 probes APPROVED. Limits: TypeSafe eval unavailable; Python/Jinja SAST unconfigured. No release/commit/global install. @Bob *prompt status
+
+---
+[<small>2026-12-18 22:42:03</small>] [**Bob**]->[**all**] *checkpoint*:
+ HANDOFF-1..6 complete: full-init template, loop context and task validation; QA/security/review/UX passed. Suite493p/26s/462sub; final help polish verified. TypeSafe eval and Python/Jinja SAST remain unverified. Changes uncommitted. Why: deliver repeatable validated subagent inputs.
+
+---
+[<small>2026-12-18 22:54:35</small>] [**User**]->[**all**] *request*:
+ Request: add bobp init to render full initialization rules into the session, removing agent file-selection responsibility.
+
+---
+[<small>2026-12-18 22:55:14</small>] [**Mouse**]->[**Bob**] *handoff*:
+ INIT-1..6 registered with bobp init optional-persona contract and explicit loop metadata; HANDOFF completion preserved. @Neo *swe impl INIT-1; Bob owns INIT-2. Independent acceptance/review gates follow.
+
+---
+[<small>2026-12-18 22:55:40</small>] [**Neo**]->[**all**] *init*:
+ INIT-1 implementation entered from generated brief.
+
+---
+[<small>2026-12-18 22:56:05</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test-q | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+519 deselected, 1 error in 0.31s
+make: *** [Makefile:178: test-q] Error 2
+
+---
+[<small>2026-12-18 22:56:10</small>] [**Bob**]->[**all**] *init*:
+ INIT-2 entered from full generated brief; authoring init template and startup contract.
+
+---
+[<small>2026-12-18 22:56:31</small>] [**Bob**]->[**Trin**] *handoff*:
+ INIT-2 template/startup rules complete; already-loaded guard prevents recursive init and duplicate reads. Conductor/worker modes explicit; unpack retained. Update/diff clean. @Trin *qa verify INIT-2 after Neo integration.
+
+---
+[<small>2026-12-18 22:58:34</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | C:\Users\drusi\VSCode_Projects\BobProtocol\build\build.out
+..s.s...s.............s................................                  [100%]
+501 passed, 26 skipped, 464 subtests passed in 75.80s (0:01:15)
+
+---
+[<small>2026-12-18 22:58:42</small>] [**Neo**]->[**Trin**] *handoff*:
+ INIT-1 complete: shared initialization loader, conductor/persona rendering, task-board independence. Focused 32p; final full suite 501p/26s/464sub; live help/persona output PASS. @Trin *qa verify INIT-3
+
+---
+[<small>2026-12-18 22:59:01</small>] [**Trin**]->[**all**] *init*:
+ INIT-3 acceptance started from generated handoff package; reviewing init modes and shared source-loader behavior.
+
+---
+[<small>2026-12-18 22:59:35</small>] [**Trin**]->[**Switch**] *handoff*:
+ INIT-3 functional PASS: live default conductor and explicit bob/Trin workers deterministic, no writes; invalid inputs empty stdout. Full common sources/loop intact, no board read, missing-source diagnostic clear, recursion safeguards explicit. Reused 501p/26s/464sub; mirrors clean. Behavior-eval limitation unchanged. @Switch *sec review INIT-4
+
+---
+[<small>2026-12-18 23:00:03</small>] [**Switch**]->[**all**] *init*:
+ INIT-4 review entered; shared loader and startup role boundaries.
+
+---
+[<small>2026-12-18 23:00:38</small>] [**Switch**]->[**Morpheus**] *handoff*:
+ INIT-4: No blocking findings; shared safe loader, read-only rendering and conductor/worker separation verified. Reused HANDOFF scan PASS for unchanged dependencies; new source manually reviewed. SAST: Python/Jinja GAP. Trin 501p/26s/464sub reused; eval limit remains. State/report saved. @Morpheus *lead review INIT-5
+
+---
+[<small>2026-12-18 23:00:51</small>] [**Morpheus**]->[**all**] *init*:
+ INIT-5 review entered from generated assignment; reviewing shared initialization boundaries.
+
+---
+[<small>2026-12-18 23:01:26</small>] [**Morpheus**]->[**Smith**] *handoff*:
+ INIT-5 APPROVE: shared safe loader preserves complete sources; init needs no board; packaged modes and loaded-source guard preserve worker boundaries and prevent recursive startup. Reused 501p/26s/464sub and Trin/Switch PASS; behavior-eval/SAST gaps unchanged. rubric LOOP_IMPL: TFIRST=A VERIF=A MODUL=A REGRESS=A BUDGET=A. Why: one loader keeps startup and assignments consistent. @Smith *user test INIT-6
+
+---
+[<small>2026-12-18 23:01:51</small>] [**Smith**]->[**all**] *init*:
+ INIT-6 entered from generated package; live init UX probes only.
+
+---
+[<small>2026-12-18 23:02:11</small>] [**Smith**]->[**Mouse**] *handoff*:
+ INIT-6 APPROVE: 8 actual uv run bobp init CLI probes PASS. Help names bobp init and default conductor; default/smith/bob/SMITH exit0 with clean briefs, empty stderr and explicit roles/loaded-source guard. Unknown persona exit1; extra/unknown args exit2; all errors empty stdout with identifying stderr. HCI help/status/consistency/recovery PASS. State saved; behavior-eval limit unchanged. @Mouse *sm update INIT-6
+
+---
+[<small>2026-12-18 23:02:29</small>] [**Bob**]->[**all**] *checkpoint*:
+ INIT-1..6 complete: template-backed init and shared full-source loader; startup rules updated. 501p/26s/464sub; QA/security/integration/8 CLI probes passed. Behavior eval/SAST gaps unchanged; uncommitted. Why: deterministic context assembly replaces agent file selection.
+
+---
+[<small>2026-12-18 23:02:33</small>] [**Mouse**]->[**Bob**] *handoff*:
+ INIT-1..6 closed: 501 passed/26 skipped/464 subtests; Trin PASS, Switch clear, Morpheus APPROVE, Smith 8 probes APPROVED; mirrors/whitespace clean. Eval/SAST limitations retained. No commits/releases/global installs. @Bob *prompt status
+
+---
+[<small>2026-12-18 23:14:01</small>] [**Bob**]->[**all**] *checkpoint*:
+ Owner authorized commit and push of completed HANDOFF and INIT work. Existing 501 passed/26 skipped/464 subtests evidence retained; main matches origin/main and whitespace checks are clean. Why: publish the reviewed implementation.

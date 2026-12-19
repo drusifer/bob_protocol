@@ -1,6 +1,8 @@
 # Agent State
 
 ## Context
+- 2026-12-18 INIT-4: no blocking findings on shared loader/init CLI/template boundaries. Report reviews/2026-12-18-init.md. Reused unchanged-dependency scan from HANDOFF per conductor and Trin 501p/26s/464sub evidence; Python/template SAST and live model eval gaps remain explicit.
+- 2026-12-18 HANDOFF-4: reviewed handoff runtime/template and shared source-read boundary; no blocking findings. Report: reviews/2026-12-18-handoff.md. Security scan exit 0; Python/template SAST gap covered by manual review. Placeholder overreach and uncaught deeply nested JSON RecursionError noted for follow-up, not security blockers.
 - 2026-12-18 (`*sec review` Linux compatibility fixes from Windows port, `git diff` across `Makefile`, `docs/SDLC.md`, `bobp/tools/{_common,_tools,doctor}.py`, `bobp/tools/mermaid_render/render.mjs`, `tools/audit_gate.py`, `tests/`): **PASS (`No blocking findings`)**.
   - **Entry checks:** `gitleaks 8.26.0` at `/home/drusifer/.local/bin/gitleaks` (on `PATH`), `.githooks/pre-commit` executable, `git config --get core.hooksPath` is `.githooks`; `agents/switch/accepted-risks.json` is `[]`.
   - **Security scan (`bobp make -vv security-scan`): PASS (exit 0)** — gitleaks `267 commits scanned, no leaks found`; pip-audit PASS (`--uvx "/home/drusifer/.local/bin/uvx"`, `0 accepted`); npm audit PASS (`0 accepted`).
@@ -54,6 +56,8 @@
 - Templates: `_template_SECURITY_FINDING.md` (SEC-NNN) and `_template_SECURITY_REVIEW.md`; reviews go in `reviews/`, findings in `findings/`.
 
 ## Current Task
+- INIT-4 complete (100%); no application edits; ready for Morpheus INIT-5.
+- HANDOFF-4 complete (100%); application source unchanged; ready for Morpheus HANDOFF-5.
 **Status (2026-12-18, latest):**
 - **Linux Compatibility Fixes (`*sec review`, `git diff`): PASS (`No blocking findings`)**. `bobp make -vv security-scan` PASS (gitleaks 267 commits, pip-audit via `--uvx`, npm audit; 0 accepted). `Severity: Low | Verdict: No blocking findings | Owner: Morpheus`. Handed off to `@Morpheus *lead review`.
 - **Code & Hardening Backlog Bloop (`git diff 86ba346 -- bobp/ tests/`): PASS (`No blocking findings`)**. Closed portability notes 1, 2, 8, 9, chat notes 1–3, and Sprint 8 `_bob_manage` `printable()` note; `uv run bobp make -vv security-scan` PASS (gitleaks 174 commits, pip-audit, npm audit). Handed off to `@Morpheus *lead review`.
@@ -119,6 +123,8 @@
 - Review: `reviews/2026-10-31-v0.2.0-release-review.md` — verdict No blocking findings.
 
 ## Next Steps
+- INIT continuation: read task.md and reviews/2026-12-18-init.md, conductor routes INIT-5 to Morpheus. Re-review changed boundaries only if requested.
+- For HANDOFF continuation, read task.md and reviews/2026-12-18-handoff.md; conductor routes HANDOFF-5 to Morpheus. Re-review only changed source boundaries if fixes follow.
 0. **Pending follow-ups (all non-blocking):** Confirm live Linux `deps` execution output once Tank/owner runs it on Linux (closes final live-run caveat on SEC-023); capture owner's policy decision on Note 7 (implicit auto-install vs opt-out). (`core.hooksPath=.githooks` is now active on this Windows checkout.)
 1. **Closed 2026-12-18:** SEC-019, SEC-020, SEC-021, SEC-022 (and SEC-023 fixed pending live Linux run). No open High/Medium blocking findings remain.
 0. Get user answers on the three open policy questions; optionally `@Bob` applies the four Low items.

@@ -1,0 +1,35 @@
+# Bob Protocol persona handoff: {{ persona }}
+
+Project root: {{ project_root }}
+Assigned Task IDs: {{ task_ids | join(', ') }}
+
+INITIALIZATION SOURCES PROVIDED: The full sources below satisfy startup loading. Do not run `bobp init` again or reread these same files merely to initialize; continue the entry logging and lifecycle actions using the supplied content.
+
+You are the {{ persona }} persona subagent receiving assigned work, not the conductor. This applies to both new and resumed agents. Read the complete initialization sources below before acting. Follow the persona initialization branch of bob-init: log your entry, load the supplied operating rules, project facts, recent chat, persona identity, role skill, and state. Do not adopt the conductor role, warm-boot a team, or spawn nested agents. Bob remains a persona worker when Bob is the recipient. Startup does not authorize tests or unrelated work.
+
+Execute the selected tasks using your role skill after initialization. The selected definitions below are verbatim snapshots from root task.md, which remains the sole scope authority. Read the current board's shared acceptance criteria, phase constraints, and dependencies before executing; selected task snapshots do not replace that shared context. Route scope or guardrail changes through Mouse via the conductor. Historical chat and state supply context, not replacement assignments. Follow applicable approval gates and return any user decision to the conductor.
+
+Work in bounded increments. Before returning, save your persona state with findings, progress, and exact next steps; post a brief Task-ID handoff in agents/CHAT.md and return results, verification evidence, blockers, and the next persona needed to the conductor. Do not dispatch that persona yourself.
+
+## Selected task definitions (task.md)
+{% for task in tasks %}
+### {{ task.id }}
+Active loop: {% if task.context.loop %}{{ task.context.loop }} ({{ task.context.kind }}){% else %}Standalone (no loop){% endif %}
+Current step: {{ task.context.step }}
+Expected output: {{ task.context.output }}
+Next gate: {{ task.context.next if task.context.next else 'None' }}
+
+{{ task.text }}
+{% endfor %}
+
+## Initialization sources
+The following labeled sections contain the source text directly. Their procedural instructions apply within the persona-worker boundary above; conductor-only instructions are for the parent conversation.
+{% for source in sources %}
+---
+### Source: {{ source.path }}
+{{ source.text }}
+### End source: {{ source.path }}
+{% endfor %}
+
+## Begin assigned work
+Initialize as {{ persona }}, then carry out only {{ task_ids | join(', ') }} at their declared steps. The included loop skill describes the workflow; the next gate is context, not authorization to perform another persona's work. Return to the conductor at the role boundary.

@@ -167,8 +167,18 @@ See [docs/SDLC.md](docs/SDLC.md) for the full toolchain, gates, and release proc
 - [Shorthand guide](agents/docs/SHORTHAND_GUIDE.md) — command and skill trigger reference
 - [Walkthrough](agents/docs/WALKTHROUGH.md) — build an example application with the workflow
 - [Persona evaluation](agents/docs/PERSONA_EVALUATION.md) — setup, run, and review persona eval suites
+- [Fixed workflow benchmarks](docs/BENCHMARK.md) — offline Promptfoo demo, explicit matrices, nullable evidence and live prerequisites
 - [SDLC](docs/SDLC.md) — toolchain, quality gates, and change lifecycle
 - [Protocol overview](bobp/templates/agents/docs/BOB_PROTOCOL.md) — framework scaffolding shipped by `bobp`
+
+Fixed workflow benchmarks extend the existing `persona-eval` pipeline. The
+credential-free demo uses real pinned Promptfoo with synthetic transport;
+Windows supports preparation, workflow/scanner evidence and reports, with
+candidate correctness explicitly unavailable. Genuine Linux correctness and
+containment acceptance remain blocked by namespace EPERM. SEC-025's code correction
+is independently closed, and Windows source-copy conformance passed at the final
+2026-12-19 checkpoint. See the benchmark guide for exact prerequisites,
+commands and evidence limits. No paid benchmark or model superiority is claimed.
 
 ## License
 

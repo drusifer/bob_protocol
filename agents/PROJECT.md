@@ -35,10 +35,13 @@ Run through `bobp make <target>` where a Makefile target exists; `docs/SDLC.md` 
 | Sync mirrors | `uv run bobp update .` |
 | Check mirror drift | `uv run bobp diff .` (and `uv run bobp update . --dry-run`) |
 | Persona evals | `uv run bobp persona-eval --list` (`--setup` for prerequisites) |
+| Fixed workflow benchmark | `uv run bobp make benchmark-eval ARGS="--benchmark demo"`; prepare/run/report details in `docs/BENCHMARK.md` |
+| Local eval runtime | `uv run bobp make install-evals-local "EVAL_NODE=<absolute node>" "EVAL_NPM_CLI=<absolute npm-cli.js>"`, then `verify-evals-local` with `EVAL_NODE` |
 
 ## Key documents
 - `docs/SDLC.md`: authoritative toolchain, targets, quality gates, change management, and release procedure (owned by Tank)
 - `docs/LESSONS.md`: recorded engineering and security lessons
+- `docs/BENCHMARK.md`: existing Promptfoo benchmark workflow, raw axes/accounting/provenance, local runtime setup and outstanding genuine Linux verification
 - `AGENTS.md`: single-source shared persona operating rules, delegation policy, and role skill index (loaded by Claude Code and Gemini CLI via root `CLAUDE.md` and `GEMINI.md` `@AGENTS.md` import stubs)
 - `agents/templates/ARTIFACTS.md`: artifact template catalog and binary review checks
 - `task.md`: current sprint board (archived under `docs/sprints/` at sprint close)
@@ -58,6 +61,7 @@ Run through `bobp make <target>` where a Makefile target exists; `docs/SDLC.md` 
 - `bobp/__init__.py` (`__version__`) and PyPI releases — require explicit user authorization.
 
 ## Known traps
+- Benchmark mode uses actual pinned Promptfoo with synthetic offline transport and no TypeSafe/provider credentials. Windows candidate execution is unsupported, never a host fallback; correctness stays unavailable and offline `good` can exit 1. Raw nullable axes are distinct from eligible live rankings; no paid benchmark has been run. At the final 2026-12-19 EVAL-12 checkpoint, SEC-025's availability/traversal code correction is independently closed and Morpheus EVAL-10 approves supported Windows/offline architecture, including EVAL-ADR-6's first-run runtime freeze. Genuine Linux correctness/containment remains blocked by the tested WSL/Docker namespace EPERM. Windows source-copy conformance passed in EVAL-11 p2 (666 passed, 37 skipped, 464 subtests; package regression 1 passed); historical failed evidence is preserved. This is not fresh-machine/npm provisioning proof. `docs/BENCHMARK.md` links the final reviews, prerequisites and rerun selections. Do not treat the probe, synthetic results, or narrow candidate AST SAST as full acceptance or repository-wide SAST.
 - `bobp make clean` (and its alias `bobp make distclean`) removes `build/`, `dist/`, `*.egg-info`, and `.venv`. `bobp/tools/make.py` now buffers the output tail in memory so removing `build/` no longer raises `FileNotFoundError` for `build/build.out`, but on Windows run `clean`/`distclean` from outside the project `.venv` because deleting `.venv` while running `uv run bobp` inside it can hit locked `.exe` files (`docs/SDLC.md` §9).
 - Packaged skill mirrors under `bobp/templates/agents/skills/` use `SKILL.md.txt` and relative links resolve at their installed locations, not inside `bobp/templates/`.
 - HTML rubric check blocks (`RUBRIC-START` / `RUBRIC-END`) belong only in `agents/templates/` (and their `bobp/templates/` mirrors), never in live `docs/` or `task.md`.

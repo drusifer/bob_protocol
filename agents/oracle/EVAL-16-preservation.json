@@ -1,0 +1,432 @@
+{
+  "date": "2026-12-19",
+  "task": "EVAL-16",
+  "verification": "SHA-256 before/after equal for all 106 selected files; not an exhaustive build-tree inventory",
+  "messagesPreservedInOrder": 405,
+  "files": [
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\cypher\\EVAL-15-disposition.md",
+      "Hash": "0EBACAD8DF3C662A8718295B62C3BCCB9C33A3A914FB5117685742818B152E37"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\mouse\\EVAL-14-gate-checklist.md",
+      "Hash": "1CBAC4E88461235693311E1EA9DD1A0E9FAA5C5F5845F629E7C973B7699284EB"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\mouse\\EVAL-14-retrospective.md",
+      "Hash": "ED3DCA0BED27322CD750CEF47E29BCE07D236F217553BE2068ABB197E03625DD"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\oracle\\EVAL-12-grooming.md",
+      "Hash": "3E141C2A83BF5412791359EFDDD8F061D2F28C3CFA6A6FBF0D0DEB303BA3FEE1"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-linux\\preflight-namespace-denied.out",
+      "Hash": "7D0552F962B564296D5FF7DA432954A732F440A582B5D60DD2CB5BAA224487F9"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_FULL.diagram.md",
+      "Hash": "FBF4A33B7FCCC5325B5F3086533258F89612C1A1C0529C8B67E553AAB4176CA2"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_FULL.md",
+      "Hash": "A8FE0FA69C44D57206D9CEF85AB5527EF0CBB26F726635197AEAA3309E5E7A3E"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_1.diagram.md",
+      "Hash": "6D5AC1FE9E0218CC5E6CA7D73473C8D008FD265F3CFD7D7C006A853641AD5D05"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_1.md",
+      "Hash": "5EB8F807E4D28DE5EF1457B71D33B9852E3492E2F284DAB91B37A719B671E84B"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_2.diagram.md",
+      "Hash": "9BFF8550613947CC3F7DDE39A6C78D12F7CD5DE455494F203453C70600404D55"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_2.md",
+      "Hash": "6764A1C55ECD399AA7F34ECDF7D15C0DC8C91E6D823E691C7BE35984139B9FD1"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_3.diagram.md",
+      "Hash": "F39658844CEE8BD10693028E267DCBA2D4D791F7B76331AEB54A532E12F38E47"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_3.md",
+      "Hash": "4EB797DB066FDA41D39BD1D723167400E29CD7F27CC906A0A29C6EF1089D3F23"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_4.diagram.md",
+      "Hash": "93A21C308E115E23969B8F59E05BE59F787766D45D59105BCF809AAC359A86E2"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_4.md",
+      "Hash": "9C37E3D3AF1C285DDEB3C0583F537747D8C8AE7715E341122C1D0716DF28C5A3"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_5.diagram.md",
+      "Hash": "5C9668D3BC51F15B3141F9FB7B7941A9428E9094FD541A843A7EAF4794AC8DA0"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_5.md",
+      "Hash": "54BF3AB9F57ADC563CCD8A04CD7B9F0E6197102D5C97A8AAAB32E3E435493567"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_6.diagram.md",
+      "Hash": "BE1AC7E5CB0E49D4EC117B40B54BC6FF27C0EB7E4379E46E447D087F509BA434"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_6.md",
+      "Hash": "878389B3A40611274A97C5D214629185919C626019068C228AA1297E9DABBB3A"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_7.diagram.md",
+      "Hash": "4E18CD7C9E940050BA2239C7C1B34E0598CAB77B5077907914672198986060F6"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_7.md",
+      "Hash": "6FBFD6CA44F193E77A837FCA44C6926E79FEF0083B7BF6D75A2F4E1DB8628950"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_8.diagram.md",
+      "Hash": "A220CE58A219BAFAD3C81D1288EB7FEA9F57F42FC06F83E87FFCC8C28EDF407E"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\chat_archive\\CHAT_SPRINT_8.md",
+      "Hash": "A49360795ACECE7467E67FF99DF57FE325DFEE90FCC63B7ECD16818EC70A0EB6"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\tank\\eval-conformance-final-result.md",
+      "Hash": "10234BE1F32B66B1E519253CF5F0D577C46527A0855BB7BAD21EAC54F4BD29EF"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\tank\\eval-conformance-p2-result.md",
+      "Hash": "83169D6B21E473D6D36222C395D2E976D330DBE42D96C788A4BCF53B10ACC3CD"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\tank\\eval-conformance-postfixture-result.md",
+      "Hash": "570C6B9DCC3AE9A1B93DF4B2DA8ADED9645B9BD84498AF3D0B439AC4FB72E91F"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\tank\\eval-conformance-prep.md",
+      "Hash": "D683F41FA5AB2A22EA2E9BEBA21A318EDB0E00B9443F2DF60039E444B75BE7C0"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\agents\\tank\\eval-conformance-result.md",
+      "Hash": "4C3484AB2E7AB747351362933A4A01C15619BB2FEBD6F92F9811369E9DD3E929"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-0-runtime-bridge-pass.out",
+      "Hash": "22675826BA1BC937D7CA5B1626240EF549BF147EA370F3CFF5DD428A74B1D8F3"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-0-runtime-install-failure.out",
+      "Hash": "06482861A1F8D94124DB2C911A0A964C35C38A43103338D4EBC59AA738AEFC67"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-0-runtime-install-pass.out",
+      "Hash": "3738A1493D82905CE089F3D9A079546A9451AD2D5FD0D82142F5BC7AB0F1BF94"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-fix1-driver-red.out",
+      "Hash": "1163894C83823024152BFDAC2A281EAA0B9B71D5CD8034145FBB597B9C281F12"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-fix1-focused-pass.out",
+      "Hash": "967FF04ED3479593E44DF7C4712A681485C370692151D8BCA57E9B3173D88079"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-fix1-full-pass.out",
+      "Hash": "2E04B14474B881B9629646CAF48387C793D9927E2942E4B34C97A6F9D7643C18"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-focused-pass.out",
+      "Hash": "3AD10179A392C8EF046A881B1FD055D399BF7BA5169F861736E7DBE6F8A05DE0"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-full-pass.out",
+      "Hash": "A193109EAC4E03C2BDB371F05D4714E1D5C82AA0EFF8E64F16BF87B0A326F04B"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-red.out",
+      "Hash": "04F77E9E8B42CC71DD32912C1B7BDBDA7F75212B521147F505EDBA5E874599D2"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-sec024-focused-pass.out",
+      "Hash": "433F8726BD9E93B228B01131EFA4DE6DB3838E50C09A73A8B73AB7D179E51E88"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-sec024-full-pass.out",
+      "Hash": "DE88FC07D623C506C1C3358BEAC52C95A39BE4509D6111186983BA8FB8238BE5"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-3-sec024-red.out",
+      "Hash": "56B045E34AE374DA11D372B8FBC067F8393305B448307E7A00D4484184F0B186"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-4-review-red.out",
+      "Hash": "487F37DDC5B2DFCF802B796A3944AFBB3B7C7AAB3A7CC96D726B1554786002F9"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-5-security-scan.out",
+      "Hash": "6BC43539B732481961EE5BBBD1FFD661AEB89E760D1DFCAC31C963A2F91E71A1"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-build-pass.out",
+      "Hash": "DAD4377EB977862977CEFB347E4AA7B5754491C163C947F19597FD3B7065C2F1"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-demo-prepare-pass.out",
+      "Hash": "8A2F2A08AB7DC1EDC6178E1E3782342D84B1A06A7713A88055E7BFC6E589A42E"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-demo-report-replay.out",
+      "Hash": "F24457FF21CF95EDBBF0A4DD9A4508FE44461DD12309F32813FE174D0528C9D3"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-demo-windows-unsupported.out",
+      "Hash": "6BC887F078A5BB293FB421FE378C79462AF8BEEC92C1E49566EC40E7F56DE071"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-evidence-red.out",
+      "Hash": "16679AE5A0AC09B2091DB2149A19683B5DD4012463F8448C942735E1CDA42DEE"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-executor-pass.out",
+      "Hash": "4AD1C430EB7B4F972C674556BF57CB833A00F7F1DB344D712F18B3E9A88BB9E6"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-executor-red.out",
+      "Hash": "466104BDC34F58E6FF3B7EB21B5549432E618E607DDA184B40CB8D25D0A51124"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-final-build-pass.out",
+      "Hash": "A7428B9237B4705FE547AC36D47910B025BEAC46514AEDCF10932465740EB5CC"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-final-full-package-pass.out",
+      "Hash": "AE0F6032D437B9164980723B35DD2814E14E7C6C3F3C37B362BE78086641B1FE"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-focused-runtime-pass.out",
+      "Hash": "5FD05D78980EA5F311CCB06C102AC37C506020F356E2C81B4D9A76EDEF90172D"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-full-runtime-package-pass.out",
+      "Hash": "1AE380BD6118ACA3A85DF8C6336B9E10CD75DF1FE6E56F02EE3821CCF889A7EF"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-portability-pass.out",
+      "Hash": "79755A1B85ECB4BA5F0B460810FCFE21153571759F854C64E5E30E55C23204CD"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-portability-red.out",
+      "Hash": "A4B97B41DF48D04435847333488A3D4A53DF9826D7B7521CE7C063AE7EDAFB8D"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-portability-runtime-pass.out",
+      "Hash": "C2B263C8FC5E358931940A97BF68091A3435CB792B0CCB040C9F1F60424ED838"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-report-contract-pass.out",
+      "Hash": "77F75190AA0B3F8B7E45038A0A4212648F2077590C9B822F3ABCCCDA2C249490"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-report-contract-red.out",
+      "Hash": "4F84A942E90AE9496BCFB317B698ACC0CC41A3983C47763131E3B6610FD07BD3"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-runtime-bridge-red.out",
+      "Hash": "9EB972C540EB646C60C9976981FFFE6417DB30851BDA5EB8154D1448C5361F10"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-runtime-bridge-retry-red.out",
+      "Hash": "4D671D30EB42D160D55C24C76AACAE57C07D2506837E8CE82B10FED68F10DC35"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-runtime-prerequisite-red.out",
+      "Hash": "A368CA1E1C263FE5828B5272CAD1527F389C97DFF348C5381DECE91BE0BDB796"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-runtime-relative-pass.out",
+      "Hash": "9A7F93FAAF2574F302E86A7A98931DF56986C702E283817337C8ACF4C330EAB0"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-full-pass.out",
+      "Hash": "633D8268DCF40B72D9FAE51297E607C89DCF2CB28D169B1CDEA9C0284E83DC99"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-identity-pass.out",
+      "Hash": "21DF5756ABE77BE73FD21026B63EFEE3520BF11F348ED084CE749FE27BEA0225"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-missing-identity-pass.out",
+      "Hash": "8B3CEF35E134D71E7E0A869CE719BF4A9D09E152932914A12DD101E2591DC1EA"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-promptfoo-pass.out",
+      "Hash": "8C14470ACD29AE0E18C8E4ADCE6B5AB9BCD52BD5D24C1CCCF8CDD4061B37C3D1"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-red.out",
+      "Hash": "5E3813E47215D9DA9A8A59C2D199DC7853A4F4CB1F9AFBBECC29514AF1DEE8C7"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-round2-benchmark-pass.out",
+      "Hash": "8AB344A1077A4BC08226C9352DC4F09C64C21D0EFFE7808AB8A6DF84D8A913CE"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-round2-focused-pass.out",
+      "Hash": "6B308783A33EC64C89F4FDF1A6DF93956B2C9EE4CE968CD9528435F935417BDC"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-round2-full-pass.out",
+      "Hash": "650E6195B4F14A829B410C86572A40139E83EB63A409A7B44226DCF39D8A9386"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-round2-promptfoo-pass.out",
+      "Hash": "090B34D40679FDBF424F7CA071070A1C05C94404A52056DEE704D892AFF72967"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sec025-test-fixture-red.out",
+      "Hash": "8F8628DCD6AA1DAD670FBD1DD9DBAC09333AB451FDC5412F99C2ADE7244BEA18"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-selection-error.out",
+      "Hash": "6CD718347E11BF7D2D7FD62EA9E29626D7AA1E3C8617D1B204854A77E3C4C970"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-sidecars-pass.out",
+      "Hash": "632A8DD5A97F41FE206D1A5CCDC417B5022F2B09B19013F033819CBBCCCC6EDD"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-uri-unit-red.out",
+      "Hash": "DFBBE6919B6498C0564AA1757574D21AA84DF4809B7A7A57B281D7FC631DB793"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-validation-red.out",
+      "Hash": "99B79DBCAFB93C6107B03CABF58795E9E38689D0BBA683716B4D9D7D898232DD"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-workflow-hardening-pass.out",
+      "Hash": "F6C3A4238429DB9B4895157F01D4D4A8C0335610F9DECC04548790A31C180441"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-workflow-pass.out",
+      "Hash": "6C934312C1346E9BC75A9869E06DCE8D29CDA1396CAACD61B98A0422F6F07C8C"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-7-workflow-red.out",
+      "Hash": "ACF541BB248809C1D076D1A2BA26D48FF9F71B871E08AC347717F80B29327079"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-8-deadline-accounting-pass.out",
+      "Hash": "87812DA140B5223899D6F43FC6A88FF2218A9F4D3D0673024D2A8A460B33618E"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-8-remaining-runtime-pass.out",
+      "Hash": "7726D98AEAF4FE8973A48E663BF40BA22F41385C28801320674A1EF23CAA8299"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-8-runtime-preflight-failure.out",
+      "Hash": "CA289DB99E745CD61C789DE23D959299BB87D57ED4CC88FFED05050700D25593"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-8-sec025-independent-red.out",
+      "Hash": "124656DF481D12204CDB35BF60A235F8B396276E64038466C88F0E4BA00DC66D"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-9-security-scan.out",
+      "Hash": "C06A1645260A473F63CE72D93E492C09BD84148C05606818F49D405E84DEB97B"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1-budget-race-red.out",
+      "Hash": "AF28F89A9C6C7FDAF9961FD603415DE3913539A0BB9A152616A86E1A996E15F0"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1-entry-build.out",
+      "Hash": "FE5F424F937963D09C9544DD5EE4DD3AEB37B8F43EA4DAECB8A26F3F0C81C1F2"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-actual-missing-scan-pass.out",
+      "Hash": "F2A6BC6D1A0F97E0E36AABD95402CDC234442D7E2A79B39674CACC1A99D23CDC"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-build-pass.out",
+      "Hash": "77F463EDF92E5F62C64EF02D4274163A28E0663929F21EA99FFCD21F94665688"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-entry-build.out",
+      "Hash": "AF28F89A9C6C7FDAF9961FD603415DE3913539A0BB9A152616A86E1A996E15F0"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-final-actual-missing-scan-pass.out",
+      "Hash": "CD7328E135303C8E210A0375EF0AD3A2116E9BE83C33FDA5ACE9C4E61E30DB24"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-focused-bounded-pass.out",
+      "Hash": "322041A9A21BEC6E140837D06B25409AF184132453806B9E70EFE34E49E16C29"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-focused-final-pass.out",
+      "Hash": "56AAD570A50B9FE42EAACAB09F068EDD309D32EFBFBE3F5121091BE01DF1EFA4"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-focused-pass.out",
+      "Hash": "E6E92599E16D8236112D96F4D031D6EB92DB44C58FD36B2892E0E18C7EFD2FB7"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-full-pass.out",
+      "Hash": "0E191C41DEE5F9C172C46BA1F47159841ADC9EE62B044B2E7E9BD86AD2D6018C"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-initial-full-pass.out",
+      "Hash": "1EFEB46FCDEC39A44C48C27CA5C4D2376CF756660B2CA3BF526C93B1F7D6F9F8"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-A1F-package-pass.out",
+      "Hash": "F75F86417AF8E71E3BEAD6987678952DF8C9FDFF10224D8B2FD98A9C7B173717"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-C-final-entry-build.out",
+      "Hash": "39D7AD70518A5E03D40BB0578100D85889B09EBA61024BD1BEB30D85C3CCD316"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-C-final-pass.out",
+      "Hash": "5534CC01BA5A1FAD89AD90928A2C294C4655A0B32D55B6893DCF3F563B672C67"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-W-entry-build.out",
+      "Hash": "EA6AD0E21AC893798F1A5E762178996169EB954838DB3AD7D09FF97AB255E539"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-W-focused-pass.out",
+      "Hash": "A0FCF8FC6DF59DF475D5216098466131B219FF642E2594489F361CDBC0642E74"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-W-full-pass.out",
+      "Hash": "39D7AD70518A5E03D40BB0578100D85889B09EBA61024BD1BEB30D85C3CCD316"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-W-red.out",
+      "Hash": "959BEF6D35C85D6B8186BFD312FF78BE195B6A5A31033E18C647F42E0648CF5B"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\EVAL-W-test-import-error.out",
+      "Hash": "DB9E240507EBAC6793395CF0E93FBEBA59A6E5699937DF6D466894B23F4D4474"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\build\\eval-briefs\\pre-EVAL-0-build.out",
+      "Hash": "336E098869FD8D56942F21A81380507FB347851E0244B8A86EF7320F528A7EDC"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\docs\\sprints\\TASK_EVAL_CHECKPOINT.md",
+      "Hash": "32DB4DB7D0E8F057BD29D86CEF63E372D554E99FE5BADB0D018A375F7761280C"
+    },
+    {
+      "Path": "C:\\Users\\drusi\\VSCode_Projects\\BobProtocol\\task.md",
+      "Hash": "0BB6DEE1F32647E90DA382D4AC069B1EE7CA1EF3B787E38380A87AD6E5CD9904"
+    }
+  ]
+}

@@ -1,5 +1,39 @@
 # Engineering Lessons
 
+## [2026-12-19] Separate runtime integration, provenance and executed correctness
+
+> **Tags:** #Evaluation #Provenance #Isolation #Oracle
+
+### Context
+EVAL added a fixed API workflow to the existing Promptfoo evaluator. Windows
+could run the real packaged provider/assertion with offline fixtures, while
+candidate execution required a separate Linux bubblewrap checker.
+
+### Observation and Cause
+A passing pytest wrapper around real Promptfoo still preserved an assertion
+with `pass:false` and `correctness unsupported`; it proved integration, not
+candidate correctness. The WSL/Docker prerequisite probe then failed user
+namespace creation with EPERM before any candidate execution. Its exact kernel
+or container-policy cause remains undetermined. Independently, SEC-025 tests
+showed that equal unsupported runtime records could pass an equality guard,
+and default `os.walk` error suppression could produce an incomplete inventory.
+These historical failures remain recorded. Trin's round-2 recheck passed and
+[Switch's final review](../agents/switch/reviews/2026-12-19-eval-phase2.md) closed
+SEC-025's code correction. Genuine Linux correctness/containment remains blocked
+by the retained EPERM; code closure does not establish resolved Linux safety.
+
+### Rule
+Require available, complete checker provenance as well as equality and usable
+isolation before live work. Test unreadable/traversal failure paths and reject
+partial inventories. Report integration, synthetic workflow, executed correctness
+and containment as separate evidence. Retain null metrics and blocked/skipped
+cases; never convert a fixture pass or environment failure into full acceptance.
+Record exact prerequisites and future commands without weakening sandbox policy.
+
+### Evidence and Scope
+- **References:** [EVAL-8 supported-scope evidence](../agents/trin/EVAL-8-review.md), [SEC-025 independent failures](../agents/trin/EVAL-8-sec025-review.md), [Linux prerequisite blocker](../agents/tank/eval-linux-probe.md), [benchmark guide](BENCHMARK.md).
+- **Applies when:** evaluating generated code through a real runner whose transport, collector, checker and host capabilities have different trust and availability boundaries.
+
 ## [2026-11-01] Open repo-supplied files without following links or blocking
 
 > **Tags:** #Security #CLI #Switch #Neo

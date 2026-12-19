@@ -31,6 +31,101 @@ from pathlib import Path
 from typing import Any
 
 MAX_EVIDENCE_CHARS = 2000
+
+
+def write_benchmark_matrix(experiment: Path) -> dict[str, Any]:
+    """Replay nullable benchmark evidence; content-addressed summaries never overwrite."""
+    from . import persona_eval_benchmark as b
+    from . import persona_eval_execution as execution
+    experiment = b.safe_path(experiment)
+    fixed = b.verify_experiment(experiment, extra_assets=execution.code_assets())
+    rows = []
+    runtime_path = experiment / "runtime.json"
+    runtime_identity = b.read_json(runtime_path) if runtime_path.exists() else None
+    for run in fixed["runs"]:
+        parent = b.safe_path(experiment / "runs" / run["run_id"])
+        if not parent.exists():
+            continue
+        for attempt in sorted(parent.iterdir()):
+            b.safe_path(attempt)
+            if not re.fullmatch(r"iteration-[1-9][0-9]*", attempt.name):
+                continue
+            record: dict[str, Any] = {}
+            metrics = {"eligible": False, "quality": None, "tokens": None, "elapsed_seconds": None,
+                       "workflow_complete": False, "reasons": ["missing or invalid provider evidence"]}
+            try:
+                assignment = b.read_json(attempt / "assignment.json")
+                if (assignment.get("experiment") != str(experiment) or assignment.get("run_id") != run["run_id"]
+                        or assignment.get("attempt") != attempt.name):
+                    raise ValueError("assignment does not identify this attempt")
+                record, metrics = execution.inspect_evidence(assignment)
+                dispatch = b.read_json(attempt / "dispatch.json")
+                report = b.read_json(attempt / "promptfoo.json")
+                assertion = b.read_json(attempt / "assertion.json")
+                results = report.get("results", {}).get("results", [])
+                if len(results) != 1 or not isinstance(results[0].get("response"), dict):
+                    raise ValueError("missing Promptfoo result")
+                returned = execution.workflow._json(results[0]["response"]["output"])
+                if returned != {"run_id": run["run_id"], "evidence_sha256": b.digest(b.safe_read(attempt / "evidence.json", b.MAX_JSON_BYTES))}:
+                    raise ValueError("Promptfoo result evidence mismatch")
+                if dispatch.get("runtime") != runtime_identity:
+                    metrics["reasons"].append("runtime fingerprint mismatch")
+                if dispatch.get("exit_code") != 0 or assertion.get("pass") is not True or results[0].get("success") is not True:
+                    metrics["reasons"].append("Promptfoo/assertion evaluated failure")
+            except (ValueError, KeyError, TypeError, AttributeError, OSError):
+                metrics["reasons"].append("missing/invalid Promptfoo or source evidence")
+            metrics["eligible"] = not metrics["reasons"]
+            model = next(m for m in fixed["manifest"]["models"] if m["id"] == run["model"])
+            rows.append({**run, "attempt": attempt.name, "synthetic": record.get("synthetic", True),
+                "status": "complete" if metrics["eligible"] else "error", "workflow_status": record.get("status", "error"),
+                "correctness": (record.get("correctness") or {}).get("status", "unavailable"),
+                "cohort": b.digest(b.canonical({"fixed": record.get("cohort"), "runtime": runtime_identity, "model": model})),
+                "model_configuration": model, "snapshot_identity": fixed["snapshots"][run["snapshot"]],
+                "evidence": str(attempt.relative_to(experiment)), "metrics": metrics})
+    groups = {}
+    for row in rows:
+        key = (row["snapshot"], row["model"], row["cohort"], row["synthetic"])
+        groups.setdefault(key, []).append(row)
+    cells = []
+    for key, values in sorted(groups.items()):
+        axes = {}
+        for axis in ("quality", "tokens", "elapsed_seconds"):
+            samples = [r["metrics"][axis] for r in values if r["metrics"][axis] is not None]
+            axes[axis] = {"n": len(samples), "values": samples, "min": min(samples) if samples else None,
+                "median": statistics.median(samples) if samples else None, "max": max(samples) if samples else None,
+                "variability": "insufficient samples" if len(samples) < 2 else "observed range only"}
+        cells.append({"snapshot": key[0], "model": key[1], "cohort": key[2], "synthetic": key[3],
+                      "attempted": len(values), "successful": sum(r["metrics"]["eligible"] for r in values), "axes": axes})
+    rankings = {}
+    for row in rows:
+        if row["metrics"]["eligible"] and not row["synthetic"]:
+            rankings.setdefault(row["cohort"], []).append(row)
+    ordered = {cohort: {axis: [r["evidence"] for r in sorted(values,
+                   key=lambda r: r["metrics"][axis], reverse=axis == "quality")]
+               for axis in ("quality", "tokens", "elapsed_seconds")} for cohort, values in rankings.items()}
+    result = {"schema_version": 1, "measurement": "fixed API workflow; not native agent autonomy",
+        "planned_runs": len(fixed["runs"]), "attempted": len(rows), "rows": rows, "cells": cells,
+        "live_rankings": ordered, "runtime": runtime_identity,
+        "limitations": ["Synthetic evidence is excluded from live rankings.",
+                        "SAST is narrow syntax analysis; missing axes are null.",
+                        "Local Linux execution is required for executed correctness."]}
+    serialized = b.canonical(result)
+    target = b.safe_path(experiment / "reports", create=True) / b.digest(serialized)
+    json_path = target.with_suffix(".json")
+    if json_path.exists():
+        if b.safe_read(json_path, b.MAX_JSON_BYTES) != serialized:
+            raise ValueError("immutable benchmark summary differs from replay")
+    else:
+        b.safe_write(json_path, serialized)
+        lines = ["# Fixed workflow benchmark", "", "Synthetic rows are not live performance measurements.", "",
+                 "| Run / attempt | Synthetic | Correctness | Quality | Tokens | Seconds | Reasons |",
+                 "|---|---|---|---|---|---|---|"]
+        for row in rows:
+            m = row["metrics"]
+            lines.append(f"| {row['run_id']} / {row['attempt']} | {row['synthetic']} | {row['correctness']} | "
+                         f"{m['quality']} | {m['tokens']} | {m['elapsed_seconds']} | {'; '.join(m['reasons'])} |")
+        b.safe_write(target.with_suffix(".md"), ("\n".join(lines) + "\n").encode())
+    return result
 BASELINES = ("without_skill", "old_skill")
 
 _NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")

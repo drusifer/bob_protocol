@@ -50,6 +50,14 @@ UV_VERSION          ?= 0.13.17
 # SHA-256 of uv-installer.sh for UV_VERSION (Linux/macOS deps); update with UV_VERSION.
 UV_INSTALLER_SHA256 ?= 36f357cce9558b7679f91d20c67afb0f8d48f5d782c377683ce72bf85f1142bc
 GITLEAKS_VERSION    ?= 8.30.0
+EVAL_NODE ?=
+EVAL_NPM_CLI ?=
+EVAL_WSL ?= $(firstword $(wildcard C:/Windows/Sysnative/wsl.exe C:/Windows/System32/wsl.exe))
+
+.PHONY: probe-eval-linux
+probe-eval-linux: ## Probe nested namespaces in cached WSL Docker without mounts/network or elevated privileges
+	$(if $(EVAL_WSL),,$(error probe-eval-linux: set EVAL_WSL to an accessible full wsl.exe path))
+	"$(EVAL_WSL)" -d Ubuntu -- /usr/bin/docker run --rm --pull=never --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=32 --memory=64m --cpus=1 --user=65534:65534 sha256:b95359c2505145f16c6aa384f9cc74eeff78eb36d308ca4fd902eeeb0a0b161b /bin/busybox unshare -Ur /bin/true
 
 ifeq ($(OS),Windows_NT)
 $(if $(LOCALAPPDATA),,$(error LOCALAPPDATA is not set))
@@ -138,7 +146,10 @@ MKDIR_P = $(PYX) -c "import pathlib,sys; pathlib.Path(sys.argv[1]).mkdir(parents
 
 ifeq ($(OS),Windows_NT)
 winpath = $(subst /,\,$(1))
-RM_RF   = $(foreach p,$(wildcard $(1)),if exist "$(call winpath,$(p))\" (rmdir /s /q "$(call winpath,$(p))") else (if exist "$(call winpath,$(p))" del /f /q "$(call winpath,$(p))") & )rem
+# Group the entire IF/ELSE so CMD cannot attach the next target to ELSE.
+# DEL may return success for a locked file: verify absence and fail immediately.
+# Exit the recipe shell itself: EXIT /B in this & chain can lose failure status.
+RM_RF   = $(foreach p,$(wildcard $(1)),(if exist "$(call winpath,$(p))\" (rmdir /s /q "$(call winpath,$(p))" || exit 1) else (if exist "$(call winpath,$(p))" (del /f /q "$(call winpath,$(p))" || exit 1))) & (if exist "$(call winpath,$(p))" (echo RM_RF failed to remove "$(call winpath,$(p))" >&2 & exit 1)) & )rem
 else
 RM_RF   = rm -rf $(1)
 endif
@@ -168,6 +179,21 @@ install: deps ## Install bobp and dev dependencies into the uv-managed .venv (uv
 install-evals: deps ## Show how to install global Promptfoo dependencies for persona evaluations
 	"$(UV)" run $(UV_PY) --locked --extra dev bobp persona-eval --setup
 
+.PHONY: benchmark-eval
+.PHONY: install-evals-local verify-evals-local
+.PHONY: repair-evals-lock
+repair-evals-lock: install ## Reconcile eval npm lock only (explicit EVAL_NODE and EVAL_NPM_CLI; no package installation)
+	$(PY) tools/eval_runtime.py repair-lock --node "$(EVAL_NODE)" --npm-cli "$(EVAL_NPM_CLI)"
+
+install-evals-local: install ## Install pinned evaluator packages under build/eval-runtime (set EVAL_NODE and EVAL_NPM_CLI)
+	$(PY) tools/eval_runtime.py install --node "$(EVAL_NODE)" --npm-cli "$(EVAL_NPM_CLI)"
+
+verify-evals-local: install ## Verify local Promptfoo version and credential-free Python bridge
+	$(PY) tools/eval_runtime.py verify --node "$(EVAL_NODE)"
+
+benchmark-eval: install ## Run persona-eval benchmark actions (pass ARGS="--benchmark prepare --manifest PATH")
+	"$(UV)" run $(UV_PY) --locked --extra dev bobp persona-eval $(ARGS)
+
 system-install: deps ## Install bobp as a uv-managed global tool (editable mode)
 	"$(UV)" tool install $(UV_PY) --editable . --force
 
@@ -190,6 +216,10 @@ clean: ## Reset the dev environment: remove build/, dist/, *.egg-info, and the .
 	$(call RM_RF,dist build *.egg-info .venv)
 
 distclean: clean ## Alias of clean (kept so existing docs and habits keep working)
+
+.PHONY: test-windows-clean
+test-windows-clean: deps ## Check Windows cleanup in retained disposable build fixtures (no root clean)
+	$(PY) tools/check_windows_clean.py
 
 # Reads the "## " comments off the targets for the active OS with stdlib Python (no grep/awk).
 # Uses fixed system python3 on POSIX (when present) so `make help` works before `deps` installs uv.

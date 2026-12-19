@@ -1,0 +1,15 @@
+# EVAL-C — Final cleanup expectations after EVAL-W
+
+2026-12-19, Tank. Focused helper update and bounded validation complete; combined independent EVAL-CQ/CS/CR remain pending.
+
+`tools/check_windows_clean.py` now invokes the real CLI with `-vvv`, captures stdout/stderr separately in sibling evidence outside the fixture cleanup targets, and requires actual `clean` and `distclean` to succeed with `dist`, `build`, egg metadata and `.venv` entirely absent. It no longer reads a nonexistent cleanup `build.out`. Existing external file/directory lock failure assertions remain unchanged. The full resolved fixture-tree containment/link/reparse guard still runs immediately before every nested Make invocation. The root interpreter runs outside each fixture environment.
+
+Validation: `uv run bobp make test-windows-clean` exited 0 at 01:28:26. All nine checks passed: Windows command shape, POSIX dry-run shape (not live Linux validation), mixed directory/file/wildcard removal, all-missing no-op, file-first removal, external file lock, external directory lock, actual clean, actual distclean. Both locks returned Make exit 2 and preserved locked residue and later targets; both cleanup goals returned 0 with all intended paths absent.
+
+Evidence is retained at `build/windows-clean-d6afe52639ed4606aaa24d1ee4223997/evidence/`: `results.json`, per-invocation `.out`/`.err`, `Makefile.input`, and before/after preservation manifests. The manifests match byte-for-byte (SHA256 `ff853211775bc09633989b028e6aca0e394153ca60de0f4eba192075c2ed996f`) across **2,304 protected files**, including the original failed conformance snapshot, prior clean regressions, Neo's wrapper fixtures, eval briefs/Linux evidence, entry logs and root interpreter. Nothing was manually cleaned after failures. Root entry log is archived at `build/eval-briefs/EVAL-C-final-entry-build.out`; this pass is archived at `build/eval-briefs/EVAL-C-final-pass.out`.
+
+`docs/SDLC.md` now describes memory-only cleanup capture, normal full-file logging, conservative exact-token selection, the line-count tail limit, and the external-interpreter requirement. It retains the failed history and distinguishes this bounded pass from fresh full conformance. SDLC self-check: TRUE/WHOLE/CLEAN/CLASS/CHECK/GAPS satisfied for the documented mechanism and explicitly pending conformance; independent Oracle review remains with the conductor. Targeted whitespace check passed. No helper edits occurred after the passing run; no unchanged full suite was repeated. Neo's prior 623 passed / 51 skipped / 464 subtests remain separate evidence.
+
+Only the helper, SDLC, this report, Tank state and shared CHAT were changed in this increment. No application code, Makefile, task board, globals, paid calls, commit, push or release changes. Existing teammate changes remain untouched. Linux EPERM was not retried.
+
+**ROOT MAKE SLOT RELEASED.** No process remains. Conductor routes combined EVAL-CQ → EVAL-CS → EVAL-CR, plus Oracle SDLC review, before assigning a fresh EVAL-11 snapshot/conformance run. All old failed snapshots/evidence must remain intact. No full conformance, sprint-close or Linux-acceptance claim.

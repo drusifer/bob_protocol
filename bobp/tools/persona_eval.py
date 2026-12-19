@@ -641,9 +641,13 @@ BASELINES = ("none", "without-skill", "previous")
 
 
 def _execute_promptfoo(
-    root: Path, run_dir: Path, config: dict[str, Any], output_path: Path
+    root: Path, run_dir: Path, config: dict[str, Any], output_path: Path,
+    *, benchmark: dict[str, Any] | None = None,
 ) -> int | None:
     """Run Promptfoo once for `config`; return its exit code, or None if promptfoo is missing."""
+    if benchmark is not None:
+        from .persona_eval_execution import execute
+        return execute(root, run_dir, config, output_path, benchmark)
     config_path = run_dir / "promptfooconfig.json"
     config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n")
     isolated_tmp = run_dir / "tmp"
@@ -937,6 +941,13 @@ def main(argv: list[str] | None = None) -> None:
     group.add_argument("--all", action="store_true", help="Run every suite in the catalog.")
     group.add_argument("--list", action="store_true", help="List the evaluation cases.")
     group.add_argument("--setup", action="store_true", help="Show instructions for installing locked npm dependencies globally.")
+    group.add_argument("--benchmark", choices=("prepare", "run", "report", "demo"),
+                       help="Fixed API workflow benchmark through the existing Promptfoo pipeline.")
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--experiment", type=Path)
+    parser.add_argument("--adapter", choices=("offline", "anthropic"))
+    parser.add_argument("--allow-paid", action="store_true")
+    parser.add_argument("--scenario", help="Explicit synthetic fixture (offline only).")
     parser.add_argument("--repeat", type=int, default=1, help="Fresh runs per suite (default: 1).")
     parser.add_argument(
         "--target",
@@ -966,6 +977,17 @@ def main(argv: list[str] | None = None) -> None:
         ),
     )
     args = parser.parse_args(argv)
+    supplied = argv if argv is not None else sys.argv[1:]
+    if args.benchmark:
+        if any(a.split("=", 1)[0] in {"--repeat", "--target", "--model", "--baseline", "--json"} for a in supplied):
+            parser.error("legacy suite flags are not valid for benchmark actions")
+        from .persona_eval_execution import benchmark_action
+        try:
+            raise SystemExit(benchmark_action(find_project_root(), args))
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            parser.error(str(exc))
+    if args.manifest or args.experiment or args.adapter or args.allow_paid or args.scenario:
+        parser.error("benchmark flags require --benchmark")
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
     if args.json and not args.list:

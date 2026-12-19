@@ -1,5 +1,18 @@
 # Sprint Log
 
+## EVAL Enhancements — 2026-12-19 feasible checkpoint (not sprint close)
+
+EVAL-14 complete: seven required role retros collected in CHAT and synthesized in agents/mouse/EVAL-14-retrospective.md. Gate checklist: agents/mouse/EVAL-14-gate-checklist.md. Archive: docs/sprints/TASK_EVAL_CHECKPOINT.md; prior PRE_ORACLE board and all failed attempts retained. Root task.md remains authoritative.
+
+Supported outcomes: EVAL-11 Windows source-copy PASS (666 passed/37 skipped/464 subtests; sixteen actual offline Promptfoo cases; build/package regression PASS;30,534 protected entries unchanged), EVAL-12 independent Oracle SDLC/grooming PASS, EVAL-13 Smith scoped APPROVED. EVAL-7 implementation and EVAL-10 scoped architecture recorded complete. Current checkpoint supersedes prior pending-status notes, not evidence.
+
+Complexity tally for active EVAL tasks only: 31 recorded complete (L1:5, L2:24, L3:2, L4:0); three open (L1:0, L2:0, L3:3, L4:0). This is a task-entry tally, not accepted-story velocity or a full sprint completion metric; it includes scoped Windows/review outcomes. Open EVAL-L/8/9 retain Linux acceptance/security coverage gaps; EVAL-15 disposition is complete with supported Windows/offline acceptance and full acceptance HOLD (agents/cypher/EVAL-15-disposition.md); EVAL-16 checkpoint report is complete (405 messages preserved; 106 selected hashes unchanged at generation). No task count converts skipped or synthetic evidence to executed correctness.
+
+Retrospective proposals sent to Cypher: genuine Linux evidence first when authorized prerequisites exist; earlier hermetic copy/path-budget validation; actual provider/assertion/report/child-status checks; clearer executor/child/eligibility guidance and one dated current checkpoint. No new implementation assignments. No Make/tests/source edits by Mouse, no launch/commit/push/release/paid benchmark.
+
+## EVAL Enhancements — 2026-12-18 planning
+Plan awaiting EVAL-P architecture review. Phase 0 mechanism and independent expectations; Phase 1 core benchmark increment plus Trin/Switch/Morpheus gates; Phase 2 integrated Promptfoo workflow/report increment plus identical gates; Stage 3 conformance, docs, Smith UAT, retro, launch and report. Canonical tasks only in root task.md. Historical EVAL-E2E deferral superseded; no live measurements or execution claimed.
+
 ## SPRINT_1 — Chat Archive & Report
 
 Stories: `docs/sprints/USER_STORIES_SPRINT1.md`

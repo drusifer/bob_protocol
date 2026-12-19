@@ -1,0 +1,103 @@
+ M Makefile
+ M README.md
+ M agents/CHAT.diagram.md
+ M agents/CHAT.md
+ M agents/PROJECT.md
+ M agents/bob/state.md
+ M agents/cypher/state.md
+ M agents/morpheus/state.md
+ M agents/mouse/sprint_log.md
+ M agents/mouse/state.md
+ M agents/neo/state.md
+ M agents/oracle/state.md
+ M agents/smith/state.md
+ M agents/switch/state.md
+ M agents/tank/state.md
+ M agents/trin/state.md
+ M bobp/tools/make.py
+ M bobp/tools/persona_eval.py
+ M bobp/tools/persona_eval_assets/package-lock.json
+ M bobp/tools/persona_eval_workspace.py
+ M docs/LESSONS.md
+ M docs/SDLC.md
+ M task.md
+?? agents/chat_archive/CHAT_EVAL_ENHANCEMENTS.diagram.md
+?? agents/chat_archive/CHAT_EVAL_ENHANCEMENTS.md
+?? agents/cypher/EVAL-15-disposition.md
+?? agents/morpheus/EVAL-10-review.md
+?? agents/morpheus/EVAL-A1R-review.md
+?? agents/morpheus/EVAL-CR-review.md
+?? agents/morpheus/EVAL-TR-review.md
+?? agents/mouse/EVAL-14-gate-checklist.md
+?? agents/mouse/EVAL-14-retro-preparation.md
+?? agents/mouse/EVAL-14-retrospective.md
+?? agents/neo/eval-a1f-result.md
+?? agents/neo/eval-core.md
+?? agents/neo/eval-integration.md
+?? agents/neo/eval-sec025-round2.md
+?? agents/neo/eval-sec025.md
+?? agents/neo/eval-t-result.md
+?? agents/neo/eval-w-result.md
+?? agents/oracle/EVAL-12-grooming.md
+?? agents/oracle/EVAL-16-checkpoint.md
+?? agents/oracle/EVAL-16-preservation.json
+?? agents/oracle/EVAL-16-summary.md
+?? agents/oracle/eval-expected-behavior.md
+?? agents/smith/EVAL-13-review.md
+?? agents/switch/findings/2026-12-19-eval-checker-runtime-identity.md
+?? agents/switch/findings/2026-12-19-eval-correctness-channel.md
+?? agents/switch/reviews/2026-12-18-eval-design.md
+?? agents/switch/reviews/2026-12-18-eval-promptfoo-design.md
+?? agents/switch/reviews/2026-12-19-eval-a1-executor.md
+?? agents/switch/reviews/2026-12-19-eval-clean-mechanism.md
+?? agents/switch/reviews/2026-12-19-eval-phase1.md
+?? agents/switch/reviews/2026-12-19-eval-phase2.md
+?? agents/switch/reviews/2026-12-19-eval-t-fixture.md
+?? agents/tank/eval-c-final-result.md
+?? agents/tank/eval-c-result.md
+?? agents/tank/eval-conformance-final-result.md
+?? agents/tank/eval-conformance-p2-result.md
+?? agents/tank/eval-conformance-postfixture-result.md
+?? agents/tank/eval-conformance-prep.md
+?? agents/tank/eval-conformance-result.md
+?? agents/tank/eval-linux-probe.md
+?? agents/tank/eval_conformance_snapshot.py
+?? agents/trin/EVAL-4-review.md
+?? agents/trin/EVAL-8-review.md
+?? agents/trin/EVAL-8-sec025-review.md
+?? agents/trin/EVAL-A1-review.md
+?? agents/trin/EVAL-A1Q-review.md
+?? agents/trin/EVAL-CQ-review.md
+?? agents/trin/EVAL-TQ-review.md
+?? bobp/tools/persona_eval_assets/benchmark_assertion.py
+?? bobp/tools/persona_eval_assets/benchmark_cases.json
+?? bobp/tools/persona_eval_assets/benchmark_driver.py
+?? bobp/tools/persona_eval_assets/workflow_provider.py
+?? bobp/tools/persona_eval_benchmark.py
+?? bobp/tools/persona_eval_correctness.py
+?? bobp/tools/persona_eval_execution.py
+?? bobp/tools/persona_eval_sast.py
+?? bobp/tools/persona_eval_workflow.py
+?? docs/BENCHMARK.md
+?? docs/sprints/ARCH_EVAL_ENHANCEMENTS.md
+?? docs/sprints/TASK_EVAL_CHECKPOINT.md
+?? docs/sprints/TASK_EVAL_CHECKPOINT_PRE_ORACLE.md
+?? docs/sprints/TASK_PRE_EVAL_ENHANCEMENTS.md
+?? docs/sprints/UAT_PLAN_EVAL_ENHANCEMENTS.md
+?? docs/sprints/USER_STORIES_EVAL_ENHANCEMENTS.md
+?? tests/fixtures/
+?? tests/test_benchmark_a1_review.py
+?? tests/test_benchmark_completion.py
+?? tests/test_benchmark_distribution.py
+?? tests/test_benchmark_integration.py
+?? tests/test_benchmark_record_validation.py
+?? tests/test_benchmark_runtime_identity.py
+?? tests/test_benchmark_sec025_live.py
+?? tests/test_benchmark_sec025_review.py
+?? tests/test_benchmark_uat.py
+?? tests/test_benchmark_workflow.py
+?? tests/test_make_capture.py
+?? tests/test_persona_eval_benchmark.py
+?? tools/check_windows_clean.py
+?? tools/eval_runtime.py
+

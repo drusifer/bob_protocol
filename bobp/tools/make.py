@@ -5,7 +5,8 @@ bobp make — captured, chat-reporting wrapper around a project's own `make <tar
 TLDR:
     Wraps `make <target>` invocations in the host project's own Makefile
     (bobp does not install or manage that Makefile), capturing all
-    stdout/stderr to build/build.out while selectively echoing output to
+    stdout/stderr to build/build.out (cleanup requests use only a memory tail)
+    while selectively echoing output to
     the terminal based on a verbosity level (-v/-vv/-vvv). On completion it
     prints the last 10 lines of the build log and posts a pass/fail status
     message to agents/CHAT.md via chat.py.
@@ -29,6 +30,7 @@ import shutil
 import subprocess
 import threading
 from collections import deque
+from contextlib import nullcontext
 from pathlib import Path
 
 # ── Constants ────────────────────────────────────────────────────────────────
@@ -143,6 +145,7 @@ def _print_help() -> None:
     print()
     print("Run this project's own `make <target>`, capturing full output to build/build.out")
     print("and posting a pass/fail status summary to agents/CHAT.md.")
+    print("clean/distclean requests keep only the last 10 lines in memory, without a build log.")
     print("To run the project Makefile's own `help` target, run: bobp make help")
     print()
     print("options:")
@@ -185,8 +188,12 @@ def main():
 
     project_root = find_project_root()
     build_dir = project_root / 'build'
-    build_dir.mkdir(exist_ok=True)
     build_path = build_dir / 'build.out'
+    # Inspect every argument: cleanup may follow another goal or a make option.
+    # Conservatively include option operands named clean/distclean rather than
+    # duplicating GNU make's parser. Assignments and similar names do not match.
+    cleanup = any(arg in {'clean', 'distclean'} for arg in [target, *extra_args])
+    capture_label = 'memory only (clean/distclean; no build log)' if cleanup else build_path
 
     timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     header = f'=== make {target} @ {timestamp} ===\n'
@@ -202,9 +209,17 @@ def main():
     tail_buf = deque(maxlen=TAIL_LINES)
     tail_buf.append(header.rstrip('\r\n'))
 
-    with open(build_path, 'w', encoding='utf-8', errors='replace', newline='\n') as out_file:
-        out_file.write(header)
-        out_file.flush()
+    # Never create or hold a log inside a tree being cleaned, including on
+    # failure. Recreating build/ after exit would violate clean postconditions.
+    if not cleanup:
+        build_dir.mkdir(exist_ok=True)
+    capture = nullcontext() if cleanup else open(
+        build_path, 'w', encoding='utf-8', errors='replace', newline='\n'
+    )
+    with capture as out_file:
+        if out_file is not None:
+            out_file.write(header)
+            out_file.flush()
 
         proc = subprocess.Popen(
             cmd,
@@ -229,11 +244,12 @@ def main():
                 continue
             decoded = line.decode(errors='replace')
             tail_buf.extend(decoded.splitlines())
-            try:
-                out_file.write(decoded)
-                out_file.flush()
-            except OSError:
-                pass
+            if out_file is not None:
+                try:
+                    out_file.write(decoded)
+                    out_file.flush()
+                except OSError:
+                    pass
             if should_echo(decoded, is_stderr, verbosity):
                 dest = sys.stderr if is_stderr else sys.stdout
                 dest.write(decoded)
@@ -246,11 +262,11 @@ def main():
 
     tail_lines = list(tail_buf)
 
-    print(f'\n=== last {TAIL_LINES} lines: {build_path} ===')
+    print(f'\n=== last {TAIL_LINES} lines: {capture_label} ===')
     print('\n'.join(tail_lines))
     print(f'=== exit {exit_code} ===\n')
 
-    msg = build_chat_message(target, exit_code, build_path, tail_lines)
+    msg = build_chat_message(target, exit_code, capture_label, tail_lines)
     post_chat(msg, project_root)
 
     sys.exit(exit_code)

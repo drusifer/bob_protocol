@@ -16,7 +16,9 @@
 - Use uv run bobp: globally installed bobp predates init/handoff. No tests required for pack or unchanged code.
 
 ## Current Task
-- Status: In Progress / BLOCKED for full sprint acceptance. Feasible implementation, supported Windows/offline reviews, UAT, conformance, documentation, retrospective and disposition are 100% complete; full acceptance HOLD.
+- Task folders sprint COMPLETE (2026-12-19); user authorized commit and push to main via /pack. User also set the package floor to Python >=3.15. Final: Trin PASS (732 passed/51 skipped/467 subtests, Windows), Switch no blockers/no secrets, Morpheus (task folders only) and Smith APPROVE. Unverified: Linux, setup-python 3.15 on a real runner, installed-wheel check on the final code, persona evals. Follow-ups in agents/tasks/backlog/ (`uv run bobp tasks`); user interest next: SDLC-1 + STATE-1. Task-ID pointers to task.md below now live in the backlog.
+- Task folders 2.1 (Bob persona worker, docs/sprints/ARCH_TASK_FOLDERS.md): DONE and packed 2026-12-19; later gates and migration are recorded in the line above. Changed under bobp/templates/ (mirrors synced, `bobp diff .` clean at my last check): agents/templates/_template_{task,sprint,phase,task_item}.md, ARTIFACTS/PROJECT/SDLC templates, sm skill + new sm/references/legacy-board.md, sprint/bloop/bob-protocol/chat/impl/lead/swe/qa/pm/doc/deploy/prompt skills, root/AGENTS.md.txt, mouse/cypher/smith personas, oracle/memory.md, HELP.md, agents/docs; plus README.md and agents/PROJECT.md. Trin 2.2 Lows D1/D2 (legacy-board caveats) fixed; 82 targeted passed/6 skipped then. Persona-eval not run by Bob. Note: `make test-q ARGS=<paths>` still runs all of tests/; select with `-k`.
+- EVAL (earlier) status: In Progress / BLOCKED for full sprint acceptance. Feasible implementation, supported Windows/offline reviews, UAT, conformance, documentation, retrospective and disposition are 100% complete; full acceptance HOLD.
 - [x] Implement and validate supported benchmark capability; preserve all failures and nullable metrics.
 - [x] Independent persona reviews and supported-scope acceptance; all persona states and archive saved.
 - [x] Report final results and limitations to user; root pack complete.
@@ -25,6 +27,7 @@
 - No tests, delegated work, reviews, Make ownership or processes currently active. Do not reopen completed correction cycles.
 
 ## Next Steps
+0. Check `git log` / origin/main for the task-folder commit. Then await the user on SDLC-1 (role SDLC files; see backlog) and STATE-1. The EVAL steps below are older; their board is now agents/tasks/backlog/.
 1. After /clear run /unpack (or *unpack), reading this state, recent agents/CHAT.md, agents/PROJECT.md and root task.md. Skip fresh warm-up and unchanged tests.
 2. Read docs/BENCHMARK.md and agents/cypher/EVAL-15-disposition.md for delivered behavior and exact acceptance limits. Read agents/tank/eval-conformance-p2-result.md for Linux prerequisites and retained commands; passing simulations/skips does not complete containment acceptance.
 3. Inspect git status --short and compare agents/bob/EVAL-workspace-status.txt; preserve all dirty/untracked work and build evidence. Do not commit/push/release or run clean without new appropriate authorization.

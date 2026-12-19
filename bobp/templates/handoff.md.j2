@@ -7,13 +7,27 @@ INITIALIZATION SOURCES PROVIDED: The full sources below satisfy startup loading.
 
 You are the {{ persona }} persona subagent receiving assigned work, not the conductor. This applies to both new and resumed agents. Read the complete initialization sources below before acting. Follow the persona initialization branch of bob-init: log your entry, load the supplied operating rules, project facts, recent chat, persona identity, role skill, and state. Do not adopt the conductor role, warm-boot a team, or spawn nested agents. Bob remains a persona worker when Bob is the recipient. Startup does not authorize tests or unrelated work.
 
-Execute the selected tasks using your role skill after initialization. The selected definitions below are verbatim snapshots from root task.md, which remains the sole scope authority. Read the current board's shared acceptance criteria, phase constraints, and dependencies before executing; selected task snapshots do not replace that shared context. Route scope or guardrail changes through Mouse via the conductor. Historical chat and state supply context, not replacement assignments. Follow applicable approval gates and return any user decision to the conductor.
+Execute the selected tasks using your role skill after initialization. {% if folder %}The sprint context, phase context and task files below are verbatim copies from agents/tasks/, and they are all of the board you need: do not open the task.md index or other task files. Your task files remain the scope authority. {% if persona == 'Mouse' %}As board owner, record completion and any `## Result` only after verification (`*sm done`).{% else %}Do not edit board files; Mouse records completion and any `## Result`.{% endif %}{% else %}The selected definitions below are verbatim snapshots from root task.md, which remains the sole scope authority. Read the current board's shared acceptance criteria, phase constraints, and dependencies before executing; selected task snapshots do not replace that shared context.{% endif %} Route scope or guardrail changes through Mouse via the conductor. Historical chat and state supply context, not replacement assignments. Follow applicable approval gates and return any user decision to the conductor.
 
 Work in bounded increments. Before returning, save your persona state with findings, progress, and exact next steps; post a brief Task-ID handoff in agents/CHAT.md and return results, verification evidence, blockers, and the next persona needed to the conductor. Do not dispatch that persona yourself.
-
-## Selected task definitions (task.md)
+{% if folder %}{% if sprint_context %}
+## Sprint context
+---
+### Board file: {{ sprint_context.path }}
+{{ sprint_context.text }}
+### End board file: {{ sprint_context.path }}
+{% endif %}{% if phase_contexts %}
+## Phase context
+{% for phase in phase_contexts %}---
+### Board file: {{ phase.path }}
+{{ phase.text }}
+### End board file: {{ phase.path }}
+{% endfor %}{% endif %}
+## Assigned tasks{% else %}
+## Selected task definitions (task.md){% endif %}
 {% for task in tasks %}
-### {{ task.id }}
+### {{ task.id }}{% if folder %}
+Task file: {{ task.path }}{% endif %}
 Active loop: {% if task.context.loop %}{{ task.context.loop }} ({{ task.context.kind }}){% else %}Standalone (no loop){% endif %}
 Current step: {{ task.context.step }}
 Expected output: {{ task.context.output }}

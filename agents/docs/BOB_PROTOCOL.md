@@ -37,7 +37,7 @@ Bob Protocol organizes autonomous workflows into hierarchical loops and supporti
 |-----------------|---------------------|------------|
 | `epic` / `*plan epic` | Problem framing, appetite budget, domain model (`DOMAIN.md`) | *Shape Up* (Singer) / *Inspired* (Cagan) |
 | `story` / `*plan story` | Vertical user story slicing, INVEST criteria, ADRs (`ARCH.md`), test strategy | *User Story Mapping* (Patton) / *Agile Estimating* (Cohn) |
-| `sprint` / `*plan sprint` | Sprint planning, SDLC verification, Switch design gate, task board (`task.md`) with Work Loops | *The Scrum Guide* (Schwaber & Sutherland) |
+| `sprint` / `*plan sprint` | Sprint planning, SDLC verification, Switch design gate, task board (`task.md` index, one file per task in `agents/tasks/`) with Work Loops | *The Scrum Guide* (Schwaber & Sutherland) |
 
 ### Work Loops (Tactical Execution Chains)
 | Skill / Trigger | Execution Chain | Invariant / Literature |
@@ -144,7 +144,8 @@ bobp's own `Makefile`, restoring `Makefile.prj`). See "Running Your Own Make Tar
 
 ## Installing into a Project
 
-Install `bobp` from PyPI (`uv tool install bobp` or `pip install bobp`) or from a source checkout:
+`bobp` requires Python 3.15 or newer.
+Install `bobp` from PyPI (`uv tool install --python 3.15 bobp`, or `pip install bobp` on Python 3.15+) or from a source checkout:
 
 ```bash
 cd /path/to/bob_protocol

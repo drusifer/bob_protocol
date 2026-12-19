@@ -1,0 +1,3 @@
+- [ ] **STATE-1:** Trim stale history from persona agents/<persona>/state.md files, keeping current context, open items and cold-start steps. Move or drop superseded notes without losing evidence that exists nowhere else.
+  Schedule alongside SDLC-1: both cut brief size (Smith measured Tank state at 26.0% and SDLC at 26.6% of the EVAL-L brief). Do not start until assigned.
+  (*Owner: Bob | Level: L2 | Trace: Smith Task 3.2 brief-size measurement; user request 2026-12-19 | Verification: each state.md keeps its Context, Current Task and Next Steps sections, open items still present, and a regenerated brief is smaller*)

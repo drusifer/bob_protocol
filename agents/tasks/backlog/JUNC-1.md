@@ -1,0 +1,3 @@
+- [ ] **JUNC-1:** Make the older `is_symlink()`-only guards also reject Windows directory junctions, which they currently follow: bobp/tools/_skill_layout.py (lines 135, 241, 535), bobp/tools/_bob_manage.py (162), bobp/tools/persona_eval_workspace.py (329).
+  Pre-existing, found by Switch (agents/switch/state.md, task-folders 1.3 review). Reuse `is_junction` from bobp/tools/_common.py. Line numbers are as of 2026-12-19. Do not start until assigned.
+  (*Owner: Neo | Level: L2 | Trace: Switch task-folders 1.3 review; SEC-026 related | Verification: `bobp make test-q ARGS="-k junction"` with a regression for each changed guard, then Switch review*)

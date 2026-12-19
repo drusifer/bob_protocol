@@ -29,7 +29,7 @@ Detailed execution procedures for all `*ora` commands.
 ## Pre-Flight Checklist (Every `*ora` Command)
 1. **Source provenance first:** Never invent facts or summarize from memory. Verify every claim directly against files, git state, or tests.
 2. **Section-scoped navigation:** Find the heading you need first, then read only that section instead of a whole long document.
-3. **Rubric hygiene invariant:** `<!-- RUBRIC-START` / `<!-- RUBRIC-END -->` blocks belong **only** inside `agents/templates/` — never leave a rubric check block inside a live artifact under `docs/` or `task.md`.
+3. **Rubric hygiene invariant:** `<!-- RUBRIC-START` / `<!-- RUBRIC-END -->` blocks belong **only** inside `agents/templates/` — never leave a rubric check block inside a live artifact under `docs/`, `task.md` or `agents/tasks/`.
 
 ## Command Procedures
 

@@ -14,4 +14,4 @@ This file serves as a consolidated index of project-wide decisions, historical c
 ## Repository Structure Memory
 - `agents/`: Contains persona-specific documentation and state.
 - `docs/`: Global documentation (PRD, Architecture, etc.).
-- `task.md`: Single source of truth for the current sprint (maintained by Mouse).
+- `task.md`, `agents/tasks/`: task board index and one file per task (maintained by Mouse).

@@ -29,6 +29,7 @@ SUBCOMMANDS = {
     "make": "bobp.tools.make",
     "merge": "bobp.tools.merge",
     "persona-eval": "bobp.tools.persona_eval",
+    "tasks": "bobp.tools.tasks",
     "tldr": "bobp.tools.tldr",
     "trace-annotate": "bobp.tools.trace_annotate",
     "install": "bobp.tools.bob_install",

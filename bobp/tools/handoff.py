@@ -9,39 +9,9 @@ from jinja2 import Environment, StrictUndefined, TemplateError
 
 from ._common import SafeIOError, find_project_root, printable
 from ._initialization import ROLES, load_initialization, read_source
-
-TASK = re.compile(r'^[-*] \[[ xX]\] \*\*([^*\r\n]+):\*\*')
-PLACEHOLDER = re.compile(r'TODO\[[^\]]*\]')
-
-
-def validate_task(task: dict, persona: str) -> None:
-    """Validate mechanical template fields, leaving subjective review to personas."""
-    text, task_id = task['text'], task['id']
-    if PLACEHOLDER.search(task_id):
-        raise ValueError(f'{task_id}: placeholder task ID')
-    blocks = list(re.finditer(r'\(\*Owner:.*?\*\)', text, re.DOTALL))
-    if len(blocks) != 1:
-        raise ValueError(f'{task_id}: expected exactly one Owner/Level/Trace/Verification block')
-    block = blocks[0]
-    description = TASK.sub('', text[:block.start()], count=1).strip()
-    if not description or PLACEHOLDER.search(description):
-        raise ValueError(f'{task_id}: missing or placeholder description')
-    fields_text = block.group()[2:-2]
-    markers = list(re.finditer(r'(?:^|\|[ \t]*)(Owner|Level|Trace|Verification):[ \t]*', fields_text))
-    fields = {}
-    for index, marker in enumerate(markers):
-        key = marker.group(1)
-        if key in fields:
-            raise ValueError(f'{task_id}: duplicate {key}')
-        end = markers[index + 1].start() if index + 1 < len(markers) else len(fields_text)
-        fields[key] = fields_text[marker.end():end].strip()
-    for key in ('Owner', 'Level', 'Trace', 'Verification'):
-        if not fields.get(key) or PLACEHOLDER.search(fields[key]):
-            raise ValueError(f'{task_id}: missing or placeholder {key}')
-    if fields['Owner'].lower() not in ROLES or fields['Owner'].lower() != persona:
-        raise ValueError(f'{task_id}: Owner must match recipient {persona}')
-    if re.fullmatch(r'L[1-4](?:[ \t]+[—–-][ \t]+.+)?', fields['Level']) is None:
-        raise ValueError(f'{task_id}: Level must be L1-L4')
+from ._task_board import (
+    board_index, check_position, folder_brief, has_placeholder, scan, unique_keys, validate_task,
+)
 
 
 def loop_context(board: str, ids: list[str]) -> dict[str, dict]:
@@ -50,16 +20,8 @@ def loop_context(board: str, ids: list[str]) -> dict[str, dict]:
     if len(blocks) != 1:
         raise ValueError('task.md requires exactly one bobp-handoff metadata block')
 
-    def unique(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError(f'Duplicate metadata key: {key}')
-            result[key] = value
-        return result
-
     try:
-        data = json.loads(blocks[0], object_pairs_hook=unique)
+        data = json.loads(blocks[0], object_pairs_hook=unique_keys)
     except RecursionError as exc:
         raise ValueError('Handoff metadata JSON nesting is too deep') from exc
     if not isinstance(data, dict) or type(data.get('version')) is not int or data['version'] != 1:
@@ -72,19 +34,13 @@ def loop_context(board: str, ids: list[str]) -> dict[str, dict]:
         item = tasks.get(task_id)
         if not isinstance(item, dict) or not {'loop', 'step', 'output', 'next'} <= item.keys():
             raise ValueError(f'Missing metadata for task: {task_id}')
-        if any(not isinstance(item[key], str) or not item[key].strip() for key in ('step', 'output')):
-            raise ValueError(f'Invalid step/output for task: {task_id}')
-        if item['next'] is not None and (not isinstance(item['next'], str) or not item['next'].strip()):
-            raise ValueError(f'Invalid next gate for task: {task_id}')
-        for field in ('step', 'output', 'next'):
-            if item[field] is not None and PLACEHOLDER.search(item[field]):
-                raise ValueError(f'{task_id}: placeholder {field}')
+        check_position(task_id, item)
         kind = None
         if item['loop'] is None:
             if item['step'] != 'standalone':
                 raise ValueError(f'Standalone task needs standalone step: {task_id}')
         else:
-            if isinstance(item['loop'], str) and PLACEHOLDER.search(item['loop']):
+            if isinstance(item['loop'], str) and has_placeholder(item['loop']):
                 raise ValueError(f'{task_id}: placeholder loop')
             if not isinstance(item['loop'], str) or not isinstance(loops.get(item['loop']), dict):
                 raise ValueError(f'Unknown loop for task: {task_id}')
@@ -101,37 +57,7 @@ def loop_context(board: str, ids: list[str]) -> dict[str, dict]:
 
 def select_tasks(board: str, ids: list[str]) -> list[dict[str, str]]:
     """Match definition labels, never inline mentions or ID prefixes."""
-    lines = board.splitlines(keepends=True)
-    definitions: dict[str, list[str]] = {}
-    current: str | None = None
-    body: list[str] = []
-    fence = None
-
-    def finish() -> None:
-        if current is not None:
-            definitions.setdefault(current, []).append(''.join(body))
-
-    for line in lines:
-        fence_match = re.match(r'^ {0,3}(`{3,}|~{3,})', line)
-        if fence_match:
-            token = fence_match.group(1)
-            if fence is None:
-                finish()
-                current, body = None, []
-                fence = token
-            elif token[0] == fence[0] and len(token) >= len(fence):
-                fence = None
-            continue
-        if fence is not None:
-            continue
-        match = TASK.match(line)
-        if match or (line.strip() and not line[0].isspace()):
-            finish()
-            current = match.group(1) if match else None
-            body = []
-        if current is not None:
-            body.append(line)
-    finish()
+    definitions = scan(board)[0]
     selected = []
     for task_id in dict.fromkeys(ids):
         matches = definitions.get(task_id, [])
@@ -147,14 +73,20 @@ def build_brief(root: Path, persona: str, ids: list[str]) -> str:
     if persona not in ROLES:
         raise ValueError(f'Unknown persona: {persona}')
     board = read_source(root, 'task.md')
-    tasks = select_tasks(board, ids)
-    for task in tasks:
-        validate_task(task, persona)
-    contexts = loop_context(board, ids)
-    for task in tasks:
-        task['context'] = contexts[task['id']]
+    index = board_index(board)
+    if index is None:
+        tasks = select_tasks(board, ids)
+        for task in tasks:
+            validate_task(task, persona)
+        contexts = loop_context(board, ids)
+        for task in tasks:
+            task['context'] = contexts[task['id']]
+        selected = dict(tasks=tasks, sprint_context=None, phase_contexts=[])
+    else:
+        selected = folder_brief(root, index['sprint'], persona, ids)
+    tasks = selected['tasks']
     sources = load_initialization(root, persona)
-    for kind in dict.fromkeys(context['kind'] for context in contexts.values() if context['kind']):
+    for kind in dict.fromkeys(task['context']['kind'] for task in tasks if task['context']['kind']):
         path = f'.agents/skills/{kind}/SKILL.md'
         if not any(source['path'] == path for source in sources):
             sources.append(dict(path=path, text=read_source(root, path)))
@@ -164,10 +96,9 @@ def build_brief(root: Path, persona: str, ids: list[str]) -> str:
     )
     return environment.from_string(template).render(
         persona=persona.title(), project_root=str(root),
-        task_ids=[task['id'] for task in tasks], tasks=tasks, sources=sources,
+        task_ids=[task['id'] for task in tasks], folder=index is not None, sources=sources,
+        **selected,
     )
-
-
 
 
 def main() -> None:

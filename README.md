@@ -11,6 +11,7 @@ needed to scaffold the framework into any project.
 
 ## Contents
 
+- [Task board](#task-board)
 - [Persona handoff briefs](#persona-handoff-briefs)
 - [Install](#install)
 - [What's in here](#whats-in-here)
@@ -19,24 +20,44 @@ needed to scaffold the framework into any project.
 - [Documentation and guides](#documentation-and-guides)
 - [License](#license)
 
+## Task board
+
+Root `task.md` is a short index; each task is its own file, so an agent reads its assigned task instead of the whole board.
+
+```text
+task.md                      index only
+agents/tasks/
+  <sprint>/sprint.md         goal, tier, branch, rules binding every task
+  <sprint>/phase-<n>-<slug>/ phase.md and one <ID>.md per task
+  adhoc/                     Bloop tasks
+  backlog/                   unscheduled or blocked tasks
+```
+
+The checkbox in a task file is its only completion status. `bobp tasks` prints the board and reports malformed or duplicate tasks. Task IDs are file names (no spaces), unique across the active sprint, `adhoc/` and `backlog/`.
+
+**Existing projects:** a single-file `task.md` (one without a `bobp-board` fence) keeps working unchanged, including quoted IDs with spaces in `bobp handoff`. `bobp install` and `bobp update` never create, move or edit `task.md` or `agents/tasks/`. Mouse converts a legacy board only at a sprint boundary or when you ask, after archiving a copy under `docs/sprints/`.
+
 ## Persona handoff briefs
 
-For startup without a task assignment, run `bobp init` for the Bob conductor or `bobp init neo` for a persona worker. The packaged init template embeds the same complete installed initialization sources used by handoff, without requiring `task.md`. Consume stdout in full; do not rerun init or reread embedded sources merely to initialize. Apply remaining logging/state/greeting actions afterward. Conductors pass `bobp init <persona>` stdout verbatim to warm-booted workers; workers return ready without spawning agents. The CLI only renders text, with diagnostics on stderr and empty stdout on failure. It performs no setup, logging, dispatch or tests. Explicit unpack/resume still uses unpack recovery.
+For startup without a task assignment, run `bobp init` for the Bob conductor or `bobp init neo` for a persona worker. The packaged init template embeds the same complete installed initialization sources used by handoff, without requiring a task board. Consume stdout in full; do not rerun init or reread embedded sources merely to initialize. Apply remaining logging/state/greeting actions afterward. Conductors pass `bobp init <persona>` stdout verbatim to warm-booted workers; workers return ready without spawning agents. The CLI only renders text, with diagnostics on stderr and empty stdout on failure. It performs no setup, logging, dispatch or tests. Explicit unpack/resume still uses unpack recovery.
 
 Selected tasks must have a unique exact checkbox ID, a concrete nonempty description, and one metadata block with nonempty Owner, Level (L1–L4, optional explanation), Trace, and Verification fields. Each field must occur once, placeholders must be resolved, and Owner must match the recipient persona. The command fails with task/field-specific stderr and empty stdout when structure or loop context is invalid. Unselected historical tasks are not structurally graded; deterministic checks do not replace review rubrics.
 
-Mouse records each task's loop, current step, expected output, and next gate in one `bobp-handoff` JSON fence in `task.md`, following `agents/templates/_template_task.md`. Explicit standalone entries use a null loop. The CLI validates this metadata rather than guessing stages, and embeds the full installed loop skill for active loops. Missing or inconsistent metadata must be corrected before dispatch. Recipients also consult board-wide acceptance and phase constraints; the selected snapshots do not replace shared board context.
+Mouse records each task's loop, current step, expected output, and next gate in the task file's `bobp-handoff` JSON fence, following `agents/templates/_template_task_item.md`. Standalone tasks use a null loop. The CLI validates this metadata rather than guessing stages, and embeds the full installed loop skill for active loops. Missing or inconsistent metadata must be corrected before dispatch. The brief carries the sprint and phase context for those tasks, so recipients do not open the index or other task files.
 
-Run `bobp handoff neo HANDOFF-1` from an initialized project to render a persona assignment. Replace the example ID with one or more exact IDs on root `task.md`, all owned by the recipient; quote IDs containing spaces. Pass successful stdout verbatim as the input to the new or resumed persona subagent; send runtime deltas separately. The command renders a packaged Jinja template (`bobp/templates/handoff.md.j2`); the conductor uses the harness to dispatch the agent.
+Run `bobp handoff neo HANDOFF-1` from an initialized project to render a persona assignment. Replace the example ID with one or more exact task IDs from the board, all owned by the recipient. Pass successful stdout verbatim as the input to the new or resumed persona subagent; send runtime deltas separately. The command renders a packaged Jinja template (`bobp/templates/handoff.md.j2`); the conductor uses the harness to dispatch the agent.
 
-The brief embeds complete `AGENTS.md`, bob-init and bob-protocol skills, `agents/PROJECT.md`, `docs/SDLC.md` when present, the installed persona definition, role skill, and persona state, plus recent chat and exact selected task definitions. Initialization documents are never summarized or truncated. The board remains the source of scope. Recipients perform persona initialization and assigned work without spawning a team. A failed command must be resolved before dispatch. Initial warm-boots and Mouse planning before task IDs exist use their normal initialization/planning instructions; once Mouse registers tasks, use generated briefs for tracked assignments.
+The brief embeds complete `AGENTS.md`, bob-init and bob-protocol skills, `agents/PROJECT.md`, `docs/SDLC.md` when present, the installed persona definition, role skill, and persona state, plus recent chat, the assigned task files and their sprint and phase context. Initialization documents are never summarized or truncated. The board remains the source of scope. Recipients perform persona initialization and assigned work without spawning a team. A failed command must be resolved before dispatch. Initial warm-boots and Mouse planning before task IDs exist use their normal initialization/planning instructions; once Mouse registers tasks, use generated briefs for tracked assignments.
 
 ## Install
+
+`bobp` requires Python 3.15 or newer. Earlier published releases allowed older
+versions, so on an older Python `pip` may silently install one of those instead.
 
 From PyPI (latest release):
 
 ```bash
-uv tool install bobp   # or: pip install bobp
+uv tool install --python 3.15 bobp   # or, on Python 3.15+: pip install bobp
 bobp --help
 ```
 

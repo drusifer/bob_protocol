@@ -87,6 +87,6 @@ Read `.agents/skills/judge/SKILL.md` when running full prompt/skill evaluations.
 - **Inputs / Preconditions:** Fresh session start (for post-`/clear` cold-start recovery, invoke `/unpack` or `*unpack` via `.agents/skills/unpack/SKILL.md`; never use `/compact`).
 - **Steps:**
   1. Read and execute `.agents/skills/bob-init/SKILL.md` step by step.
-  2. Verify environment setup, read recent `agents/CHAT.md` and `task.md`, and post session readiness.
+  2. Verify environment setup, read recent `agents/CHAT.md` and the `task.md` index, and post session readiness.
 - **Output & Handoff:** Ready status posted in `CHAT.md` and `agents/bob/state.md`.
 - **When Preconditions Are Missing / Recovery:** Setup incomplete (e.g., missing `.agents/skills/` or subagents) → run `bobp install .` or `bobp update .`.

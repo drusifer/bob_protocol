@@ -410,8 +410,8 @@ class TestHookLayoutUnit(unittest.TestCase):
                 if name == "malformed_json":
                     self.assertNotIn('{"env":', msg)
 
-        # Deterministic RecursionError coverage (CPython 3.10-3.13 raises on deep JSON;
-        # newer CPythons may parse iteratively, so verify the handler directly).
+        # Deterministic RecursionError coverage: CPython may parse deep JSON
+        # iteratively instead of raising, so verify the handler directly.
         proj_rec = self._tmp_project("bad_recursion")
         (proj_rec / ".claude").mkdir()
         (proj_rec / ".claude/settings.json").write_text("{}", encoding="utf-8", newline="\n")

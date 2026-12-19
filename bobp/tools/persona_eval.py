@@ -278,7 +278,7 @@ def create_test_project(project: Path) -> None:
     project.mkdir(parents=True)
     (project / "README.md").write_text("# Persona eval fixture\n\nDisposable project for BobProtocol evaluation.\n", encoding="utf-8", newline="\n")
     (project / "pyproject.toml").write_text(
-        '[project]\nname = "bobp-persona-eval-fixture"\nversion = "0.1.0"\nrequires-python = ">=3.10"\n'
+        '[project]\nname = "bobp-persona-eval-fixture"\nversion = "0.1.0"\nrequires-python = ">=3.15"\n'
     , encoding="utf-8", newline="\n")
 
 

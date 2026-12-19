@@ -61,7 +61,7 @@ bobp chat "FIX-1 ready for verification. @Trin *qa uat FIX-1 Why: regression tes
 
 1.  **Character Limit (HARD):** Every chat message must be under **512 characters** (using UTF-8 characters).
 2.  **Elaborations ("the why?"):** All chat entries MUST include a brief explanation detailing *why* you are taking the action or proposing the handoff.
-3.  **Reference Task IDs (Do Not Redefine Scope):** For sprint tasks or multi-persona Bloobs, cite the Task ID from root `task.md` (e.g., `Task 1.1`, `FIX-1`) and report only new status, evidence, or deltas — never re-specify the task in chat. If the plan changes, route through `@Mouse *sm update <TASK_ID>` first.
+3.  **Reference Task IDs (Do Not Redefine Scope):** For sprint tasks or multi-persona Bloobs, cite the board Task ID (e.g., `S9-1.1`, `FIX-1`) and report only new status, evidence, or deltas — never re-specify the task in chat. If the plan changes, route through `@Mouse *sm update <TASK_ID>` first.
 
 ## When to Post
 

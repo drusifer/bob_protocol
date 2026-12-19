@@ -1,0 +1,3 @@
+- [ ] **EVAL-E2E:** Deferred (2026-12-10): reconsider end-to-end sprint/performance evaluation only when the user reopens it. Preserve the proposal in docs/sprints/PLAN_SPRINT_EVAL.md, including runtime/token cost concerns and baseline measurement ideas. Existing persona-level evaluations remain the current approach. No E2E implementation or live runs are authorized.
+  Mouse tracks it. Resume condition: explicit user direction. The later EVAL Enhancements sprint did not include native harness autonomy.
+  (*Owner: Mouse | Level: L1 | Trace: user deferral 2026-12-10; docs/sprints/PLAN_SPRINT_EVAL.md | Verification: user direction to resume or drop, recorded in agents/CHAT.md*)

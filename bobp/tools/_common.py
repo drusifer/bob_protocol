@@ -39,8 +39,8 @@ def printable(text: str, limit: int = 200) -> str:
 
 
 def is_junction(path) -> bool:
-    """Return True if `path` is a Windows directory junction (Python 3.12+); False elsewhere."""
-    return bool(getattr(os.path, "isjunction", lambda _p: False)(path))
+    """Return True if `path` is a Windows directory junction; False elsewhere."""
+    return os.path.isjunction(path)
 
 
 def normalize_lf(text: str) -> str:

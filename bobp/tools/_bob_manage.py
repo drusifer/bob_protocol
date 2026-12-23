@@ -29,7 +29,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import _hook_layout, _inventory, _old_makefiles, _skill_layout, _subagent_layout
+from . import _claude_skills, _hook_layout, _inventory, _old_makefiles, _skill_layout, _subagent_layout
 from ._common import (
     INVENTORY_NAME,
     find_persona_dirs,
@@ -64,6 +64,13 @@ def _exit_on_layout_error():
     """Turn a refused project tree or bad persona source into a clean stderr message."""
     try:
         yield
+    except OSError as exc:
+        print(
+            f"Error: {_skill_layout.printable(str(exc), limit=400)}\n"
+            "Skills already installed still work; fix the cause and run `bobp update` again.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     except (
         _skill_layout.SkillLayoutError,
         _subagent_layout.SubagentLayoutError,
@@ -79,6 +86,7 @@ def _preflight(target: Path, tmpl: Path, *, force: bool = False) -> None:
     with _exit_on_layout_error():
         _subagent_layout.compile_subagents(tmpl)
         _skill_layout.preflight(target)
+        _claude_skills.preflight(target)
         _subagent_layout.preflight(target)
         _hook_layout.preflight(target)
         root_plan = _skill_layout.plan_root_rules(target, tmpl)
@@ -226,9 +234,6 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat", force: bool = F
     tmpl = templates_dir()
     agents_dir = target / "agents"
     _preflight(target, tmpl, force=force)
-    previously_owned = _skill_layout.read_manifest(agents_dir)
-    previously_owned |= {name for name, _ in _skill_layout.template_skills(tmpl)}
-    previously_owned |= set(_skill_layout.persona_names(tmpl)) | set(_skill_layout.RETIRED_SKILLS)
     safe_target = _skill_layout.printable(str(target))
     if dry_run:
         action_noun = "install" if verb == "Install" else "update"
@@ -240,28 +245,26 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat", force: bool = F
             _rename_docs_folders(agents_dir)
         agents_dir.mkdir(parents=True, exist_ok=True)
 
-    actions = _skill_layout.remove_legacy_links(target, dry_run=dry_run)
+    # Order matters: everything that replaces a skill comes before anything that removes one.
+    actions = _skill_layout.replace_agents_link(target, tmpl, dry_run=dry_run)
     # In a dry run the .agents link is still there, so nothing may be looked up through it.
-    through_link = dry_run and any(a.kind == "remove" and a.path == ".agents" for a in actions)
-    actions += _skill_layout.remove_legacy_copies(target, tmpl, dry_run=dry_run)
-    actions += _skill_layout.remove_claude_skill_copies(target, previously_owned, dry_run=dry_run)
+    through_link = dry_run and bool(actions)
     # Before anything is rewritten, so that a rewrite keeps the repaired permissions.
     actions += _skill_layout.repair_permissions(
         target, _bobp_written_files(target, tmpl), dry_run=dry_run
     )
-    actions += _skill_layout.place_files(target, tmpl, dry_run=dry_run)
-    if through_link:
-        actions += [
-            _skill_layout.Action("create", f"{_skill_layout.SKILLS_DIR.as_posix()}/{name}")
-            for name, _ in _skill_layout.template_skills(tmpl)
-        ]
-    else:
-        actions += _skill_layout.remove_obsolete_skills(target, tmpl, dry_run=dry_run)
+    if not through_link:
         actions += _skill_layout.place_skills(target, tmpl, dry_run=dry_run)
+    actions += _claude_skills.expose_skills(target, tmpl, dry_run=dry_run)
+    actions += _skill_layout.place_files(target, tmpl, dry_run=dry_run)
     actions += _subagent_layout.place_subagents(target, tmpl, dry_run=dry_run)
     hook_actions = _hook_layout.place_hooks(target, dry_run=dry_run)
     actions += hook_actions
     actions += _hook_layout.place_allow_rules(target, dry_run=dry_run)
+    actions += _claude_skills.remove_retired(target, tmpl, dry_run=dry_run)
+    if not through_link:
+        actions += _skill_layout.remove_obsolete_skills(target, tmpl, dry_run=dry_run)
+    actions += _skill_layout.remove_legacy_copies(target, tmpl, dry_run=dry_run)
     actions += _skill_layout.remove_old_records(target, dry_run=dry_run)
     actions += _old_makefiles.remove_old_makefiles(target, dry_run=dry_run)
     gitignore_existed = os.path.lexists(target / ".gitignore")
@@ -281,6 +284,12 @@ def _update(target: Path, *, dry_run: bool, verb: str = "Updat", force: bool = F
         )
     root_actions = _skill_layout.place_root_rules(target, tmpl, dry_run=dry_run)
     actions += root_actions
+    # Root rule links are replaced in place above, and .agents by replace_agents_link.
+    actions += _skill_layout.remove_legacy_links(
+        target,
+        dry_run=dry_run,
+        keep=(".agents", *(name for name, _ in _skill_layout.ROOT_RULES)),
+    )
     _print_lines(_skill_layout.render(actions, dry_run=dry_run))
     replaced_roots = [a.path for a in root_actions if a.kind == "replace"]
     _print_lines(_skill_layout.root_rules_notice(replaced_roots, str(target), dry_run=dry_run))
@@ -386,7 +395,7 @@ def clean(*, dry_run: bool = False, yes: bool = False) -> None:
         sys.exit(2)
 
     print("Removing generated symlinks...")
-    links = _skill_layout.remove_legacy_links(root)
+    links = _skill_layout.remove_legacy_links(root, keep=(".agents",))  # skills must keep loading
     if links:
         _print_lines(_skill_layout.render(links))
     print("Resetting agent state files to templates...")
@@ -418,6 +427,7 @@ def diff(target: Path) -> None:
             print(f"Only in template: {rel}")
         elif normalize_lf(installed) != normalize_lf((source / "SKILL.md.txt").read_text(encoding="utf-8")):
             print(f"Files differ: {rel}")
+    _print_lines(_claude_skills.diff_skills(target, tmpl))
     _print_lines(_skill_layout.diff_root_rules(target, tmpl))
     with _exit_on_layout_error():
         _print_lines(_subagent_layout.diff_subagents(target, tmpl))

@@ -345,7 +345,7 @@ class TestSubagentFilesystemAndSafety(unittest.TestCase):
         self.assertEqual(_subagent_layout.fix_gitignore(proj), ([], ""))
         self.assertFalse(gi.exists())
 
-        gi.write_text(".claude/*\n!.claude/agents/\n", encoding="utf-8", newline="\n")
+        gi.write_text(".claude/*\n!.claude/agents/\n!.claude/skills/\n", encoding="utf-8", newline="\n")
         self.assertEqual(_subagent_layout.fix_gitignore(proj), ([], ""))
 
         gi.write_text(".codex\n", encoding="utf-8", newline="\n")

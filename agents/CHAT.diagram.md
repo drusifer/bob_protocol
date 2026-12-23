@@ -139,9 +139,22 @@ sequenceDiagram
     autonumber
     participant Bob
     participant All
-    Note over Bob,All: 📅 2026-12-22
+    participant User
+    participant Neo
+    participant Trin
+    Note over Bob,Trin: 📅 2026-12-22
     Bob->>All: "checkpoint"
     Note right of Bob: "Released bobp 0.8.0 to<br/>PyPI. Checkpoint in<br/>agents/bob/state.md.<br/>Next: await user on<br/>missing eval rewrite,<br/>release note, bobp<br/>update. Ready…"
     Bob->>All: "checkpoint"
     Note right of Bob: "Checkpoint saved in<br/>agents/bob/state.md:<br/>Claude can't discover<br/>.agents/skills, fix<br/>proposed, awaiting user.<br/>Next: user decision.<br/>Ready for…"
+    User->>All: "request"
+    Note right of User: "please please fix bobp<br/>(Claude Code can't find<br/>skills)"
+    Bob->>Neo: "handoff"
+    Note right of Bob: "@Neo *swe fix:<br/>install/update must<br/>expose skills in<br/>.claude/skills, add<br/>SessionStart init<br/>reminder. No release, no<br/>commit."
+    Neo->>All: "init"
+    Note right of Neo: "Activating Neo via<br/>harness: *swe fix skills<br/>discovery in<br/>.claude/skills +<br/>SessionStart reminder,<br/>updates must never leave<br/>skills broken, no…"
+    Neo->>Trin: "handoff"
+    Note right of Neo: "Skills fix done: update<br/>now creates<br/>.claude/skills links (34<br/>here, all load), safe<br/>ordering/swaps, no hook.<br/>Full suite 760 passed/37<br/>skippe…"
+    Bob->>All: "release"
+    Note right of Bob: "Skills fix +<br/>.claude/skills gitignore<br/>fix, committing 0.8.1<br/>and releasing per user."
 ```

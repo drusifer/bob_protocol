@@ -356,3 +356,35 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.8.0
 ---
 [<small>2026-12-22 20:44:43</small>] [**Bob**]->[**all**] *checkpoint*:
  Checkpoint saved in agents/bob/state.md: Claude can't discover .agents/skills; fix proposed, awaiting user. Next: user decision. Ready for /clear; restore with /unpack.
+
+---
+[<small>2026-12-22 20:46:56</small>] [**User**]->[**all**] *request*:
+ please please fix bobp (Claude Code can't find skills)
+
+---
+[<small>2026-12-22 20:46:56</small>] [**Bob**]->[**Neo**] *handoff*:
+ @Neo *swe fix: install/update must expose skills in .claude/skills; add SessionStart init reminder. No release, no commit.
+
+---
+[<small>2026-12-22 20:47:11</small>] [**Neo**]->[**all**] *init*:
+ Activating Neo via harness: *swe fix skills discovery in .claude/skills + SessionStart reminder; updates must never leave skills broken; no hand edits of installed files.
+
+---
+[<small>2026-12-22 20:52:55</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /var/home/drusifer/Projects/bob_protocol/build/build.out
+........................................                                 [100%]
+760 passed, 37 skipped, 467 subtests passed in 19.22s
+
+---
+[<small>2026-12-22 20:53:02</small>] [**Neo**]->[**Trin**] *handoff*:
+ Skills fix done: update now creates .claude/skills links (34 here, all load); safe ordering/swaps; no hook. Full suite 760 passed/37 skipped. Uncommitted. @Trin *qa review
+
+---
+[<small>2026-12-22 20:57:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /var/home/drusifer/Projects/bob_protocol/build/build.out
+........                                              [100%]
+8 passed, 789 deselected, 19 subtests passed in 0.27s
+
+---
+[<small>2026-12-22 20:57:30</small>] [**Bob**]->[**all**] *release*:
+ Skills fix + .claude/skills gitignore fix; committing 0.8.1 and releasing per user.

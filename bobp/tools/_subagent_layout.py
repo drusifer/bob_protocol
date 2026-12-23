@@ -494,8 +494,22 @@ def fix_gitignore(
             if top_excluded or file_excluded:
                 hidden_extras.append(rel)
 
+        # Claude Code's skill entries (.claude/skills/<name>) must be committable too.
+        sdir = ".claude/skills" if top == ".claude" else None
+        skill_excluded = [False, False]  # the skills directory, the entries in it
+        if sdir:
+            levels = (
+                {f"{top}/*", f"{top}/**", f"{top}/**/", sdir, f"{sdir}/"},
+                {f"{top}/**", f"{sdir}/*", f"{sdir}/**"},
+            )
+            for pattern, negated in rules:
+                for level, patterns in enumerate(levels):
+                    if pattern in patterns:
+                        skill_excluded[level] = not negated
+        skills_hidden = bool(sdir and (top_excluded or any(skill_excluded)))
+
         hdir_excluded = bool(hdir and any(sub_excl))
-        if not hdir_excluded and not hidden_extras:
+        if not hdir_excluded and not hidden_extras and not skills_hidden:
             continue
 
         if top_excluded:
@@ -510,6 +524,8 @@ def fix_gitignore(
                 added += [f"!{hdir}", f"!{hdir}**"]
             for rel in hidden_extras:
                 added.append(f"!{rel}")
+        if skills_hidden:
+            added += [f"!{sdir}/", f"!{sdir}/**"]
 
     rules_after = rules + _parse_gitignore_rules("\n".join(added))
     for rel in ignore_paths:

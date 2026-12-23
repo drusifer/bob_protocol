@@ -632,6 +632,8 @@ class TestHookLayoutCliIntegration(unittest.TestCase):
                 "!.claude/agents/",
                 "!.claude/agents/**",
                 "!.claude/settings.json",
+                "!.claude/skills/",
+                "!.claude/skills/**",
             ],
         )
         # Second run is idempotent.

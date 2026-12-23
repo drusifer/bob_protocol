@@ -18,7 +18,10 @@
 - Use uv run bobp: globally installed bobp predates init/handoff. No tests required for pack or unchanged code.
 
 - 2026-12-22 skills not being followed: conductor skipped `bobp init` and persona delegation (own fault). Also this checkout has no `.claude/skills/`, so Claude Code does not list the `.agents/skills/` skills (no /pack etc.). `.gitignore` line 6 (`.claude/*`) would ignore such a folder. bobp `_skill_layout.py` removes legacy `.claude/skills` links/copies. User believes the folder exists; not found here.
-- Proposed, awaiting user approval (not started): Neo implements in bobp (1) per-skill links into `.claude/skills/` created by install/update, and adjusts the cleanup code; (2) SessionStart hook running `bobp init`. No release.
+- 2026-12-22 (newest) Claude skills fix DONE and released as bobp 0.8.1: commits 16c7ce6 + 3526ac0 on main, tag v0.8.1, GitHub release; 760 passed/37 skipped (Linux). install/update create `.claude/skills/<name>` links (committed in this repo) and un-ignore them in .gitignore. PyPI publish run 51223475069 was in_progress at pack time (not confirmed published).
+- Known gaps: Windows checkout without symlinks gets plain files that update skips (delete `.claude\skills`, rerun update); no post-update load check; Windows not run; Trin never reviewed.
+- User decisions: NO SessionStart hook, do not propose it again. User wants quick, narrow fixes: no new tests or broad runs unless asked, no hand-patching installed files, `bobp update` must leave skills working.
+- Unanswered idea (user noted agents/subagents skip reading instructions): `skills:` frontmatter in .claude/agents + `@agents/PROJECT.md` import; user said "just fix the claude skills".
 
 ## Current Task
 - Task folders sprint COMPLETE (2026-12-19); user authorized commit and push to main via /pack. User also set the package floor to Python >=3.15. Final: Trin PASS (732 passed/51 skipped/467 subtests, Windows), Switch no blockers/no secrets, Morpheus (task folders only) and Smith APPROVE. Unverified: Linux, setup-python 3.15 on a real runner, installed-wheel check on the final code, persona evals. Follow-ups in agents/tasks/backlog/ (`uv run bobp tasks`); user interest next: SDLC-1 + STATE-1. Task-ID pointers to task.md below now live in the backlog.
@@ -32,7 +35,7 @@
 - No tests, delegated work, reviews, Make ownership or processes currently active. Do not reopen completed correction cycles.
 
 ## Next Steps
-NOW (2026-12-22): 0.8.0 release is done. Uncommitted: agents/CHAT.md and agents/bob/state.md (commit only if asked). Also uncommitted: agents/CHAT.diagram.md. Await the user on: approval for the Claude skills fix (see Context), the missing eval rewrite's location, a Python 3.15 release-note line, and `bobp update`. Items below are older background.
+NOW (2026-12-22): 0.8.1 released on GitHub. PyPI publish run 51223475069 completed successfully (checked after checkpoint); nothing to recheck. Uncommitted: agents/CHAT.md, CHAT.diagram.md, bob/state.md, neo/state.md (commit only if asked). Then await the user. Items below are older background.
 0. Check `git log` / origin/main for the task-folder commit. Then await the user on SDLC-1 (role SDLC files; see backlog) and STATE-1. The EVAL steps below are older; their board is now agents/tasks/backlog/.
 1. After /clear run /unpack (or *unpack), reading this state, recent agents/CHAT.md, agents/PROJECT.md and root task.md. Skip fresh warm-up and unchanged tests.
 2. Read docs/BENCHMARK.md and agents/cypher/EVAL-15-disposition.md for delivered behavior and exact acceptance limits. Read agents/tank/eval-conformance-p2-result.md for Linux prerequisites and retained commands; passing simulations/skips does not complete containment acceptance.

@@ -157,4 +157,8 @@ sequenceDiagram
     Note right of Neo: "Skills fix done: update<br/>now creates<br/>.claude/skills links (34<br/>here, all load), safe<br/>ordering/swaps, no hook.<br/>Full suite 760 passed/37<br/>skippe…"
     Bob->>All: "release"
     Note right of Bob: "Skills fix +<br/>.claude/skills gitignore<br/>fix, committing 0.8.1<br/>and releasing per user."
+    Neo->>All: "checkpoint"
+    Note right of Neo: "Checkpoint saved in<br/>agents/neo/state.md:<br/>skills fix shipped in<br/>0.8.1 (PyPI awaits user<br/>approval), plain-file<br/>repair and load-check<br/>not done…"
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Packed. 0.8.1 released<br/>on GitHub, PyPI run was<br/>in progress. Neo and Bob<br/>state saved. Next:<br/>confirm publish. /clear<br/>then /unpack."
 ```

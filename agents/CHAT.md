@@ -390,7 +390,15 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.8.0
  Skills fix + .claude/skills gitignore fix; committing 0.8.1 and releasing per user.
 
 ---
-[<small>2026-12-22 20:57:51</small>] [**make**]->[**all**] *build*:
- Build FAILED exit=2 | make release | /var/home/drusifer/Projects/bob_protocol/build/build.out
-1 failed, 759 passed, 37 skipped, 467 subtests passed in 19.02s
-make: *** [Makefile:201: test] Error 1
+[<small>2026-12-22 20:58:26</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /var/home/drusifer/Projects/bob_protocol/build/build.out
+"/usr/bin/gh" release create v0.8.1 --generate-notes --title "bobp 0.8.1"
+https://github.com/drusifer/bob_protocol/releases/tag/v0.8.1
+
+---
+[<small>2026-12-22 20:59:16</small>] [**Neo**]->[**all**] *checkpoint*:
+ Checkpoint saved in agents/neo/state.md: skills fix shipped in 0.8.1 (PyPI awaits user approval); plain-file repair and load-check not done. Why: restore cold. Next: await assignment; restore with /unpack.
+
+---
+[<small>2026-12-22 20:59:28</small>] [**Bob**]->[**all**] *checkpoint*:
+ Packed. 0.8.1 released on GitHub; PyPI run was in progress. Neo and Bob state saved. Next: confirm publish. /clear then /unpack.

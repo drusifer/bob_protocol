@@ -142,4 +142,6 @@ sequenceDiagram
     Note over Bob,All: 📅 2026-12-22
     Bob->>All: "checkpoint"
     Note right of Bob: "Released bobp 0.8.0 to<br/>PyPI. Checkpoint in<br/>agents/bob/state.md.<br/>Next: await user on<br/>missing eval rewrite,<br/>release note, bobp<br/>update. Ready…"
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Checkpoint saved in<br/>agents/bob/state.md:<br/>Claude can't discover<br/>.agents/skills, fix<br/>proposed, awaiting user.<br/>Next: user decision.<br/>Ready for…"
 ```

@@ -352,3 +352,7 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.8.0
 ---
 [<small>2026-12-22 20:42:26</small>] [**Bob**]->[**all**] *checkpoint*:
  Released bobp 0.8.0 to PyPI. Checkpoint in agents/bob/state.md. Next: await user on missing eval rewrite, release note, bobp update. Ready for /clear; restore with /unpack.
+
+---
+[<small>2026-12-22 20:44:43</small>] [**Bob**]->[**all**] *checkpoint*:
+ Checkpoint saved in agents/bob/state.md: Claude can't discover .agents/skills; fix proposed, awaiting user. Next: user decision. Ready for /clear; restore with /unpack.

@@ -1,6 +1,8 @@
 # Agent State — Bob / Conductor
 
 ## Context
+- 2026-12-22 (newest; supersedes older publication/push notes below): released bobp 0.8.0, confirmed on PyPI (requires Python >=3.15). Commit 805438b on main, tag v0.8.0, parse5 8.1.1 override (GHSA-wp8c-jm64-5g84); security scan passed, 746 passed/37 skipped on Linux. GitHub release notes are only a compare link, no mention of the 3.15 floor (user offered a line, not answered). `bobp update` not run (repo set up with 0.7.1). uv-managed Python 3.15.2 installed for this Linux machine.
+- Open question: user believes a rewrite of the evals without Promptfoo is on an unmerged branch. Not found: no unmerged branch on origin or locally, no stash/worktree/orphan commit, no other clone under ~/Projects. main still runs Promptfoo (Jev only grades). May be on another machine, cloud session, other remote or repo.
 - Publication update: user explicitly authorized commit and push after pack. Publishing the reviewed EVAL working tree with existing validation; Linux acceptance remains HOLD. On recovery check git log/status and origin/main for the resulting commit rather than treating the historical no-commit notes below as current authorization.
 - Packed 2026-12-19 at user's explicit $pack after EVAL delivery and discussion of surprises.
 - User objective: compare latest versus historical Bobp agent versions using the SAME Promptfoo evaluator across model configurations; correctness gates rankings; three separate axes are SAST quality (higher), total tokens (lower), and elapsed time (lower). Count conductor/persona/review/repair work; preserve repeats and immutable comparison identities. No combined scalar score chosen.
@@ -27,6 +29,7 @@
 - No tests, delegated work, reviews, Make ownership or processes currently active. Do not reopen completed correction cycles.
 
 ## Next Steps
+NOW (2026-12-22): 0.8.0 release is done. Uncommitted: agents/CHAT.md and agents/bob/state.md (commit only if asked). Await the user on: the missing eval rewrite's location, a Python 3.15 release-note line, and `bobp update`. Items below are older background.
 0. Check `git log` / origin/main for the task-folder commit. Then await the user on SDLC-1 (role SDLC files; see backlog) and STATE-1. The EVAL steps below are older; their board is now agents/tasks/backlog/.
 1. After /clear run /unpack (or *unpack), reading this state, recent agents/CHAT.md, agents/PROJECT.md and root task.md. Skip fresh warm-up and unchanged tests.
 2. Read docs/BENCHMARK.md and agents/cypher/EVAL-15-disposition.md for delivered behavior and exact acceptance limits. Read agents/tank/eval-conformance-p2-result.md for Linux prerequisites and retained commands; passing simulations/skips does not complete containment acceptance.

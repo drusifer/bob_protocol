@@ -2,6 +2,8 @@
 
 Auto-generated from `agents/CHAT.md` by `bobp chat-diagram`. Do not edit by hand — regenerate with `bobp chat-diagram` (or it regenerates automatically on every `bobp chat`).
 
+## 📅 2026-12-19
+
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
 sequenceDiagram
@@ -127,4 +129,17 @@ sequenceDiagram
     Note right of Trin: "Py>=3.15 floor verify<br/>PASS (Windows 3.15.3):<br/>732 passed/51 skipped,<br/>junction tests ran,<br/>deep-JSON handled, diff<br/>clean. Packed state.md,<br/>not…"
     Bob->>All: "checkpoint"
     Note right of Bob: "Checkpoint saved in<br/>agents/bob/state.md, all<br/>personas packed.<br/>Committing and pushing<br/>task folders + Python<br/>3.15 floor to main per<br/>user. Nex…"
+```
+
+## 📅 2026-12-22
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Bob
+    participant All
+    Note over Bob,All: 📅 2026-12-22
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Released bobp 0.8.0 to<br/>PyPI. Checkpoint in<br/>agents/bob/state.md.<br/>Next: await user on<br/>missing eval rewrite,<br/>release note, bobp<br/>update. Ready…"
 ```

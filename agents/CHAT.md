@@ -344,6 +344,11 @@ SKIPPED [1] tests\test_windows_portability.py:48: POSIX mode bits only
  Checkpoint saved in agents/bob/state.md; all personas packed. Committing and pushing task folders + Python 3.15 floor to main per user. Next: /clear then /unpack; SDLC-1/STATE-1 await user.
 
 ---
-[<small>2026-12-22 15:05:02</small>] [**make**]->[**all**] *build*:
- Build PASSED | make security-scan | /var/home/drusifer/Projects/bob_protocol/build/build.out
-audit gate passed at level 'high' (0 accepted advisories noted).
+[<small>2026-12-22 15:05:30</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /var/home/drusifer/Projects/bob_protocol/build/build.out
+"/usr/bin/gh" release create v0.8.0 --generate-notes --title "bobp 0.8.0"
+https://github.com/drusifer/bob_protocol/releases/tag/v0.8.0
+
+---
+[<small>2026-12-22 20:42:26</small>] [**Bob**]->[**all**] *checkpoint*:
+ Released bobp 0.8.0 to PyPI. Checkpoint in agents/bob/state.md. Next: await user on missing eval rewrite, release note, bobp update. Ready for /clear; restore with /unpack.

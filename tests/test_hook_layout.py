@@ -516,7 +516,8 @@ class TestHookLayoutCliIntegration(unittest.TestCase):
         gi_lines = (proj / ".gitignore").read_text(encoding="utf-8").splitlines()
         self.assertEqual(
             gi_lines,
-            [".claude/*", "!.claude/agents/", "!.claude/agents/**", "!.claude/settings.json"],
+            [".claude/*", "!.claude/agents/", "!.claude/agents/**", "!.claude/settings.json",
+             "!.claude/skills/", "!.claude/skills/**"],
         )
 
         # Shared harness configs must NOT appear in agents/.bobp-inventory

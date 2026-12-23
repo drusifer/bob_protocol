@@ -388,3 +388,9 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.8.0
 ---
 [<small>2026-12-22 20:57:30</small>] [**Bob**]->[**all**] *release*:
  Skills fix + .claude/skills gitignore fix; committing 0.8.1 and releasing per user.
+
+---
+[<small>2026-12-22 20:57:51</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make release | /var/home/drusifer/Projects/bob_protocol/build/build.out
+1 failed, 759 passed, 37 skipped, 467 subtests passed in 19.02s
+make: *** [Makefile:201: test] Error 1

@@ -1,0 +1,11 @@
+- [x] **IEVAL-1.1:** Implement `bobp/eval/` (`__init__.py`, `snapshot.py`, `workflow.py`, `checks.py`, `report.py`, `tasks/interval_merge.json`), swap `persona-eval` -> `eval` in `bobp/cli.py`, clean `bobp/tools/doctor.py` (lines 7, 62) and `bobp/tools/_tools.py` (`promptfoo` after caller check), delete all 7 `bobp/tools/persona_eval*.py`, entire `bobp/tools/persona_eval_assets/`, and 9 obsolete benchmark tests (`tests/test_benchmark_*.py`, `tests/test_persona_eval_benchmark.py`), and add `tests/test_eval_{snapshot,checks,workflow,cli}.py`. Confirm `inspect-ai` `0.3.298+` API shapes (`eval_set`, `mockllm/model`, `EvalLog`, `inspect view` loopback). Enforce Smith Gate 2 notes #1–#5 (clear `--snapshot` flag contract, `demo --help` exit-`0` note, `missing git` error, scenario-scoped rows, verified `inspect view` hint) and Switch Gate 2b checks #1–#7 (exact `model == "mockllm/model"` allowlist for every `--models` entry, explicit `model=` to `eval_set`, `sys.executable -I -S -c <inline_driver>` with `shell=False`/clean env/finite positive `--timeout`/output bound/guarded `killpg`/Windows `.kill()` note/≤128 KiB source/bounded `json.loads`, `git rev-parse --verify --end-of-options <ref>^{commit}` + `100644 blob` + isolated Git env, `check_dir_chain` on user paths, `printable()`, loopback `inspect view` + shell quoting, zero `inspect_ai.tool`/sandboxes, bounded `retry_attempts` & `max_repairs 0..5`, secret-free `failure_reason`).
+  (*Owner: Neo | Level: L3 | Trace: STORY-IEVAL-1..6; ADR-IEVAL-1..6; Smith Gate 2 notes #1–#5; Switch Gate 2b checks #1–#7 | Verification: `uv run bobp make test-q ARGS="tests/test_eval_snapshot.py tests/test_eval_checks.py tests/test_eval_workflow.py tests/test_eval_cli.py"` passes and `bobp eval demo --scenario good` writes `.eval` logs under `build/`*)
+
+```bobp-handoff
+{"version": 2, "loop": "phase-1", "kind": "impl", "step": "1 - implementation",
+ "output": "bobp/eval/ package, legacy deletions, cleaned cli/doctor/_tools, 4 passing test_eval_*.py suites, and confirmed inspect-ai API notes",
+ "next": "IEVAL-1.2 (Trin) and IEVAL-1.3 (Switch)"}
+```
+
+## Result
+DONE — Neo delivered `bobp/eval/`, removed legacy Promptfoo/`persona_eval*` modules/assets/tests, and fixed `D1`.

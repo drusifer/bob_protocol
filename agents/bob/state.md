@@ -1,6 +1,7 @@
 # Agent State — Bob / Conductor
 
 ## Context
+- 2026-12-23 (newest): merged origin/main (0.8.0/0.8.1) into local Inspect eval work. Local main = 4 commits ahead of origin/main, NOT pushed: 32bd009 (eval files), fda8089 (merge; conflicts in CHAT/state/SDLC resolved, CHAT.diagram regenerated, Promptfoo assets stay deleted), a0827fc (`bobp update` refuses to downgrade a newer-installed project unless `--force`; `_refuse_downgrade` in bobp/tools/_bob_manage.py, flag in bob_update.py, 2 tests). Full suite: 544 passed, 1 failed (test_windows_portability on_path: mise has no default node; fails on plain origin/main too). `bobp install --force` has no downgrade check (offered, not done). agents/CHAT.md left dirty by make posts.
 - Packed 2026-12-20 on Linux host `darius` (`Debian bookworm`/`trixie` aarch64, `HEAD 864f811`) after completing Sprint **`INSPECT_EVAL`**.
 - **Runtime rule:** Always use `uv run bobp` (local project `.venv` build). Bare `bobp` points to `/home/drusifer/.local/share/uv/tools/bobp/bin/bobp` (user explicitly declined `system-install`).
 - **User policy decisions (2026-12-20):**
@@ -46,6 +47,7 @@
   - **Tank / Owner:** optional `prune tests` in `MANIFEST.in` (32 pre-existing `tests/` entries in sdist).
 
 ## Next Steps
+NOW (2026-12-23): 1) `git status -sb`, `git log --oneline -5` (expect a0827fc on main, ahead 4). 2) Ask the user whether to push; do not push unasked. 3) Ask whether to add the downgrade check to `bobp install --force`, and whether to fix the mise node default (`mise use -g node@24.24.0`) for the portability test. 4) No persona subagents were warm; nothing else to relay.
 NOW (2026-12-22): 0.8.1 released on GitHub. PyPI publish run 51223475069 completed successfully (checked after checkpoint); nothing to recheck. Uncommitted: agents/CHAT.md, CHAT.diagram.md, bob/state.md, neo/state.md (commit only if asked). Then await the user. Items below are older background.
 1. After `/clear`, run `/unpack` (or `*unpack`). Read this file, tail of `agents/CHAT.md`, `agents/PROJECT.md`, and run `uv run bobp tasks` (no tests needed on unpack).
 2. Inspect `git status --short` (expect `HEAD 864f811` with the uncommitted `INSPECT_EVAL` changes listed above) and review `agents/cypher/IEVAL-3.3-launch.md` for full sprint summary and follow-ups.

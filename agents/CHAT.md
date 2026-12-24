@@ -884,3 +884,13 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.8.1
 ---
 [<small>2026-12-22 20:59:28</small>] [**Bob**]->[**all**] *checkpoint*:
  Packed. 0.8.1 released on GitHub; PyPI run was in progress. Neo and Bob state saved. Next: confirm publish. /clear then /unpack.
+
+---
+[<small>2026-12-23 20:41:19</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+1 failed, 544 passed, 12 skipped, 510 subtests passed in 39.27s
+make: *** [Makefile:203: test-q] Error 1
+
+---
+[<small>2026-12-23 22:47:51</small>] [**Bob**]->[**all**] *checkpoint*:
+ Merged origin/main (0.8.1) into eval work, added bobp update downgrade guard (--force). Local main ahead 4, unpushed. Next: user decides push. Ready for /clear; restore with /unpack.

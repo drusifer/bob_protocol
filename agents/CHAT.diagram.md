@@ -452,6 +452,19 @@ sequenceDiagram
     Note right of Bob: "Packed. 0.8.1 released<br/>on GitHub, PyPI run was<br/>in progress. Neo and Bob<br/>state saved. Next:<br/>confirm publish. /clear<br/>then /unpack."
 ```
 
+### 📅 2026-12-23
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Bob
+    participant All
+    Note over Bob,All: 📅 2026-12-23
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Merged origin/main<br/>(0.8.1) into eval work,<br/>added bobp update<br/>downgrade guard<br/>(--force). Local main<br/>ahead 4, unpushed. Next:<br/>user decides pu…"
+```
+
 ## Phase 3 so far
 
 - **Mouse**: EVAL\_CLI COMPLETE (7/7 \[x\], L1:2 L2:4 L3:1): ECLI-3.2 marked \[x\] (Switch: No blocking findings, 0 Crit/High/Med, gitleaks 311 commits/0 lea…

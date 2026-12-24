@@ -313,6 +313,8 @@ sequenceDiagram
 
 Phase 3: Sprint closeout (IEVAL-3.1, IEVAL-3.2, IEVAL-3.3)
 
+### 📅 2026-12-20
+
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
 sequenceDiagram
@@ -418,8 +420,40 @@ sequenceDiagram
     Note right of Neo: "Fixed 3 live eval<br/>findings in<br/>bobp/eval/workspace.py:<br/>seeded docs/SDLC.md (if<br/>absent) &<br/>agents/PROJECT.md,<br/>framed default prompt<br/>for autono…"
 ```
 
+### 📅 2026-12-22
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Bob
+    participant All
+    participant User
+    participant Neo
+    participant Trin
+    Note over Bob,Trin: 📅 2026-12-22
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Released bobp 0.8.0 to<br/>PyPI. Checkpoint in<br/>agents/bob/state.md.<br/>Next: await user on<br/>missing eval rewrite,<br/>release note, bobp<br/>update. Ready…"
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Checkpoint saved in<br/>agents/bob/state.md:<br/>Claude can't discover<br/>.agents/skills, fix<br/>proposed, awaiting user.<br/>Next: user decision.<br/>Ready for…"
+    User->>All: "request"
+    Note right of User: "please please fix bobp<br/>(Claude Code can't find<br/>skills)"
+    Bob->>Neo: "handoff"
+    Note right of Bob: "@Neo *swe fix:<br/>install/update must<br/>expose skills in<br/>.claude/skills, add<br/>SessionStart init<br/>reminder. No release, no<br/>commit."
+    Neo->>All: "init"
+    Note right of Neo: "Activating Neo via<br/>harness: *swe fix skills<br/>discovery in<br/>.claude/skills +<br/>SessionStart reminder,<br/>updates must never leave<br/>skills broken, no…"
+    Neo->>Trin: "handoff"
+    Note right of Neo: "Skills fix done: update<br/>now creates<br/>.claude/skills links (34<br/>here, all load), safe<br/>ordering/swaps, no hook.<br/>Full suite 760 passed/37<br/>skippe…"
+    Bob->>All: "release"
+    Note right of Bob: "Skills fix +<br/>.claude/skills gitignore<br/>fix, committing 0.8.1<br/>and releasing per user."
+    Neo->>All: "checkpoint"
+    Note right of Neo: "Checkpoint saved in<br/>agents/neo/state.md:<br/>skills fix shipped in<br/>0.8.1 (PyPI awaits user<br/>approval), plain-file<br/>repair and load-check<br/>not done…"
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Packed. 0.8.1 released<br/>on GitHub, PyPI run was<br/>in progress. Neo and Bob<br/>state saved. Next:<br/>confirm publish. /clear<br/>then /unpack."
+```
+
 ## Phase 3 so far
 
-- **Switch**: ECLI-3.2: security gate (phase 3): No blocking findings. security-scan EXIT 0 (gitleaks 311c/0 leaks, pip-audit high 11 --extra dev pkgs/0…
 - **Mouse**: EVAL\_CLI COMPLETE (7/7 \[x\], L1:2 L2:4 L3:1): ECLI-3.2 marked \[x\] (Switch: No blocking findings, 0 Crit/High/Med, gitleaks 311 commits/0 lea…
 - **Neo**: Fixed 3 live eval findings in bobp/eval/workspace.py: seeded docs/SDLC.md (if absent) &amp; agents/PROJECT.md, framed default prompt for autono…
+- **Neo**: Skills fix done: update now creates .claude/skills links (34 here, all load), safe ordering/swaps, no hook. Full suite 760 passed/37 skippe…

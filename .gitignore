@@ -3,7 +3,6 @@
 .history
 # User-specific Claude Code config (keep .claude/agents/ tracked, ignore local settings/worktrees/cache)
 .claude.json
-.claude/*
 !.claude/agents/
 # Python virtual environment
 .venv/
@@ -31,3 +30,4 @@ node_modules/
 package-lock.json
 !bobp/tools/persona_eval_assets/package-lock.json
 !.claude/settings.json
+.claude/settings.local.json

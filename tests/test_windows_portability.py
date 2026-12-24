@@ -535,7 +535,9 @@ class JunctionSamestatAndHygieneTests(unittest.TestCase):
                     mock.patch.object(_bob_manage._skill_layout, "read_manifest", return_value=set()), \
                     mock.patch.object(_bob_manage._skill_layout, "remove_legacy_links", return_value=[]), \
                     mock.patch.object(_bob_manage._skill_layout, "remove_legacy_copies", return_value=[]), \
-                    mock.patch.object(_bob_manage._skill_layout, "remove_claude_skill_copies", return_value=[]), \
+                    mock.patch.object(_bob_manage._skill_layout, "replace_agents_link", return_value=[]), \
+                    mock.patch.object(_bob_manage._claude_skills, "expose_skills", return_value=[]), \
+                    mock.patch.object(_bob_manage._claude_skills, "remove_retired", return_value=[]), \
                     mock.patch.object(_bob_manage._skill_layout, "repair_permissions", return_value=[]), \
                     mock.patch.object(_bob_manage._skill_layout, "place_files", return_value=[]), \
                     mock.patch.object(_bob_manage._skill_layout, "remove_obsolete_skills", return_value=[]), \

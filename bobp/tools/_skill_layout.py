@@ -12,9 +12,9 @@ TLDR:
     the project's own and are not touched. Personas are compiled into harness
     subagents; their memory (state.md, lessons, ...) stays in agents/<persona>/.
 
-    remove_legacy_links(), remove_legacy_copies() and remove_claude_skill_copies()
-    delete artifacts earlier bobp versions left behind; nothing is moved or
-    converted. place_files() installs every other packaged file under agents/ and
+    remove_legacy_links() and remove_legacy_copies() delete artifacts earlier
+    bobp versions left behind; update runs them only after the replacements are
+    in place. place_files() installs every other packaged file under agents/ and
     deletes the ones no longer shipped. What was installed is recorded in
     agents/.bobp-inventory (see _inventory).
     Only memory files (MEMORY_FILES) are never overwritten.
@@ -30,6 +30,7 @@ import os
 import re
 import shutil
 import stat
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,9 +47,10 @@ from ._common import (
 )
 
 SKILLS_DIR = Path(".agents") / "skills"
-# Where Claude Code itself looks. Older bobp versions linked skills here, and an
-# unreleased intermediate layout placed real copies here; both are cleaned up.
+# Where Claude Code itself looks; _claude_skills gives each skill an entry there.
 CLAUDE_SKILLS_DIR = Path(".claude") / "skills"
+# Staging and replaced entries while skills are swapped (outside the skills directory).
+SCRATCH_NAME = ".bobp-tmp"
 # The project's own memory: created from the package when missing, never overwritten.
 MEMORY_FILES = frozenset({"state.md", "lessons.md", "memory.md", "CHAT.md", "CHAT.diagram.md"})
 # Skills earlier versions shipped that are neither skills nor personas now.
@@ -165,6 +167,8 @@ def preflight(project: Path) -> None:
     dot_agents = project / SKILLS_DIR.parent
     if not (dot_agents.is_symlink() and _points_into_agents(dot_agents, project)):
         _check_writable_root(project)
+        check_writable(dot_agents)
+        check_writable(skills_root(project))
 
     manifest = agents_dir / INVENTORY_NAME
     try:
@@ -236,12 +240,56 @@ def _relative(project: Path, path: Path) -> str:
     return path.relative_to(project).as_posix()
 
 
-def _remove_path(path: Path) -> None:
+def remove_path(path: Path) -> None:
     """Delete whatever is at `path`; a symlink is removed itself, never followed."""
     if path.is_symlink() or not path.is_dir():
         path.unlink(missing_ok=True)
     else:
         shutil.rmtree(path)
+
+
+def check_writable(path: Path) -> None:
+    """Refuse up front a directory that exists but cannot be written."""
+    if path.is_dir() and not path.is_symlink() and not os.access(path, os.W_OK | os.X_OK):
+        raise SkillLayoutError(f"{printable(str(path))} is not writable; no files were modified.")
+
+
+def scratch_dir(root: Path) -> Path:
+    """A new empty directory under `root`, so stale leftovers never get in the way."""
+    if root.is_symlink():
+        root.unlink()
+    root.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(dir=root))
+
+
+def discard_scratch(root: Path) -> None:
+    if root.is_symlink():
+        root.unlink()
+    else:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def swap_in(staging: Path, dest: Path, scratch: Path) -> None:
+    """Put `staging` at `dest`, keeping what was there until the new entry is in place.
+
+    Two renames: if the second fails or is interrupted the old entry is renamed
+    back. Only killing the process between them leaves `dest` missing, and the
+    next update recreates it.
+    """
+    aside = scratch_dir(scratch) / dest.name
+    try:
+        if os.path.lexists(dest):
+            replace_with_retry(dest, aside)
+        replace_with_retry(staging, dest)
+    except BaseException:
+        if not os.path.lexists(dest) and os.path.lexists(aside):
+            os.replace(aside, dest)
+        raise
+
+
+def discard(path: Path, scratch: Path) -> None:
+    """Remove `path` whole: rename it away first, so it is never left half deleted."""
+    replace_with_retry(path, scratch_dir(scratch) / path.name)
 
 
 def _file_matches(path: Path, data: bytes) -> bool:
@@ -272,7 +320,7 @@ def _skill_file_matches(dest: Path, src: Path) -> bool:
     return file_matches_lf(dest, expected_text, max_bytes=max(MAX_AGENTS_MD_BYTES, len(raw) * 2))
 
 
-def _skill_matches(src: Path, dest: Path) -> bool:
+def skill_matches(src: Path, dest: Path) -> bool:
     """True if the installed skill matches the packaged one (CRLF-normalised for text, no links)."""
     if dest.is_symlink() or not dest.is_dir():
         return False
@@ -294,11 +342,17 @@ def _skill_matches(src: Path, dest: Path) -> bool:
 
 
 def place_skills(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
-    """Make every packaged skill under .agents/skills/ match the package."""
+    """Make every packaged skill under .agents/skills/ match the package.
+
+    Every changed skill is built in full before the first one is swapped in, so
+    a failure while writing (disk full, permissions) changes nothing.
+    """
     root = _check_writable_root(project)
+    scratch = root.parent / SCRATCH_NAME
     agents_dir = project / "agents"
     installed: "set[str]" = set()
     actions: "list[Action]" = []
+    changed: "list[tuple[Path, Path]]" = []
 
     for name, src in template_skills(tmpl):
         if not valid_name(name):
@@ -306,23 +360,30 @@ def place_skills(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Acti
             continue
         dest = root / name
         installed.add(name)
-        if _skill_matches(src, dest):
+        if skill_matches(src, dest):
             continue
         actions.append(
             Action("replace" if os.path.lexists(dest) else "create", _relative(project, dest))
         )
-        if dry_run:
-            continue
+        changed.append((src, dest))
 
-        root.mkdir(parents=True, exist_ok=True)
-        staging = root / f".{name}.bobp-new"
-        _remove_path(staging)
-        build_skill(src, staging)
-        _remove_path(dest)
-        replace_with_retry(staging, dest)
-
-    if not dry_run and agents_dir.is_dir():
-        write_manifest(agents_dir, installed)
+    if dry_run:
+        return actions
+    try:
+        staged = []
+        for src, dest in changed:
+            staging = scratch_dir(scratch) / dest.name
+            build_skill(src, staging)
+            staged.append((staging, dest))
+        # Recorded before the swap, so an interrupted run never loses track of a skill.
+        if agents_dir.is_dir():
+            write_manifest(agents_dir, read_manifest(agents_dir) | installed)
+        if staged:
+            root.mkdir(parents=True, exist_ok=True)
+        for staging, dest in staged:
+            swap_in(staging, dest, scratch)
+    finally:
+        discard_scratch(scratch)
     return actions
 
 
@@ -339,7 +400,12 @@ def remove_obsolete_skills(project: Path, tmpl: Path, dry_run: bool = False) -> 
             continue
         actions.append(Action("remove", _relative(project, dest), "no longer a bobp skill"))
         if not dry_run:
-            _remove_path(dest)
+            discard(dest, root.parent / SCRATCH_NAME)
+    if not dry_run:
+        discard_scratch(root.parent / SCRATCH_NAME)
+        agents_dir = project / "agents"
+        if agents_dir.is_dir():
+            write_manifest(agents_dir, read_manifest(agents_dir) & packaged)
     return actions
 
 
@@ -356,8 +422,57 @@ LEGACY_LINKS = (
 )
 
 
-def remove_legacy_links(project: Path, dry_run: bool = False) -> "list[Action]":
+def replace_agents_link(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Action]":
+    """Turn an old `.agents -> agents` link into a real directory without losing a skill.
+
+    The new .agents/ is built next to the link first. Project skills that were
+    visible through the link stay where they are and are linked (or copied) in.
+    """
+    link = project / SKILLS_DIR.parent
+    staging = project / f"{SKILLS_DIR.parent}.bobp-new"
+    if not dry_run and not os.path.lexists(link) and staging.is_dir() and not staging.is_symlink():
+        os.rename(staging, link)  # finish an interrupted conversion
+    if not (link.is_symlink() and _points_into_agents(link, project)):
+        return []
+    shipped = template_skills(tmpl)
+    actions = [Action("remove", _relative(project, link), "legacy link")]
+    actions += [Action("create", f"{SKILLS_DIR.as_posix()}/{name}") for name, _ in shipped]
+    if dry_run:
+        return actions
+
+    original = os.readlink(link)
+    old = Path(os.path.normpath(os.path.join(os.path.abspath(project), original))) / "skills"
+    remove_path(staging)
+    new_skills = staging / SKILLS_DIR.name
+    new_skills.mkdir(parents=True)
+    for name, src in shipped:
+        build_skill(src, new_skills / name)
+    skip = {name for name, _ in shipped} | set(persona_names(tmpl)) | set(RETIRED_SKILLS)
+    for child in sorted(old.iterdir()) if old.is_dir() else []:
+        if child.name in skip or not (child / "SKILL.md").is_file():
+            continue
+        try:
+            target = os.path.relpath(child, os.path.abspath(project / SKILLS_DIR))
+            os.symlink(target, new_skills / child.name, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            shutil.copytree(child, new_skills / child.name)
+    try:
+        link.unlink()
+        os.rename(staging, link)
+    except BaseException:
+        if not os.path.lexists(link):
+            os.symlink(original, link, target_is_directory=True)
+        raise
+    return actions
+
+
+def remove_legacy_links(
+    project: Path, dry_run: bool = False, *, keep: "tuple[str, ...]" = ()
+) -> "list[Action]":
     """Remove the symlinks older bobp versions created; never touch anything else.
+
+    `keep` names bobp links that something else replaces in place. .claude/skills
+    belongs to _claude_skills.
 
     Real files and directories are never touched. A symlink is removed only when
     its literal target (read without following it) lies inside <project>/agents;
@@ -375,57 +490,17 @@ def remove_legacy_links(project: Path, dry_run: bool = False) -> "list[Action]":
         if not _points_into_agents(link, project):
             actions.append(Action("skipped", rel, "symlink not created by bobp"))
             continue
+        if rel in keep:
+            continue
         actions.append(Action("remove", rel, "legacy link"))
         removed_copilot = removed_copilot or rel.startswith(".github/")
         if not dry_run:
             link.unlink()
 
-    claude = project / CLAUDE_SKILLS_DIR.parent
-    skills = project / CLAUDE_SKILLS_DIR
-    if not claude.is_symlink() and skills.is_symlink() and _points_into_agents(skills, project):
-        # An older bobp linked the whole directory (.claude/skills -> agents/skills).
-        actions.append(Action("remove", _relative(project, skills), "legacy skills directory link"))
-        if not dry_run:
-            skills.unlink()
-    if not claude.is_symlink() and skills.is_dir() and not skills.is_symlink():
-        for child in sorted(skills.iterdir()):
-            if child.is_symlink() and _points_into_agents(child, project):
-                actions.append(Action("remove", _relative(project, child), "legacy skill link"))
-                if not dry_run:
-                    child.unlink()
-
     github = project / ".github"
     if removed_copilot and not dry_run and github.is_dir() and not github.is_symlink():
         if not any(github.iterdir()):
             github.rmdir()
-    return actions
-
-
-def remove_claude_skill_copies(
-    project: Path, owned: "set[str]", dry_run: bool = False
-) -> "list[Action]":
-    """Remove the real copies of bobp's own skills left in .claude/skills/ by an earlier layout.
-
-    Only directories named in the ownership manifest are removed, and only real
-    directories (never symlinks); a skill the project keeps there for Claude Code
-    itself is not bobp's and stays.
-    """
-    actions: "list[Action]" = []
-    claude = project / CLAUDE_SKILLS_DIR.parent
-    skills = project / CLAUDE_SKILLS_DIR
-    if claude.is_symlink() or skills.is_symlink() or not skills.is_dir():
-        return actions
-    for name in sorted(owned):
-        copy = skills / name
-        if copy.is_symlink() or not copy.is_dir():
-            continue
-        actions.append(
-            Action("remove", _relative(project, copy), "moved to .agents/skills/")
-        )
-        if not dry_run:
-            shutil.rmtree(copy)
-    if not dry_run and not any(skills.iterdir()):
-        skills.rmdir()
     return actions
 
 
@@ -443,7 +518,7 @@ def remove_legacy_copies(project: Path, tmpl: Path, dry_run: bool = False) -> "l
     def remove(path: Path) -> None:
         actions.append(Action("remove", _relative(project, path), "old bobp copy"))
         if not dry_run:
-            _remove_path(path)
+            remove_path(path)
 
     personas = persona_names(tmpl)
     for name in personas:
@@ -568,7 +643,7 @@ def place_files(project: Path, tmpl: Path, dry_run: bool = False) -> "list[Actio
             continue
         actions.append(Action("remove", rel))
         if not dry_run:
-            _remove_path(dest)
+            remove_path(dest)
     if not dry_run:
         agents_dir.mkdir(parents=True, exist_ok=True)
         _inventory.replace(agents_dir, lambda p: p.startswith("agents/"), files)

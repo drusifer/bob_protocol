@@ -23,6 +23,14 @@
   - Smith `IEVAL-3.2`: **APPROVE** (17/17 live E2E UX probes PASS).
   - Cypher `IEVAL-3.3`: **LAUNCH-READY** (offline `mockllm/model` scope).
   - Mouse `*sm done INSPECT_EVAL`: all 9 tasks `[x]`, `uv run bobp tasks` exit `0`.
+- 2026-12-22 (newest; supersedes older publication/push notes below): released bobp 0.8.0, confirmed on PyPI (requires Python >=3.15). Commit 805438b on main, tag v0.8.0, parse5 8.1.1 override (GHSA-wp8c-jm64-5g84); security scan passed, 746 passed/37 skipped on Linux. GitHub release notes are only a compare link, no mention of the 3.15 floor (user offered a line, not answered). `bobp update` not run (repo set up with 0.7.1). uv-managed Python 3.15.2 installed for this Linux machine.
+- Open question: user believes a rewrite of the evals without Promptfoo is on an unmerged branch. Not found: no unmerged branch on origin or locally, no stash/worktree/orphan commit, no other clone under ~/Projects. main still runs Promptfoo (Jev only grades). May be on another machine, cloud session, other remote or repo. RESOLVED 2026-12-23: the rewrite is the Inspect-based `bobp/eval/` (sprint INSPECT_EVAL, packed above); it was uncommitted on this Linux checkout and has now been committed and merged with origin/main (0.8.1).
+
+- 2026-12-22 skills not being followed: conductor skipped `bobp init` and persona delegation (own fault). Also this checkout has no `.claude/skills/`, so Claude Code does not list the `.agents/skills/` skills (no /pack etc.). `.gitignore` line 6 (`.claude/*`) would ignore such a folder. bobp `_skill_layout.py` removes legacy `.claude/skills` links/copies. User believes the folder exists; not found here.
+- 2026-12-22 (newest) Claude skills fix DONE and released as bobp 0.8.1: commits 16c7ce6 + 3526ac0 on main, tag v0.8.1, GitHub release; 760 passed/37 skipped (Linux). install/update create `.claude/skills/<name>` links (committed in this repo) and un-ignore them in .gitignore. PyPI publish run 51223475069 was in_progress at pack time (not confirmed published).
+- Known gaps: Windows checkout without symlinks gets plain files that update skips (delete `.claude\skills`, rerun update); no post-update load check; Windows not run; Trin never reviewed.
+- User decisions: NO SessionStart hook, do not propose it again. User wants quick, narrow fixes: no new tests or broad runs unless asked, no hand-patching installed files, `bobp update` must leave skills working.
+- Unanswered idea (user noted agents/subagents skip reading instructions): `skills:` frontmatter in .claude/agents + `@agents/PROJECT.md` import; user said "just fix the claude skills".
 
 ## Current Task
 - Status: **Completed** — Sprint **`INSPECT_EVAL`** is **COMPLETE / LAUNCH-READY** (offline `mockllm/model` scope); awaiting user direction on commit/push and follow-ups.
@@ -38,6 +46,7 @@
   - **Tank / Owner:** optional `prune tests` in `MANIFEST.in` (32 pre-existing `tests/` entries in sdist).
 
 ## Next Steps
+NOW (2026-12-22): 0.8.1 released on GitHub. PyPI publish run 51223475069 completed successfully (checked after checkpoint); nothing to recheck. Uncommitted: agents/CHAT.md, CHAT.diagram.md, bob/state.md, neo/state.md (commit only if asked). Then await the user. Items below are older background.
 1. After `/clear`, run `/unpack` (or `*unpack`). Read this file, tail of `agents/CHAT.md`, `agents/PROJECT.md`, and run `uv run bobp tasks` (no tests needed on unpack).
 2. Inspect `git status --short` (expect `HEAD 864f811` with the uncommitted `INSPECT_EVAL` changes listed above) and review `agents/cypher/IEVAL-3.3-launch.md` for full sprint summary and follow-ups.
 3. Ask/follow the user's direction on:

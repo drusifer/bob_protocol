@@ -36,6 +36,12 @@ def _symlinks(root: Path) -> "list[str]":
     return sorted(found)
 
 
+def _other_symlinks(root: Path) -> "list[str]":
+    """Links besides the .claude/skills entries bobp makes for the skills it ships."""
+    shipped = {f".claude/skills/{name}" for name, _ in _skill_layout.template_skills(_bob_manage.templates_dir())}
+    return [link for link in _symlinks(root) if link not in shipped]
+
+
 def _legacy_project(root: Path) -> None:
     """A project laid out by an older bobp: links everywhere, skills under agents/."""
     _write(root / "agents" / "AGENTS.md", "# shared instructions\n")
@@ -71,7 +77,11 @@ class LegacyMigrationTests(unittest.TestCase):
 
     def test_only_bobp_links_are_removed(self):
         _update(self.root)
-        self.assertEqual(_symlinks(self.root), [".cursorrules"])
+        # The project's own skill stays visible to the harnesses that could see it.
+        self.assertEqual(
+            _other_symlinks(self.root), [".agents/skills/myown", ".claude/skills/myown", ".cursorrules"]
+        )
+        self.assertTrue((self.root / ".claude" / "skills" / "myown" / "SKILL.md").is_file())
         self.assertIn("@AGENTS.md", (self.root / "GEMINI.md").read_text(encoding="utf-8"))
         self.assertEqual(os.readlink(self.root / ".cursorrules"), "/etc/hosts")
         if os.name != "nt":  # /etc/hosts is the POSIX stand-in for "somewhere outside the project"
@@ -224,7 +234,10 @@ class LinkSafetyTests(unittest.TestCase):
         skills = self.root / ".agents" / "skills"
         self.assertTrue(skills.is_dir() and not skills.is_symlink())
         self.assertTrue((skills / "chat" / "SKILL.md").is_file())
-        self.assertEqual(_symlinks(self.root), [])
+        claude = self.root / ".claude" / "skills"
+        self.assertTrue(claude.is_dir() and not claude.is_symlink())
+        self.assertEqual(os.readlink(claude / "chat"), "../../.agents/skills/chat")
+        self.assertEqual(_other_symlinks(self.root), [])
 
     def test_whole_directory_skills_link_elsewhere_is_refused_not_followed(self):
         outside = Path(self._tmp.name) / "shared-skills"
@@ -262,7 +275,7 @@ class RootRulesTests(unittest.TestCase):
     def test_install_creates_all_three_root_files_no_bob_agents_and_no_notice_on_create(self):
         code, out, err = self._capture(_bob_manage.install, self.root)
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual(_symlinks(self.root), [])
+        self.assertEqual(_other_symlinks(self.root), [])
         self.assertFalse((self.root / "agents" / "BOB_AGENTS.md").exists())
         self.assertFalse((self.root / "agents" / "AGENTS.md").exists())
 

@@ -4,7 +4,7 @@ bobp doctor — check (and optionally install) the tools Bob Protocol Tasks need
 
 TLDR:
     `bobp make <target>` runs the project's own Makefile, and the Makefile
-    recipes, `bobp chat-report --svg` and `bobp persona-eval` lean on external
+    recipes and `bobp chat-report --svg` lean on external
     programs: GNU make, a POSIX shell with coreutils, git, uv and Node.js/npm.
     On Linux and macOS most of these are already there; on Windows none of
     them ship with the OS. `bobp doctor` reports what is present, prints the
@@ -59,7 +59,7 @@ TOOLS = (
     Tool("git", ("git",), "project root discovery, tldr, git merge driver", True),
     Tool("uv", ("uv",), "Makefile install/test targets (`uv sync`, `uv run`)", False),
     Tool("node", ("node",), "mermaid diagram validation and `chat-report --svg`", False),
-    Tool("npm", ("npm",), "installs the mermaid/persona-eval npm dependencies", False),
+    Tool("npm", ("npm",), "installs the mermaid npm dependencies", False),
 )
 
 # package key -> {manager: package name(s)}

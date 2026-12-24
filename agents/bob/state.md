@@ -1,36 +1,48 @@
 # Agent State — Bob / Conductor
 
 ## Context
-- Publication update: user explicitly authorized commit and push after pack. Publishing the reviewed EVAL working tree with existing validation; Linux acceptance remains HOLD. On recovery check git log/status and origin/main for the resulting commit rather than treating the historical no-commit notes below as current authorization.
-- Packed 2026-12-19 at user's explicit $pack after EVAL delivery and discussion of surprises.
-- User objective: compare latest versus historical Bobp agent versions using the SAME Promptfoo evaluator across model configurations; correctness gates rankings; three separate axes are SAST quality (higher), total tokens (lower), and elapsed time (lower). Count conductor/persona/review/repair work; preserve repeats and immutable comparison identities. No combined scalar score chosen.
-- Delivered scope: existing persona-eval Promptfoo pipeline extended with fixed fifteen-stage API workflow across ten personas on interval merging, revision/model manifests, historical data snapshots, repeated runs, evidence/reports, usage deduplication, timing, four-rule Python AST SAST and correctness adapter. Live transport currently Anthropic only; this does NOT benchmark native autonomous SDK sessions or broad code quality. Existing twelve persona/Jev suites retained.
-- Primary code: bobp/tools/persona_eval_benchmark.py, persona_eval_workflow.py, persona_eval_execution.py, persona_eval_correctness.py, persona_eval_sast.py; assets under bobp/tools/persona_eval_assets/. Entry remains persona_eval.py. tools/eval_runtime.py and Makefile provide local runtime targets. make.py capture fix and regression tests included.
-- Final verified evidence: 666 passed, 37 skipped, 464 subtests; package regression 1 passed; sixteen actual pinned Promptfoo offline integration scenarios passed their expected synthetic/negative/unsupported outcomes. Source-copy clean/install/build/package checks passed. This is NOT eligible live benchmark evidence or clean-machine provisioning proof.
-- Exact current evidence: docs/BENCHMARK.md; agents/cypher/EVAL-15-disposition.md; agents/tank/eval-conformance-p2-result.md; agents/mouse/EVAL-14-gate-checklist.md; agents/oracle/EVAL-16-checkpoint.md.
-- Linux blocker: tested WSL/Docker route denied unshare(0x10000000) with EPERM. Existing WSL lacks bwrap. Actual good/bad/crash/timeout, tamper/forgery, runtime identity and containment acceptance remain unverified. No weakened isolation, global installs or new machine provisioning authorized. Do not repeat unchanged probe.
-- Surprises explained to user: Windows assertion URI and deep path failures corrected; reliable comparisons required checker/runtime provenance; final workflow/model/SAST scope is narrower than eventual goal. Repository SAST and unstaged/untracked secret coverage gaps remain; historical missing-scan exception cause UNKNOWN.
-- Git: no EVAL commits/push/releases. Last published work remains 767fa9b and ba59b6d (HANDOFF/INIT). Dirty tracked paths include Makefile, README.md, agents/PROJECT.md, all persona states, CHAT/diagram, mouse sprint_log, bobp/tools/{make,persona_eval,persona_eval_workspace}.py, npm package-lock, docs/LESSONS.md, docs/SDLC.md and task.md. New benchmark modules/assets/tests/tools, sprint docs, review reports and chat archive are untracked. Full path inventory: agents/bob/EVAL-workspace-status.txt, independently checked with git status during this pack. Preserve all source, prior pack edits, failed copies and ignored build evidence.
-- Delegated sprint conductor completed and packed its entire persona roster; all nine specialist state mtimes and CHAT checkpoints verified locally. No active child/process remains; root has no warm persona roster. Previous roster identifiers should not be reused after clear. This pack updates root state last.
-- Oracle preserved 405 archived messages and verified 106 evidence hashes at checkpoint generation. Archive agents/chat_archive/CHAT_EVAL_ENHANCEMENTS.md and diagram must not be overwritten. Details/history live in archive and persona reports, not stale active-task entries.
-- Use uv run bobp: globally installed bobp predates init/handoff. No tests required for pack or unchanged code.
+- Packed 2026-12-20 on Linux host `darius` (`Debian bookworm`/`trixie` aarch64, `HEAD 864f811`) after completing Sprint **`INSPECT_EVAL`**.
+- **Runtime rule:** Always use `uv run bobp` (local project `.venv` build). Bare `bobp` points to `/home/drusifer/.local/share/uv/tools/bobp/bin/bobp` (user explicitly declined `system-install`).
+- **User policy decisions (2026-12-20):**
+  - Always prefer **latest** dependencies/tools; no exact version pinning or runtime lockfile byte-match enforcement; no backward-compatibility shims unless asked. Reproducibility comes from committing the package list/manifest (and generated lockfile) to git. Keep GitHub Actions commit-SHA pinning (`.github/workflows/release.yml`) and `gitleaks` secret scanning intact.
+  - Tank's skills & templates updated under `bobp/templates/` (`devops`, `build-env` + references, `render`, `_template_MISE.md`, `_template_TASKFILE.md`, `_template_SDLC*.md`, `ARTIFACTS.md`), synced via `uv run bobp update .` (`uv run bobp diff .` clean).
+  - Removed all legacy persona/Jev evals (`persona_eval_jev.py`, 10 `evals.json` dirs, 3 legacy test files, `typesafe-sdk` dropped from `pyproject.toml`/`uv.lock`).
+  - Removed Promptfoo/Node/npm/`bwrap`/WSL-Docker/`tools/eval_runtime.py` and replaced them with `bobp/eval/` powered by unpinned **`inspect-ai`** under `[project.optional-dependencies].evals` (core stays `Jinja2>=3.1` only; `inspect-ai==0.3.298` resolves 100% prebuilt binary wheels on Python 3.15 Linux `aarch64` + Windows `x86_64`).
+  - `Makefile` keeps `--locked` removed and uses `uv sync --inexact --extra dev` so `bobp make test`/`build` preserve `inspect-ai`.
+  - No commits, pushes, version bumps, or sprint-folder archives performed.
+- **Roster status:** Server restart stopped all subagents; no warm roster remains to relay to. All 9 specialist `state.md` files were saved right at the end of their final `INSPECT_EVAL` tasks on 2026-12-20 (12:39–12:51): `mouse`, `cypher`, `smith`, `oracle`, `tank`, `morpheus`, `switch`, `trin`, `neo`.
+- **Workspace status (uncommitted on `864f811`):**
+  - Tracked diff: `91 files changed, 2,233 insertions(+), 16,736 deletions(-)` (includes `bobp/cli.py`, `bobp/tools/doctor.py`, `bobp/tools/_tools.py`, deleted `bobp/tools/persona_eval*.py` + `persona_eval_assets/` + `tools/eval_runtime.py` + 14 obsolete test files, `Makefile`, `MANIFEST.in`, `pyproject.toml`, `uv.lock`, `docs/SDLC.md`, `docs/BENCHMARK.md`, `docs/LESSONS.md`, `agents/PROJECT.md`, updated templates/mirrors, `task.md`, `agents/*/state.md`, `agents/CHAT*`, `agents/mouse/sprint_log.md`).
+  - Key new untracked files: `bobp/eval/{__init__,snapshot,workflow,checks,report}.py`, `bobp/eval/tasks/interval_merge.json`, `tests/test_eval_{snapshot,checks,workflow,cli}.py`, `docs/DECISIONS.md`, `docs/sprints/{USER_STORIES,ARCH}_INSPECT_EVAL.md`, `agents/tasks/inspect-eval/**`, `agents/tasks/backlog/DOCTOR-1.md`, and review/launch reports under `agents/{cypher,morpheus,oracle,smith,switch,tank,trin}/`.
+- **Key verification evidence:**
+  - `tests/test_eval_*.py` (`--extra dev --extra evals`): `31 passed, 0 skipped, 38 subtests`; post-`D1` `test_eval_cli.py`: `7 passed, 8 subtests`; `IEVAL-2.2` `test_eval_workflow or test_eval_cli`: `14 passed, 0 skipped, 24 subtests`.
+  - Full suite (pre-`D1`, `bobp make test`): `529 passed, 18 skipped, 494 subtests`.
+  - `bobp eval demo --scenario good`: `~0.8s` workflow (`~4.0–4.3s` CLI cold-to-exit).
+  - Switch Gate 5a (`IEVAL-1.3`): `security gate (phase 1): No blocking findings` (`gitleaks` 302 commits / 0 leaks; `pip-audit` high PASS across 88 exported packages incl. `inspect-ai==0.3.298`).
+  - Tank `IEVAL-2.2`: `bobp make build` wheel 149 entries (`bobp/eval/` present; 0 `persona_eval*`/`node_modules`/`promptfoo`/`tests/`); `uv run bobp diff .` clean.
+  - Smith `IEVAL-3.2`: **APPROVE** (17/17 live E2E UX probes PASS).
+  - Cypher `IEVAL-3.3`: **LAUNCH-READY** (offline `mockllm/model` scope).
+  - Mouse `*sm done INSPECT_EVAL`: all 9 tasks `[x]`, `uv run bobp tasks` exit `0`.
 
 ## Current Task
-- Task folders sprint COMPLETE (2026-12-19); user authorized commit and push to main via /pack. User also set the package floor to Python >=3.15. Final: Trin PASS (732 passed/51 skipped/467 subtests, Windows), Switch no blockers/no secrets, Morpheus (task folders only) and Smith APPROVE. Unverified: Linux, setup-python 3.15 on a real runner, installed-wheel check on the final code, persona evals. Follow-ups in agents/tasks/backlog/ (`uv run bobp tasks`); user interest next: SDLC-1 + STATE-1. Task-ID pointers to task.md below now live in the backlog.
-- Task folders 2.1 (Bob persona worker, docs/sprints/ARCH_TASK_FOLDERS.md): DONE and packed 2026-12-19; later gates and migration are recorded in the line above. Changed under bobp/templates/ (mirrors synced, `bobp diff .` clean at my last check): agents/templates/_template_{task,sprint,phase,task_item}.md, ARTIFACTS/PROJECT/SDLC templates, sm skill + new sm/references/legacy-board.md, sprint/bloop/bob-protocol/chat/impl/lead/swe/qa/pm/doc/deploy/prompt skills, root/AGENTS.md.txt, mouse/cypher/smith personas, oracle/memory.md, HELP.md, agents/docs; plus README.md and agents/PROJECT.md. Trin 2.2 Lows D1/D2 (legacy-board caveats) fixed; 82 targeted passed/6 skipped then. Persona-eval not run by Bob. Note: `make test-q ARGS=<paths>` still runs all of tests/; select with `-k`.
-- EVAL (earlier) status: In Progress / BLOCKED for full sprint acceptance. Feasible implementation, supported Windows/offline reviews, UAT, conformance, documentation, retrospective and disposition are 100% complete; full acceptance HOLD.
-- [x] Implement and validate supported benchmark capability; preserve all failures and nullable metrics.
-- [x] Independent persona reviews and supported-scope acceptance; all persona states and archive saved.
-- [x] Report final results and limitations to user; root pack complete.
-- [ ] Genuine Linux correctness/containment acceptance (EVAL-L/8/9 remain open in task.md).
-- [ ] Eligible historical-version/model measurements: need capable environment, explicit revision/model matrix, credentials and paid-run authorization.
-- No tests, delegated work, reviews, Make ownership or processes currently active. Do not reopen completed correction cycles.
+- Status: **Completed** — Sprint **`INSPECT_EVAL`** is **COMPLETE / LAUNCH-READY** (offline `mockllm/model` scope); awaiting user direction on commit/push and follow-ups.
+- [x] Tank skills/templates updated to latest-by-default (`bobp diff .` clean).
+- [x] Legacy persona/Jev evals & Promptfoo/Node/`bwrap`/`tools/eval_runtime.py` removed.
+- [x] Sprint `INSPECT_EVAL` planned and executed through Phase 3 closeout (all 9 `IEVAL-*` tasks `[x]`).
+- [x] All specialist `state.md` files freshly saved (12:39–12:51); Bob conductor state packed.
+- [ ] User decision on committing/pushing the uncommitted `INSPECT_EVAL` + template changes.
+- [ ] User decision on superseded backlog items: `EVAL-L`, `EVAL-8`, `EVAL-9` (recommend retire/close) and `DOCTOR-1` (recommend trim to shadowed/stale global `bobp` detection only).
+- [ ] Follow-ups (see `agents/cypher/IEVAL-3.3-launch.md` and `agents/oracle/IEVAL-3.1-grooming.md`):
+  - **Bob:** update stale `persona-eval`/`promptfoo` wording in `bobp/templates/agents/docs/PERSONA_EVALUATION.md` and `bobp/templates/agents/skills/{judge,prompt,qa,sec}`.
+  - **Neo:** **`M5`** (`bobp/eval/workflow.py:224-239` — inject the 22 frozen template files before any live `--allow-paid` comparative run), plus minor `P1`–`P3`, `M1`–`M4`, `M6`–`M7`, `N1`, `N3`.
+  - **Tank / Owner:** optional `prune tests` in `MANIFEST.in` (32 pre-existing `tests/` entries in sdist).
 
 ## Next Steps
-0. Check `git log` / origin/main for the task-folder commit. Then await the user on SDLC-1 (role SDLC files; see backlog) and STATE-1. The EVAL steps below are older; their board is now agents/tasks/backlog/.
-1. After /clear run /unpack (or *unpack), reading this state, recent agents/CHAT.md, agents/PROJECT.md and root task.md. Skip fresh warm-up and unchanged tests.
-2. Read docs/BENCHMARK.md and agents/cypher/EVAL-15-disposition.md for delivered behavior and exact acceptance limits. Read agents/tank/eval-conformance-p2-result.md for Linux prerequisites and retained commands; passing simulations/skips does not complete containment acceptance.
-3. Inspect git status --short and compare agents/bob/EVAL-workspace-status.txt; preserve all dirty/untracked work and build evidence. Do not commit/push/release or run clean without new appropriate authorization.
-4. Await user's next direction on environment/model support/SAST quality or selected live matrix. Do not claim sprint launched or complete. Once an authorized capable Linux route exists, have Mouse update tracked scope/assignments and generate uv run bobp handoff <persona> <Task IDs> packages; Trin/Switch must verify real candidate outcomes and all UAT-9 containment cases before clearing acceptance.
-5. Linux targeted commands are in the conformance report: benchmark_real_linux_candidate/benchmark_linux_driver_spoof/benchmark_linux_stdout_forgery and benchmark_runtime_identity/sec025_review/sec025_live selections. Execute via uv run bobp make only after prerequisites change and a concrete assignment. Dedicated containment evidence is additionally required.
-6. Never rerun chat-report with EVAL_ENHANCEMENTS moniker or overwrite archived evidence. A future checkpoint/archive gets a new assigned moniker. Use /pack -> /clear -> /unpack, never /compact.
+1. After `/clear`, run `/unpack` (or `*unpack`). Read this file, tail of `agents/CHAT.md`, `agents/PROJECT.md`, and run `uv run bobp tasks` (no tests needed on unpack).
+2. Inspect `git status --short` (expect `HEAD 864f811` with the uncommitted `INSPECT_EVAL` changes listed above) and review `agents/cypher/IEVAL-3.3-launch.md` for full sprint summary and follow-ups.
+3. Ask/follow the user's direction on:
+   - Committing/pushing (do NOT commit/push/bump version without explicit user authorization).
+   - Having Mouse retire `EVAL-L`, `EVAL-8`, `EVAL-9` and trim `DOCTOR-1`.
+   - Dispatching follow-ups: Bob stale template cleanup, Neo `M5` (required before any live paid comparative revision benchmark) + minor polish, Tank optional `MANIFEST.in` `prune tests`.
+   - Optional future live paid matrix sprint (requires `ANTHROPIC_API_KEY`, explicit revisions/models, and `--allow-paid`).
+4. Note: `bobp/templates/` edits must always be synced via `uv run bobp update .` and checked with `uv run bobp diff .`. Use `/pack` → `/clear` → `/unpack`, never `/compact`.

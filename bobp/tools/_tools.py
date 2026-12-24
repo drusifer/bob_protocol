@@ -1,4 +1,4 @@
-"""Where bobp finds the external programs it runs (node, npm, make, git, promptfoo).
+"""Where bobp finds the external programs it runs (node, npm, make, git, uv).
 
 TLDR:
     bobp launches a few programs it does not ship. find_tool(name) answers where
@@ -44,7 +44,6 @@ KNOWN_TOOLS = {
     "npm": ("npm",),
     "make": ("make", "gmake", "mingw32-make"),
     "git": ("git",),
-    "promptfoo": ("promptfoo",),
     "uv": ("uv",),
 }
 

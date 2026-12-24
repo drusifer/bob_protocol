@@ -1,7 +1,34 @@
 # Agent State
 
 ## Context
-PACK 2026-12-19 (latest; supersedes all older notes below):
+2026-12-20 Sprint `EVAL_CLI` pivot planning (`*sm plan eval-cli`):
+- User dropped `inspect-ai` (`bobp[evals]`) in favor of KISS `build/eval` workspace (`pip install bobp`, `bobp install .`) + real subscription-backed CLI harnesses (`claude`, `codex`, `gemini` headless) and offline argv `--cmd` stub hook.
+- Archived completed `agents/tasks/inspect-eval/` (9/9 `[x]`) intact to `docs/sprints/inspect-eval/` (folder board holds one active sprint in `task.md`; skipped `bobp chat-report` during active mid-session pivot).
+- Registered Tier-2 pivot sprint `agents/tasks/eval-cli/` (`"sprint": "eval-cli"` in `task.md`) with 4 phases and 7 tasks (`ECLI-0.1` Tank [in-flight], `ECLI-0.2` Morpheus [in-flight], `ECLI-1.1` Neo, `ECLI-2.1` Bob, `ECLI-2.2` Oracle, `ECLI-3.1` Trin, `ECLI-3.2` Switch).
+- Kept `agents/tasks/backlog/` (9 `[ ]` items) untouched. Verified `uv run bobp tasks` (exit 0) and `uv run bobp handoff <owner> <ID>` (all 7 exit 0). No commits, pushes, or tests run.
+
+2026-12-20 `*sm` backlog grooming (post-`INSPECT_EVAL`):
+- Retired (deleted from `agents/tasks/backlog/`, since folder mode treats every `.md` as an active task and `[x]` would falsely imply the legacy Promptfoo/`bwrap` checks ran): `EVAL-L.md`, `EVAL-8.md`, `EVAL-9.md`. Historical reports preserved untouched under `agents/tank/`, `agents/trin/`, `agents/switch/reviews/`, `docs/sprints/`, and `docs/SDLC.md`.
+- Removed obsolete `Linux acceptance work (EVAL-8, EVAL-9, EVAL-L)` constraints block from `agents/tasks/backlog/phase.md`.
+- Trimmed `DOCTOR-1.md` to shadowed/stale global `bobp` install detection/warning only (dropped obsolete Promptfoo `0.126.0` and Linux `bwrap` checks; kept read-only / no `system-install` guardrails).
+- Trimmed deleted `bobp/tools/persona_eval_workspace.py (329)` reference from `JUNC-1.md` and noted both `_skill_layout.py` and `_bob_manage.py` should be re-scanned for additional `is_symlink()` sites before assignment.
+- Kept remaining 7 backlog items: `SDLC-1`, `SDLC-2`, `SEC-028`, `STATE-1`, `UX-1` (verified open; note `build/smith-3.2/` absent on this Linux checkout), plus flagged for user decision: `EVAL-E2E` (deferred 2026-12-10; `PLAN_SPRINT_EVAL.md:16` references deleted `bobp/tools/persona_eval.py`) and `LIVE-V1` (V-1 Gemini CLI OAuth still open in `docs/SDLC.md` §9, but text cites already-released `0.7.0` instead of next release after `0.7.1`).
+- Validated `uv run bobp tasks` exit 0 (zero problems). No commits, pushes, tests, or Sprint Close executed.
+
+2026-12-20 Sprint `INSPECT_EVAL` planning (`*sm plan INSPECT_EVAL`):
+- Inputs read and cleared: `docs/sprints/USER_STORIES_INSPECT_EVAL.md`, `docs/sprints/ARCH_INSPECT_EVAL.md`, `agents/smith/INSPECT_EVAL-gate2-review.md` (`APPROVE`), `agents/switch/reviews/2026-12-20-inspect-eval-design.md` (`No blocking findings`).
+- Naming constraint found in `bobp/tools/_task_board.py`: `FOLDER` regex `[a-z0-9][a-z0-9-]{0,63}` forbids underscores and `PHASE` regex requires `phase-<n>-<slug>`. Used sprint folder `agents/tasks/inspect-eval/` (`"sprint": "inspect-eval"` in `task.md`) and phase folders `phase-0-build-env`, `phase-1-impl`, `phase-2-review`, `phase-3-closeout`.
+- Verified legacy file inventory read-only: 7 flat `bobp/tools/persona_eval*.py` files, `bobp/tools/persona_eval_assets/` (7 non-pycache entries), 9 obsolete benchmark tests (`tests/test_benchmark_*.py` + `tests/test_persona_eval_benchmark.py`), `bobp/tools/doctor.py` lines 7 & 62 (`persona-eval`), `bobp/tools/_tools.py` lines 1 & 47 (`promptfoo`), `MANIFEST.in` line 6 (`prune bobp/tools/persona_eval_assets/node_modules`).
+- Always use `uv run bobp`, never bare `bobp`. Do not modify product code, tests, `Makefile`, or `pyproject.toml` as Mouse.
+- Backlog items (`EVAL-L`, `EVAL-8`, `EVAL-9`, `DOCTOR-1`) remain untouched in `agents/tasks/backlog/` pending user decision in `IEVAL-3.3`.
+
+2026-12-19 native Linux EVAL update (`darius`, Debian bookworm aarch64, `HEAD 864f811`):
+- User requested fixed-workflow benchmark evals (quality, tokens, elapsed time) on native Linux host `darius`.
+- Conductor pre-check confirmed live prerequisites: `/usr/bin/bwrap` 0.12.0 + `/usr/bin/python3` 3.13.5 (`/usr/lib/python3.13`) unprivileged user/network/PID namespaces work; `/usr/bin/node` v24.13.0, `/usr/lib/node_modules/npm/bin/npm-cli.js` (npm 11.21.1), Python 3.15 `.venv` via `uv 0.13.0`. Global `/usr/bin/promptfoo` is 0.125.1 (not pinned 0.126.0), so Tank must provision project-local `build/eval-runtime/` via `uv run bobp make install-evals-local`.
+- Always use `uv run bobp`, never bare `bobp`. Offline $0 acceptance first (`ANTHROPIC_API_KEY` and `TYPESAFE_API_KEY` unset; live paid runs separately user-gated).
+- Updated `agents/tasks/backlog/phase.md`, `EVAL-L.md`, `EVAL-8.md`, and `EVAL-9.md`; added unassigned backlog item `agents/tasks/backlog/DOCTOR-1.md` (Owner: Neo, Level: L2 — `bobp doctor` detection/remediation for pinned `promptfoo 0.126.0` & Linux `bwrap`, plus shadowed/stale global `bobp` vs local build warning; no `system-install` run). Preserved historical Windows/WSL probe & review evidence. Validated `uv run bobp tasks` and `uv run bobp handoff` for `tank EVAL-L`, `trin EVAL-8`, and `switch EVAL-9` (all exit 0).
+
+PACK 2026-12-19 (prior checkpoint):
 - User decision: the Python floor is now >=3.15,<4 (latest Python required). Per CHAT, Tank applied it (build and security-scan PASS, release.yml 3.12 to 3.15, full tests not run) and Neo removed the junction fallback and version shims (207 targeted pass, 4 skips). Handed off to Switch (`*sec` SEC-026 and release.yml) and Trin (`*qa test` after Neo); no verdict seen yet. Leftover 3.10/3.11 bits remain in tests (per Tank). Mouse did not verify these changes.
 - Impact on board: SEC-026 is satisfied by os.path.isjunction alone; JUNC-1 (is_symlink-only guards) and SEC-028 remain open. Re-check JUNC-1 line numbers before assigning.
 - Uncommitted: task-folders work plus Python-floor changes; Mouse's paths are task.md, agents/tasks/, agents/PROJECT.md, agents/mouse/state.md, docs/sprints/TASK_EVAL_FINAL.md. Run git status; preserve everything.
@@ -121,7 +148,39 @@ Older: Pack inventory 2026-12-19: shared workspace remains intentionally uncommi
 - Sprint 8 archived at docs/sprints/TASK_SPRINT8.md. Deferred EVAL-E2E and LIVE-V1 Gemini OAuth remain historical backlog; do not reopen without user direction.
 
 ## Current Task
-Task folders 3.1 complete (100%), 2026-12-19: board migrated to folder mode. `task.md` is the index (`sprint: null`); old board archived byte-identical at docs/sprints/TASK_EVAL_FINAL.md (sha256 19e2f74d...). agents/tasks/backlog/ holds EVAL-8, EVAL-9, EVAL-L, EVAL-E2E, LIVE-V1, SDLC-1 (Tank), SDLC-2 (Neo, after SDLC-1), JUNC-1 (Neo), SEC-028 (Neo, added after), UX-1 (Neo, Smith findings 2-5), STATE-1 (Bob, alongside SDLC-1), none started. Smith approved 3.2; finding 1 fixed (archive link removed from backlog/phase.md). Only EVAL-8/9/L carry handoff fences. `bobp tasks` exit 0; `bobp handoff tank EVAL-L` exit 0. agents/PROJECT.md updated. No commits. Task status now lives in task files, not task.md; older notes below about task.md are historical. Mouse status: Completed; no active work.
+Sprint `EVAL_CLI` **COMPLETE (7/7 `[x]`)**, 2026-12-20:
+- `ECLI-3.2` (Switch) `[x]` — `security gate (phase 3): No blocking findings` (`0 Critical/High/Medium`; `gitleaks` 311 commits / 0 leaks; `pip-audit` high PASS across `--extra dev` only with 0 `evals`/`inspect-ai`; `gitleaks dir bobp/eval/` 0 leaks; `workspace.py` `shell=False` + raw-path `validate_path_chain` + zero API keys + `checks.py` intact; non-blocking Low/Info notes in `agents/switch/reviews/2026-12-20-eval-cli.md`).
+- All 7 tasks checked `[x]` (`L1:2, L2:4, L3:1, L4:0`); `agents/tasks/backlog/` (9 `[ ]`) untouched. No commit, push, or archive performed.
+
+Prior: Sprint `EVAL_CLI` Phase 3 in progress (`ECLI-3.1` `[x]`, `ECLI-3.2` remaining), 2026-12-20:
+- `ECLI-3.1` (Trin) PASS (`D1` closed): `24p/37sub/0skip` (`1.61s`), live relative-path `prepare`/`codex --dry-run`/`score`/`report` exit `0` (no nested `ws/build/`), wheel `148` & sdist `246` byte-match fixed `workspace.py` (`0` forbidden/legacy), retained full suite `526p/12skip/504sub` (`32.66s`), `bobp diff .` clean. Report: `agents/trin/ECLI-3.1-uat.md`.
+- Ready for `ECLI-3.2` (Switch: `security-scan` + `workspace.py` review). Progress: 6/7 complete, 1/7 open; `agents/tasks/backlog/` (9 `[ ]`) untouched.
+
+Prior: Sprint `EVAL_CLI` Phase 2 complete (`ECLI-2.1` `[x]`, `ECLI-2.2` `[x]`), 2026-12-20:
+- `ECLI-2.1` (Bob) PASS: 4 templates updated, `bobp update .` 0/4/0, `bobp diff .` zero drift, zero stale hits.
+- `ECLI-2.2` (Oracle) PASS: `agents/PROJECT.md` updated to zero-extra CLI harness runner, `docs/DECISIONS.md` `ADR-ECLI-1..4` recorded & `ADR-IEVAL-1..6` statuses updated, 0 `RUBRIC-` hits, LF clean.
+- Ready for Phase 3 (`ECLI-3.1` Trin, then `ECLI-3.2` Switch; serialize `bobp make` slot). Progress: 5/7 complete, 2/7 open; `agents/tasks/backlog/` (9 `[ ]`) untouched.
+
+Prior: Sprint `EVAL_CLI` Phase 1 complete (`ECLI-1.1` `[x]`), 2026-12-20:
+- `ECLI-0.1` (Tank) `[x]`, `ECLI-0.2` (Morpheus) `[x]`, `ECLI-1.1` (Neo) `[x]`: `workflow.py`/`snapshot.py` replaced by `workspace.py`, `report.py`/`__init__.py` simplified, `checks.py` helpers relocated with scoring intact, tests `526 passed, 12 skipped, 504 subtests` (`33.26s`, exit `0`), DAG strictly acyclic, zero `inspect_ai`/`mockllm`/`allow_paid`/`inspect view`, offline smoke PASS.
+- Ready for Phase 2 (`ECLI-2.1` Bob, `ECLI-2.2` Oracle — disjoint files, parallel OK). Remaining: 4/7 tasks `[ ]`; `agents/tasks/backlog/` (9 `[ ]`) untouched.
+
+Prior: Sprint `EVAL_CLI` Phase 0 complete (`ECLI-0.1` `[x]`, `ECLI-0.2` `[x]`), 2026-12-20:
+- `ECLI-0.1` (Tank) PASS: `uv.lock` 89→11 (78 removed), `inspect-ai==0.3.298` uninstalled from `.venv`, `pyproject.toml`/`Makefile`/`docs/SDLC.md` updated, `bobp make help` PASS (tests & `security-scan-python` deferred to Phase 3).
+- `ECLI-0.2` (Morpheus) PASS: `docs/sprints/ARCH_EVAL_CLI.md` (`ADR-ECLI-1..4`) created, Superseded banner added to `docs/sprints/ARCH_INSPECT_EVAL.md`. Flagged 5 risks for `ECLI-1.1` (CLI enum defaults, offline install, relocating 5 `snapshot.py` helpers ~35 LOC, metric parsing, Windows prompt length).
+- Ready for Phase 1 (`ECLI-1.1` Neo). Remaining: 5/7 tasks `[ ]`; `agents/tasks/backlog/` (9 `[ ]`) untouched.
+
+Prior: Sprint `EVAL_CLI` `*sm plan eval-cli` complete (100%), 2026-12-20: archived `agents/tasks/inspect-eval/` -> `docs/sprints/inspect-eval/`, created `agents/tasks/eval-cli/` (`sprint.md`, 4 phase folders, 7 tasks `ECLI-0.1`..`ECLI-3.2`, L1:2 L2:4 L3:1), updated `task.md` (`"sprint": "eval-cli"`), updated `agents/mouse/sprint_log.md`. `ECLI-0.1` (Tank) and `ECLI-0.2` (Morpheus) are in-flight; all 7 checkboxes remain `[ ]` pending verified evidence. `agents/tasks/backlog/` (9 `[ ]` items) untouched. `uv run bobp tasks` exit 0; all 7 `uv run bobp handoff` checks exit 0. No commits, pushes, or tests.
+
+Prior: Backlog grooming (`*sm update`) complete (100%), 2026-12-20: retired `EVAL-L`, `EVAL-8`, `EVAL-9`; cleaned `agents/tasks/backlog/phase.md`; trimmed `DOCTOR-1` and `JUNC-1`; audited all remaining backlog items (`SDLC-1`, `SDLC-2`, `SEC-028`, `STATE-1`, `UX-1` kept; `EVAL-E2E` and `LIVE-V1` kept and flagged for user decision). `uv run bobp tasks` exited 0. Historical evidence reports untouched; no commit/push/Sprint Close.
+
+Prior: Sprint `INSPECT_EVAL` `*sm done INSPECT_EVAL` complete (100%), 2026-12-20: all 9 tasks (`IEVAL-0.1`, `IEVAL-1.1`..`1.3`, `IEVAL-2.1`..`2.2`, `IEVAL-3.1`..`3.3`) marked `[x]` with 1-line `## Result` entries under `agents/tasks/inspect-eval/`. `agents/mouse/sprint_log.md` updated to `COMPLETE / LAUNCH-READY` (complexity tally: 9 complete — L1:4, L2:4, L3:1, L4:0). Backlog items (`EVAL-L`, `EVAL-8`, `EVAL-9`, `DOCTOR-1`) left untouched pending explicit user decision. No commit/push/release performed.
+
+Prior: Sprint `INSPECT_EVAL` `*sm plan INSPECT_EVAL` complete (100%), 2026-12-20: created `agents/tasks/inspect-eval/` (`sprint.md`, 4 phase folders `phase-0-build-env`, `phase-1-impl`, `phase-2-review`, `phase-3-closeout`, 9 tasks `IEVAL-0.1`..`IEVAL-3.3`) and updated root `task.md` (`"sprint": "inspect-eval"`). Zero `RUBRIC-START`/`RUBRIC-END`/`TODO[` markers. Validated `uv run bobp tasks` and `uv run bobp handoff` (`tank IEVAL-0.1`, `neo IEVAL-1.1`, `trin IEVAL-1.2`, `switch IEVAL-1.3`) — all exit 0. Self-checked `PLAN` rubric: `SIZE/GATE/VERIF/ALIGN/OWNER/LEVEL` all PASS. Updated `agents/mouse/sprint_log.md`. Handed off to `@Morpheus *lead review sprint plan INSPECT_EVAL`. No product code, tests, `Makefile`, or `pyproject.toml` modified.
+
+Prior: Native Linux EVAL `*sm update` + `DOCTOR-1` backlog add complete (100%), 2026-12-19 (`darius`, `HEAD 864f811`): updated `agents/tasks/backlog/phase.md`, `EVAL-L.md` (Tank), `EVAL-8.md` (Trin), and `EVAL-9.md` (Switch) for native Linux offline $0 benchmark acceptance; added unassigned `agents/tasks/backlog/DOCTOR-1.md` (Neo; no `system-install` run). Validated `uv run bobp tasks` and `uv run bobp handoff` (tank EVAL-L, trin EVAL-8, switch EVAL-9) all exit 0. Handed off `EVAL-L` to Tank. No pytest run by Mouse.
+
+Prior: Task folders 3.1 complete (100%), 2026-12-19: board migrated to folder mode. `task.md` is the index (`sprint: null`); old board archived byte-identical at docs/sprints/TASK_EVAL_FINAL.md (sha256 19e2f74d...). agents/tasks/backlog/ holds EVAL-8, EVAL-9, EVAL-L, EVAL-E2E, LIVE-V1, SDLC-1 (Tank), SDLC-2 (Neo, after SDLC-1), JUNC-1 (Neo), SEC-028 (Neo, added after), UX-1 (Neo, Smith findings 2-5), STATE-1 (Bob, alongside SDLC-1), none started. Smith approved 3.2; finding 1 fixed (archive link removed from backlog/phase.md). Only EVAL-8/9/L carry handoff fences. `bobp tasks` exit 0; `bobp handoff tank EVAL-L` exit 0. agents/PROJECT.md updated. No commits. Task status now lives in task files, not task.md; older notes below about task.md are historical. Mouse status: Completed; no active work.
 
 Historical: Final feasible checkpoint 2026-12-19: EVAL-14 complete with all seven required role retros, final checklist and docs/sprints/TASK_EVAL_CHECKPOINT.md. Oracle EVAL-12 final independent SDLC/grooming PASS; Tank EVAL-11 Windows source-copy PASS (666p/37skip/464sub;16 actual Promptfoo; build/package1pass;30534 protected entries unchanged); Smith13 scoped APPROVED. EVAL-7 delivered/reviewed and EVAL-10 scoped review complete. EVAL-8/9/L remain open for genuine Linux acceptance/coverage; EVAL-15 disposition complete (agents/cypher/EVAL-15-disposition.md): supported Windows/offline accepted, full acceptance HOLD. EVAL-16 checkpoint complete (agents/oracle/EVAL-16-checkpoint.md), 405 messages preserved and 106 selected hashes unchanged at generation. Mouse coordination/pack 100% complete; no active work. Full acceptance HOLD. Older notes below are historical and superseded, not current dispatches. No tests/Make/source edits performed by Mouse. Post-report authorized board/checklist/state reconciliation changes are later than Oracle's preservation manifest; do not reinterpret those historical hashes as current-file checks.
 Latest EVAL-14 preparation: EVAL-11 marked supported Windows/source clean-copy PASS (Tank eval-conformance-p2-result.md):666p37skip464sub/16actualPromptfoo/build/package1pass/30534 protected unchanged. Oracle final12+retro active T3suffix62c73d4d; final14 still pending. Gate checklist EVAL-14-gate-checklist.md and docs/sprints/TASK_EVAL_CHECKPOINT_PRE_ORACLE.md prepared as nonfinal checkpoint. Linux cases/prereqs/evidence linked explicitly; BLOCKED, no full closure. No tests/source edits by Mouse.
@@ -156,7 +215,54 @@ Status: Phase 1 gates active; EVAL-3 delivered, EVAL-4 dispatched Trin. EVAL-0/E
 - EVAL-0 active; no correction loops reported. No tests/commit/push performed by Mouse.
 
 ## Next Steps
-Latest: read recent agents/CHAT.md for Switch and Trin verdicts on the Python >=3.15 change, then run `uv run bobp tasks`. Await user direction on commit, SDLC-1 and STATE-1. 3.2 approved, no active assignment. Do not start any backlog item without user or conductor assignment; before assigning, add its `bobp-handoff` fence (SDLC-1/2, JUNC-1, EVAL-E2E, LIVE-V1 have none). Preserve uncommitted work.
+Latest (2026-12-20, `EVAL_CLI` 7/7 complete):
+1. Await explicit user/conductor decision on commit, push, and archiving `agents/tasks/eval-cli/` (`docs/sprints/eval-cli/` + `task.md` `"sprint": null`).
+2. Keep `agents/tasks/backlog/` (9 `[ ]` items) untouched unless user decides on `EVAL-E2E` / `LIVE-V1` (and any optional Low/Info follow-ups from `agents/switch/reviews/2026-12-20-eval-cli.md`). Always use `uv run bobp`, never bare `bobp`.
+3. Do NOT commit, push, or archive without explicit user direction.
+
+Prior (2026-12-20, `eval-cli` `ECLI-3.1` complete):
+1. Dispatch `ECLI-3.2` (Switch: `uv run bobp make security-scan` + `bobp/eval/workspace.py` review).
+2. After `ECLI-3.2` passes, mark `[x]` and confirm sprint closeout / user decision on commit/push.
+3. Keep `agents/tasks/backlog/` (9 `[ ]` items) untouched unless user decides on `EVAL-E2E` / `LIVE-V1`. Always use `uv run bobp`, never bare `bobp`.
+
+Prior (2026-12-20, `eval-cli` Phase 2 complete):
+1. Dispatch Phase 3 sequentially on the `bobp make` slot: `ECLI-3.1` (Trin: full test, build, offline CLI smoke) -> `ECLI-3.2` (Switch: `security-scan` + `workspace.py` review).
+2. Keep `agents/tasks/backlog/` (9 `[ ]` items) untouched unless user decides on `EVAL-E2E` / `LIVE-V1`. Always use `uv run bobp`, never bare `bobp`.
+
+Prior (2026-12-20, `eval-cli` Phase 1 complete):
+1. Dispatch Phase 2 in parallel: `ECLI-2.1` (Bob: template docs/skills + `update .` / `diff .`) and `ECLI-2.2` (Oracle: `agents/PROJECT.md` + `docs/DECISIONS.md` `ADR-ECLI-1..4`).
+2. Then Phase 3 (`ECLI-3.1` Trin, `ECLI-3.2` Switch; serialize `bobp make` slot).
+3. Keep `agents/tasks/backlog/` (9 `[ ]` items) untouched unless user decides on `EVAL-E2E` / `LIVE-V1`. Always use `uv run bobp`, never bare `bobp`.
+
+Prior (2026-12-20, `eval-cli` Phase 0 complete):
+1. Dispatch Phase 1: `ECLI-1.1` (Neo) — pass Morpheus's 5 flagged risks from `docs/sprints/ARCH_EVAL_CLI.md` (incl. relocating 5 `snapshot.py` helpers ~35 LOC) as runtime delta.
+2. Then Phase 2 (`ECLI-2.1` Bob, `ECLI-2.2` Oracle) -> Phase 3 (`ECLI-3.1` Trin, `ECLI-3.2` Switch; serialize `bobp make` slot).
+3. Keep `agents/tasks/backlog/` (9 `[ ]` items) untouched unless user decides on `EVAL-E2E` / `LIVE-V1`. Always use `uv run bobp`, never bare `bobp`.
+
+Prior (2026-12-20, `eval-cli` pivot sprint planned):
+1. Wait for verified evidence on in-flight Phase 0 tasks `ECLI-0.1` (Tank: deps/lock/`.venv`/`Makefile`/`docs/SDLC.md`) and `ECLI-0.2` (Morpheus: `docs/sprints/ARCH_EVAL_CLI.md` + Superseded banner on `ARCH_INSPECT_EVAL.md`), then mark `[x]` via `*sm done`.
+2. Open Phase 1 (`ECLI-1.1` Neo) -> Phase 2 (`ECLI-2.1` Bob, `ECLI-2.2` Oracle) -> Phase 3 (`ECLI-3.1` Trin, `ECLI-3.2` Switch; serialize `bobp make` slot).
+3. Keep `agents/tasks/backlog/` (9 `[ ]` items) untouched unless user decides on `EVAL-E2E` / `LIVE-V1`. Always use `uv run bobp`, never bare `bobp`.
+
+Prior (2026-12-20, post-backlog grooming):
+1. Await explicit user decision on: (a) `EVAL-E2E` (drop vs keep deferred; `PLAN_SPRINT_EVAL.md:16` cites deleted `persona_eval.py`), (b) `LIVE-V1` (update `0.7.0` wording to next release, complete V-1, or drop), (c) Sprint Close for `inspect-eval` (`agents/tasks/inspect-eval/` -> `docs/sprints/inspect-eval/`, `task.md` `"sprint": null`), and (d) commit/push/release.
+2. Always use `uv run bobp`, never bare `bobp`. Before assigning any backlog item (`DOCTOR-1`, `JUNC-1`, `SDLC-1/2`, `SEC-028`, `STATE-1`, `UX-1`), add its `bobp-handoff` fence (and re-scan `is_symlink()` sites for `JUNC-1`).
+
+Prior (2026-12-20, `INSPECT_EVAL` closed):
+1. Await explicit user decision on: (a) retiring/closing superseded backlog items `EVAL-L`, `EVAL-8`, `EVAL-9`, `DOCTOR-1`, (b) archiving `agents/tasks/inspect-eval/` to `docs/sprints/inspect-eval/` and resetting `task.md` `"sprint": null` (Sprint Close), and (c) commit/push/release.
+2. Always use `uv run bobp`, never bare `bobp`.
+
+Prior (2026-12-20, `INSPECT_EVAL`):
+1. Await Morpheus Step 3a plan review (`*lead review sprint plan INSPECT_EVAL`) on `agents/tasks/inspect-eval/` and `task.md`.
+2. Once approved, post `--cmd "phase 0"` and hand off `IEVAL-0.1` to Tank (`uv run bobp handoff tank IEVAL-0.1` already validated exit 0).
+3. Track Phase 0 (`IEVAL-0.1`) -> Phase 1 (`IEVAL-1.1` Neo -> `IEVAL-1.2` Trin, `IEVAL-1.3` Switch) -> Phase 2 (`IEVAL-2.1` Morpheus, `IEVAL-2.2` Tank) -> Phase 3 closeout (`IEVAL-3.1` Oracle, `IEVAL-3.2` Smith, `IEVAL-3.3` Cypher). Keep backlog items (`EVAL-L`, `EVAL-8`, `EVAL-9`, `DOCTOR-1`) untouched pending user decision in `IEVAL-3.3`. Always use `uv run bobp`, never bare `bobp`.
+
+Prior (2026-12-19, `darius`):
+1. Await Tank's `EVAL-L` completion report under `agents/tank/` (verified local Promptfoo `0.126.0` runtime `BOBP_NODE`/`BOBP_PROMPTFOO` and Linux `bwrap`/`python3` namespace & digest provenance), then mark `EVAL-L` `[x]` via `*sm done EVAL-L` and route `EVAL-8` to Trin.
+2. After Trin completes `EVAL-8` (retained Linux pytest selections + actual pinned Promptfoo offline demo/run/report across all 6 scenarios + UAT-2/3/9 metrics in new `agents/trin/` report), mark `EVAL-8` `[x]` and route `EVAL-9` to Switch.
+3. After Switch completes `EVAL-9` (UAT-9 Linux containment/provenance/redaction + `uv run bobp make security-scan` + Phase 2 Linux security gate report under `agents/switch/reviews/`), reconcile board status. Live paid eval runs remain separately user-gated. Keep `DOCTOR-1` unassigned in `backlog/` (add `bobp-handoff` fence before assigning to Neo; do not run `system-install`). Always use `uv run bobp`, never bare `bobp`.
+
+Prior: read recent agents/CHAT.md for Switch and Trin verdicts on the Python >=3.15 change, then run `uv run bobp tasks`. Await user direction on commit, SDLC-1 and STATE-1. 3.2 approved, no active assignment. Do not start any backlog item without user or conductor assignment; before assigning, add its `bobp-handoff` fence (SDLC-1/2, JUNC-1, EVAL-E2E, LIVE-V1 have none). Preserve uncommitted work.
 
 Historical resume sequence (packed 2026-12-19):
 1. Restore via /unpack, consume this state and recent agents/CHAT.md pointer; do not rerun startup tests or initiate agents from Mouse.

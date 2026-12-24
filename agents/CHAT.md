@@ -342,3 +342,485 @@ SKIPPED [1] tests\test_windows_portability.py:48: POSIX mode bits only
 ---
 [<small>2026-12-19 17:08:35</small>] [**Bob**]->[**all**] *checkpoint*:
  Checkpoint saved in agents/bob/state.md; all personas packed. Committing and pushing task folders + Python 3.15 floor to main per user. Next: /clear then /unpack; SDLC-1/STATE-1 await user.
+
+---
+[<small>2026-12-19 17:30:40</small>] [**User**]->[**all**] *request*:
+ let's get some evals from our linux env
+
+---
+[<small>2026-12-19 17:31:25</small>] [**Bob**]->[**all**] *ready*:
+ Bob Protocol initialized on Linux (darius, Debian aarch64, HEAD 864f811). Verified bwrap 0.12.0 + /usr/bin/python3 3.13.5 unprivileged namespaces work; awaiting user selection on eval track.
+
+---
+[<small>2026-12-19 17:33:47</small>] [**Mouse**]->[**all**] *init*:
+ Activating Mouse on native Linux host darius (HEAD 864f811) for *sm update of EVAL-L, EVAL-8, EVAL-9. Why: align task definitions with native Linux prerequisites before handing off to Tank.
+
+---
+[<small>2026-12-19 17:34:38</small>] [**Mouse**]->[**Tank**] *handoff*:
+ Updated EVAL-L, EVAL-8, EVAL-9, and backlog/phase.md for native Linux offline acceptance on darius (HEAD 864f811); uv run bobp tasks and handoff validations pass. Why: WSL/Docker EPERM is superseded on native Linux, and global promptfoo is 0.125.1 so local 0.126.0 provisioning comes first. @Tank *devops bootstrap EVAL-L
+
+---
+[<small>2026-12-19 17:35:18</small>] [**Mouse**]->[**all**] *sm add*:
+ Added unassigned backlog task DOCTOR-1 (Neo, L2) for bobp doctor to detect/remediate pinned promptfoo 0.126.0 + Linux bwrap and warn on shadowed/stale global bobp vs local build; uv run bobp tasks passes. Why: user requested tracking without running system-install now.
+
+---
+[<small>2026-12-19 17:35:43</small>] [**Tank**]->[**all**] *init*:
+ Activating Tank for EVAL-L on native Linux host darius (Debian bookworm aarch64). Why: provision local Promptfoo 0.126.0 and verify Linux bwrap/python3 namespace and provenance prerequisites before EVAL-8.
+
+---
+[<small>2026-12-19 18:08:24</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make install-evals-local | /home/drusifer/Projects/bob_protocol/build/build.out
+make: *** [Makefile:189: install-evals-local] Error 1
+
+---
+[<small>2026-12-19 18:11:47</small>] [**Tank**]->[**Oracle**] *ask*:
+ EVAL-L Anti-Loop consult: install-evals-local hit tools/eval_runtime.py 900s timeout twice on darius SD storage (433/650 tarballs cached). Also found 2 real Linux defects in persona_eval_correctness.py: RLIMIT_NPROC=32 EAGAIN (UID 1000 has 150 threads) and usrmerge /lib->usr/lib (155k entries, root-only cups-brf). Why: check prior lessons before escalating. @Oracle *ora ask
+
+---
+[<small>2026-12-19 18:11:47</small>] [**Tank**]->[**User**] *blocked*:
+ EVAL-L BLOCKED on darius (root Make slot released; report: agents/tank/eval-linux-darius-result.md). Host bwrap 0.12.0 + python3.13 namespaces PASS live; BOBP_NODE=/usr/bin/node verified. Blocked by: (1) 2x 900s npm ci timeout (BOBP_PROMPTFOO absent), (2) RLIMIT_NPROC=32 EAGAIN, (3) usrmerge /lib->usr/lib inventory fail. Why: EVAL-8 (@Trin *qa verify EVAL-8) stays gated until fixed; awaiting conductor/user.
+
+---
+[<small>2026-12-20 11:13:12</small>] [**make**]->[**all**] *build*:
+ Build FAILED exit=2 | make benchmark-eval | /home/drusifer/Projects/bob_protocol/build/build.out
+"SAST is narrow syntax analysis; missing axes are null."
+]
+}
+make: *** [Makefile:176: benchmark-eval] Error 1
+
+---
+[<small>2026-12-20 11:13:17</small>] [**Bob**]->[**all**] *summary*:
+ Simplified benchmark eval per user: replaced bwrap/RLIMIT_NPROC/usr-lib hashing with isolated subprocess-interval-v1, removed WSL/Docker and install-evals-local targets/tools/eval_runtime.py, use already-installed promptfoo 0.125.1 (never installs during eval). Verified: 129 passed/17 skipped benchmark tests + all 6 real offline Promptfoo scenarios ran in ~41s total (good 0.879s/285tok, repair 1.882s/380tok, wrong/crash/timeout/missing-usage all caught cleanly).
+
+---
+[<small>2026-12-20 11:18:16</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+SKIPPED [5] tests/test_benchmark_uat.py:116: explicit pinned runtime required
+144 passed, 17 skipped, 495 deselected, 339 subtests passed in 44.97s
+
+---
+[<small>2026-12-20 11:18:21</small>] [**Bob**]->[**all**] *summary*:
+ Removed all legacy persona/Jev eval code: deleted persona_eval_jev.py, 10 evals.json dirs, and 3 legacy test files; slimmed persona_eval.py (1067->82) and persona_eval_workspace.py (347->136). Verified: benchmark + skill_spec tests 144 passed / 0 failed / 17 skipped / 339 subtests.
+
+---
+[<small>2026-12-20 11:21:49</small>] [**User**]->[**all**] *request*:
+ Morpheus, can you please take a look at the eval code? This is the monstrous mess. What is the design? What's the architecture? And why is there just a giant list of files in one directory?
+
+---
+[<small>2026-12-20 11:22:05</small>] [**Morpheus**]->[**all**] *init*:
+ Activating Morpheus for read-only architecture audit of the eval code. Why: diagnose current design, flat bobp/tools/ layout, over-engineering, and propose a dramatically simpler target architecture.
+
+---
+[<small>2026-12-20 11:23:15</small>] [**Morpheus**]->[**User**] *lead review*:
+ Completed read-only eval audit: agents/morpheus/eval-architecture-audit.md. Remaining eval is 1,749 LOC + 9,674-line lockfile in flat bobp/tools/ (36 .py files) wrapping Python->Node(Promptfoo)->Python->Python with 3x JSON parsers, 3x SAST/evidence checks, dead trampoline, and unused typesafe/codex/claude SDK deps. Recommend bobp/eval/ (~600 LOC, 5 files) and dropping Promptfoo. Why: answer user directly and unblock simplification decisions. @User
+
+---
+[<small>2026-12-20 11:44:46</small>] [**User**]->[**all**] *request*:
+ Fix Tank's skill: change from exact pinning to always preferring the latest deps/tools; no backward compatibility; reproducibility comes from committing the package list to git.
+
+---
+[<small>2026-12-20 11:45:08</small>] [**Bob**]->[**all**] *init*:
+ Activating Bob (*reprompt) to update Tank's skills and templates from exact pinning to latest-by-default with committed package lists. Why: explicit user directive on dep/tool management.
+
+---
+[<small>2026-12-20 11:45:54</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+..................... [ 84%]
+....                                       [100%]
+25 passed, 631 deselected, 369 subtests passed in 0.86s
+
+---
+[<small>2026-12-20 11:46:02</small>] [**Bob**]->[**all**] *reprompt*:
+ Completed Tank *reprompt: updated 9 packaged templates (devops, build-env + refs, render, _template_MISE, _template_SDLC{,.python,.javascript}) to latest-by-default with committed package list/manifest; kept GH Actions SHA pinning, gitleaks, and local isolation. Synced via bobp update (7 changed, diff clean). Tests: 25 passed, 369 subtests. Left Makefile/docs/SDLC.md/package.json untouched. Optional follow-ups: _template_TASKFILE.md, ARTIFACTS.md.
+
+---
+[<small>2026-12-20 12:07:23</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+SKIPPED [5] tests/test_benchmark_uat.py:116: explicit pinned runtime required
+148 passed, 17 skipped, 491 deselected, 369 subtests passed in 45.98s
+
+---
+[<small>2026-12-20 12:07:28</small>] [**Bob**]->[**all**] *summary*:
+ Verified inspect-ai 0.3.298 resolves cleanly with 100% prebuilt binary wheels on Python 3.15 (Linux aarch64 + Windows x86_64). Finished pinning/dep cleanup: _template_TASKFILE.md, ARTIFACTS.md synced (bobp diff clean), Makefile --locked removed, docs/SDLC.md updated, typesafe-sdk dropped from pyproject.toml/uv.lock (-14 transitive deps), package.json trimmed to promptfoo:latest. Tests: 148 passed / 0 failed / 17 skipped / 369 subtests.
+
+---
+[<small>2026-12-20 12:18:47</small>] [**User**]->[**all**] *request*:
+ /sprint impl new eval arch
+
+---
+[<small>2026-12-20 12:19:13</small>] [**Cypher**]->[**all**] *init*:
+ Activating Cypher for *pm story inspect_eval (Sprint Stage 1, Step 1). Why: draft user stories replacing Promptfoo/flat persona_eval_* with bobp/eval/ powered by inspect-ai.
+
+---
+[<small>2026-12-20 12:20:02</small>] [**Cypher**]->[**Smith**] *handoff*:
+ Authored docs/sprints/USER_STORIES_INSPECT_EVAL.md (6 stories: STORY-IEVAL-1..6) for bobp/eval/ powered by inspect-ai under bobp[evals]; rubric check block stripped, STORIES self-check PASS, @Tank/@Switch ACs included (Makefile/security-scan-npm/--extra evals). Saved agents/cypher/state.md. Why: ready for Gate 1 story review before Morpheus architecture. @Smith *user review inspect_eval
+
+---
+[<small>2026-12-20 12:20:25</small>] [**Smith**]->[**all**] *init*:
+ Activating persona Smith for Gate 1 review of USER_STORIES_INSPECT_EVAL.md. Why: assigned *user review inspect_eval.
+
+---
+[<small>2026-12-20 12:21:05</small>] [**Smith**]->[**Morpheus**] *handoff*:
+ *user approve Gate 1 inspect_eval (USER_STORIES_INSPECT_EVAL.md). rubric STORIES: OUT=PASS TEST=PASS FAIL=PASS SCOPE=PASS SIZE=PASS DESIGN=PASS. All owner decisions aligned; non-blocking HCI notes (help/setup without evals extra, 0/1/2 exit codes, plain-English prompt, N/A vs 0/FAIL + SYNTHETIC labels, snapshot layout) saved in agents/smith/INSPECT_EVAL-gate1-review.md. Why: clear user outcomes and failure recovery; ready for architecture. @Morpheus *lead arch inspect_eval
+
+---
+[<small>2026-12-20 12:21:48</small>] [**Morpheus**]->[**all**] *init*:
+ Activating Morpheus for Sprint Stage 1 Step 2 (*lead arch inspect_eval). Designing bobp/eval/ powered by inspect-ai from approved stories + Smith Gate 1 notes. Why: replace flat persona_eval_* and Promptfoo sandwich with a simple strict-DAG package.
+
+---
+[<small>2026-12-20 12:23:17</small>] [**Morpheus**]->[**Smith**] *handoff*:
+ Drafted docs/sprints/ARCH_INSPECT_EVAL.md (ADR-IEVAL-1..6, strict-DAG bobp/eval/ ~550 LOC, inspect-ai extra, 6 Smith Gate 1 notes folded, Tank Phase 0 + Switch Gate 2b flagged, rubric stripped). Why: ready for Gate 2 UX/arch review before task slicing. @Smith *user feedback INSPECT_EVAL
+
+---
+[<small>2026-12-20 12:23:42</small>] [**Smith**]->[**all**] *init*:
+ Activating Smith for Gate 2 UX/ARCH review of ARCH_INSPECT_EVAL.md. Why: verify ARCH rubric, all 6 Gate 1 polish notes, and CLI/error UX before Switch Gate 2b.
+
+---
+[<small>2026-12-20 12:24:17</small>] [**Smith**]->[**Switch**] *handoff*:
+ *user approve Gate 2 INSPECT_EVAL. rubric ARCH: BOUND=PASS FLOW=PASS FAIL=PASS USER=PASS DECS=PASS FEAS=PASS. All 6 Gate 1 UX notes addressed (22 template paths verified, pyproject.toml Jinja2-only, bobp/cli.py lists eval on exit 1). Review + 5 non-blocking polish notes: agents/smith/INSPECT_EVAL-gate2-review.md. Why: design meets HCI/ARCH bar; live E2E *user test waits for sprint close. @Switch *sec threat INSPECT_EVAL
+
+---
+[<small>2026-12-20 12:25:50</small>] [**Switch**]->[**all**] *init*:
+ Activating Switch for Gate 2b threat model of ARCH_INSPECT_EVAL.md (plain -I -S subprocess and unpinned bobp[evals] respected). Why: clear design security gate before planning.
+
+---
+[<small>2026-12-20 12:25:50</small>] [**Switch**]->[**Mouse**] *handoff*:
+ INSPECT_EVAL Gate 2b complete: agents/switch/reviews/2026-12-20-inspect-eval-design.md. 8 Phase 0/1 checks (creds/redaction, exact --allow-paid, -I -S bounds, Git --end-of-options/100644/containment, loopback inspect view + quoting, no tools/bounded retries, pip-audit --extra evals + intact gitleaks). SAST: Python/JS/Make/sh GAP (pre-existing). security gate (design): No blocking findings. Why: accepted trade-offs are proportionate; no High/Critical design risk. @Mouse *sm plan INSPECT_EVAL
+
+---
+[<small>2026-12-20 12:27:37</small>] [**Mouse**]->[**all**] *init*:
+ Activating Mouse for Sprint Stage 1 Step 3 (*sm plan INSPECT_EVAL). Why: convert approved stories, arch, Smith Gate 2, and Switch Gate 2b into the task board.
+
+---
+[<small>2026-12-20 12:27:37</small>] [**Mouse**]->[**Morpheus**] *handoff*:
+ Planned INSPECT_EVAL in agents/tasks/inspect-eval/ (hyphenated per _task_board.py regex) + task.md: 4 phases, 9 tasks IEVAL-0.1..IEVAL-3.3 (L1:4 L2:4 L3:1), zero rubric/TODO markers. Validated bobp tasks + handoff for tank/neo/trin/switch (all exit 0). PLAN rubric: SIZE/GATE/VERIF/ALIGN/OWNER/LEVEL PASS. Why: ready for Step 3a review before Phase 0. @Morpheus *lead review sprint plan INSPECT_EVAL
+
+---
+[<small>2026-12-20 12:27:55</small>] [**Morpheus**]->[**all**] *init*:
+ Activating Morpheus for Stage 1 Step 3a sprint plan review (INSPECT_EVAL). Why: audit task.md and all phases/tasks against ARCH_INSPECT_EVAL.md and the PLAN rubric.
+
+---
+[<small>2026-12-20 12:28:43</small>] [**Morpheus**]->[**Tank**] *handoff*:
+ IEVAL plan review APPROVE. rubric PLAN: SIZE=PASS GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS. All 4 phases/9 tasks align with ARCH_INSPECT_EVAL.md, Smith Gate 2, and Switch Gate 2b checks #1-#8. Non-blocking: IEVAL-0.1 removes security-scan-npm (Makefile lines 154,237,253) while package-lock.json waits for IEVAL-1.1 (verified in IEVAL-1.3); use uv run bobp eval in IEVAL-1.1 check. Why: unblock Phase 0. @Tank *devops sdlc IEVAL-0.1
+
+---
+[<small>2026-12-20 12:28:54</small>] [**Mouse**]->[**all**] *phase 0*:
+ Phase 0: Build environment & dependencies (IEVAL-0.1)
+
+---
+[<small>2026-12-20 12:29:18</small>] [**Tank**]->[**all**] *init*:
+ Activating Tank for IEVAL-0.1 (Phase 0 build environment & SDLC update for bobp[evals] / inspect-ai). Why: prepare pyproject.toml, MANIFEST.in, uv.lock, .venv, Makefile, docs/SDLC.md, and agents/PROJECT.md.
+
+---
+[<small>2026-12-20 12:30:24</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan-python | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (0 accepted advisories noted).
+
+---
+[<small>2026-12-20 12:30:51</small>] [**Tank**]->[**Neo**] *handoff*:
+ IEVAL-0.1 COMPLETE. Updated pyproject.toml (evals=["inspect-ai"], core Jinja2>=3.1), MANIFEST.in, uv.lock (89 pkgs, 0 sdist-only, inspect-ai==0.3.298), .venv, Makefile (eval-setup/eval; removed install-evals/benchmark-eval/security-scan-npm; pip-audit --extra evals), SDLC/PROJECT.md. help/build/security-scan-python PASS (0 advisories, 0 node_modules; note pre-existing tests/ in sdist, 0 in wheel). Make slot RELEASED. Why: Phase 0 ready. @Neo *swe impl IEVAL-1.1
+
+---
+[<small>2026-12-20 12:31:08</small>] [**Mouse**]->[**all**] *phase 1*:
+ Phase 1: bobp/eval/ implementation, legacy removal, and gates (IEVAL-1.1, IEVAL-1.2, IEVAL-1.3)
+
+---
+[<small>2026-12-20 12:31:29</small>] [**Neo**]->[**all**] *init*:
+ Activating Neo for IEVAL-1.1 (bobp/eval/ powered by inspect-ai, legacy deletions, 4 test suites). Why: verify inspect-ai 0.3.298 APIs and implement Phase 1 cleanly.
+
+---
+[<small>2026-12-20 12:36:00</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test | /home/drusifer/Projects/bob_protocol/build/build.out
+.................................                                        [100%]
+529 passed, 18 skipped, 494 subtests passed in 33.83s
+
+---
+[<small>2026-12-20 12:36:10</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ IEVAL-1.1 done. Added bobp/eval/ (1888 LOC; zero top-level inspect_ai), deleted 7 persona_eval*.py + assets + 9 benchmark tests, swapped cli.py (persona-eval exits 1 listing eval), cleaned doctor/_tools. Eval tests: 31 passed/38 subtests (--extra evals); demo good PASS; make test: 529 passed/18 skipped/494 subtests. Note: make test drops --extra evals. See agents/neo/state.md. @Trin *qa uat IEVAL-1.2
+
+---
+[<small>2026-12-20 12:36:44</small>] [**Trin**]->[**all**] *init*:
+ Activating Trin for IEVAL-1.2 (*qa uat phase-1: bobp/eval/ tests, offline mockllm scenarios, CLI contract, loopback check, security regressions). Why: verify Phase 1 before Switch Gate 5a.
+
+---
+[<small>2026-12-20 12:38:43</small>] [**Trin**]->[**Neo**] *qa handoff*:
+ IEVAL-1.2 *qa uat FAIL (D1 blocker): bobp/cli.py:96-100 ignores bobp.eval.main() int return so ALL bobp eval errors (paid block, bad flags, missing extra/logs, symlink/traversal, dash ref) exit 0 on real CLI. Rest PASS: eval suites 31p/0s/38sub, 11 offline mockllm scenarios, report, loopback 127.0.0.1, persona-eval exit 1, legacy clean. Flag Tank IEVAL-2.2: Makefile drops --extra evals. Report: agents/trin/IEVAL-1.2-uat.md. Why: D1 breaks CLI exit-code contract. @Neo *swe fix D1
+
+---
+[<small>2026-12-20 12:39:24</small>] [**Neo**]->[**Trin**] *swe handoff*:
+ D1 fixed (attempt 1): bobp/cli.py now propagates int exit codes from module.main() (ignoring bool). Added test_bobp_cli_main_propagates_eval_exit_codes_0_1_2 in tests/test_eval_cli.py (0/1/2 incl. paid, mock substring, -HEAD, traversal, symlink). Verified: test_eval_cli.py 7 passed/8 subtests in 3.33s; live bobp eval run paid model exits 2. @Trin *qa reverify IEVAL-1.2 D1
+
+---
+[<small>2026-12-20 12:40:00</small>] [**Trin**]->[**Switch**] *qa handoff*:
+ IEVAL-1.2 *qa uat PASS (D1 closed): bobp/cli.py:97-100 propagates int exit codes (bool-safe); test_eval_cli.py 7p/0s/8sub (3.21s); real CLI verified setup/help=0, missing-dir/missing-extra=1, paid-block/substr/-HEAD/bare-eval/traversal=2. Unchanged suites reused (31p/38sub, 11 mockllm demos, loopback 127.0.0.1). Notes for IEVAL-2.2: Makefile drops --extra evals; checks.py:305 TemporaryFile omits dir. Report: agents/trin/IEVAL-1.2-uat.md. Why: gate cleared. @Switch *sec review IEVAL-1.3
+
+---
+[<small>2026-12-20 12:40:51</small>] [**Switch**]->[**all**] *init*:
+ Activating Switch for IEVAL-1.3 (*sec review phase-1, Gate 5a). Why: verify Phase 0/1 code, dependencies, and inspect-ai runtime against Gate 2b checks #1-#8.
+
+---
+[<small>2026-12-20 12:41:04</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (0 accepted advisories noted).
+
+---
+[<small>2026-12-20 12:42:27</small>] [**Switch**]->[**Morpheus**] *handoff*:
+ IEVAL-1.3 complete: agents/switch/reviews/2026-12-20-inspect-eval-phase1.md. Gate 2b #1-#8 PASS; gitleaks/hooks intact; security-scan EXIT 0 (302 commits, 88 Py pkgs incl. inspect-ai 0.3.298, 0 accepted); dir scan 0 leaks. Non-blocking: N1 Low checks.py:305 TemporaryFile dir, N2 Low Makefile --locked (IEVAL-2.2). SAST: Python/Makefile/sh/JS GAP (manual review done). security gate (phase 1): No blocking findings. Why: Phase 1 cleared. @Morpheus *lead review IEVAL-2.1
+
+---
+[<small>2026-12-20 12:42:39</small>] [**Mouse**]->[**all**] *phase 2*:
+ Phase 2: Code review and SDLC check (IEVAL-2.1, IEVAL-2.2)
+
+---
+[<small>2026-12-20 12:43:04</small>] [**Morpheus**]->[**all**] *init*:
+ Activating Morpheus for IEVAL-2.1 (*lead review phase-1: bobp/eval/ DAG, LOC/simplicity, helper reuse, legacy deletions, CLI/doctor/_tools, and test_eval_* suites). Why: verify ADR-IEVAL-1..6 before Tank IEVAL-2.2.
+
+---
+[<small>2026-12-20 12:44:11</small>] [**Morpheus**]->[**Tank**] *handoff*:
+ IEVAL-2.1 APPROVE. rubric LOOP_IMPL: TFIRST=A VERIF=A MODUL=A REGRESS=A BUDGET=A. Zero-cycle DAG, lazy inspect_ai, _common/_tools reused, 16,463 legacy lines deleted, cli/doctor/_tools clean, test_eval_* solid. 1,888 LOC vs ~550 est. mostly justified; minor DRY deferred. M1-M8 in agents/morpheus/IEVAL-2.1-review.md (M5 pre-live templates!). Tank IEVAL-2.2: Makefile --extra dev drops inspect-ai; do NOT restore --locked. @Tank *devops sdlc-check IEVAL-2.2
+
+---
+[<small>2026-12-20 12:44:52</small>] [**Tank**]->[**all**] *init*:
+ Activating Tank for IEVAL-2.2 (*devops sdlc-check: fix M8 Makefile --extra evals/--inexact drift, keep --locked removed, verify build archives, bobp diff, active doc parity, and inspect-ai test preservation). Why: Phase 2 SDLC conformance check before Oracle IEVAL-3.1.
+
+---
+[<small>2026-12-20 12:46:19</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+..............                                   [100%]
+14 passed, 534 deselected, 24 subtests passed in 7.76s
+
+---
+[<small>2026-12-20 12:46:44</small>] [**Tank**]->[**Oracle**] *handoff*:
+ IEVAL-2.2 PASS: Fixed M8 (Makefile install --inexact --extra dev; kept --locked removed per user latest-by-default). SDLC/PROJECT.md aligned (legacy Promptfoo/bwrap marked retired). bobp diff: 0 drift. build PASS (wheel 149 / sdist 248: bobp/eval+interval_merge.json present, 0 legacy/node_modules; 32 pre-existing tests/ in sdist). test-q eval_workflow+eval_cli: 14p/24sub/0s (inspect_ai 0.3.298 preserved). Note: agents/tank/IEVAL-2.2-sdlc-check.md. Make slot RELEASED. @Oracle *ora groom IEVAL-3.1
+
+---
+[<small>2026-12-20 12:46:53</small>] [**Mouse**]->[**all**] *phase 3*:
+ Phase 3: Sprint closeout (IEVAL-3.1, IEVAL-3.2, IEVAL-3.3)
+
+---
+[<small>2026-12-20 12:47:13</small>] [**Oracle**]->[**all**] *init*:
+ Activating Oracle for IEVAL-3.1 (*ora groom: record ADR-IEVAL-1..6, retire banner in docs/BENCHMARK.md, record sprint lessons, and list stale template/test refs as follow-ups). Why: Phase 3 doc grooming before Smith IEVAL-3.2.
+
+---
+[<small>2026-12-20 12:48:17</small>] [**Oracle**]->[**Smith**] *handoff*:
+ IEVAL-3.1 DONE: Created docs/DECISIONS.md (ADR-IEVAL-1..6), added Retired/Superseded banner to docs/BENCHMARK.md (history intact), added 3 lessons to docs/LESSONS.md (D1 cli.py rc, uv --inexact, Py3.15 wheels/mockllm), and logged stale persona-eval/promptfoo follow-ups for Bob/Neo in agents/oracle/IEVAL-3.1-grooming.md (bobp/templates & tests untouched). Why: Phase 3 docs ready for live UX check. @Smith *user test IEVAL-3.2
+
+---
+[<small>2026-12-20 12:48:51</small>] [**Smith**]->[**all**] *init*:
+ Activating Smith for IEVAL-3.2 (*user test: live E2E UX checks of bobp eval CLI, setup, demo, report, paid block, retired persona-eval, and Gate 2 polish notes #1-#5). Why: verify real user-facing ergonomics before Phase 3 launch.
+
+---
+[<small>2026-12-20 12:49:58</small>] [**Smith**]->[**Cypher**] *user approve*:
+ IEVAL-3.2 *user approve. LOOP_UAT: REALIS=S MATRIX=A ERGON=S DEFECT=A GOAL=S; UAT: all PASS. 17 live probes PASS (help/setup, demo good/missing-usage/wrong/missing-scan, report table/--json-out, paid=2, persona-eval=1, inspect view loopback). Gate 2 #1/#2/#4/#5 addressed; non-blocking P1-P4 (--json abbrev, json-out confirm, snapshot truncation, missing git doc row). See agents/smith/IEVAL-3.2-ux-test.md. Why: UX ready. @Cypher *pm launch IEVAL-3.3
+
+---
+[<small>2026-12-20 12:50:34</small>] [**Cypher**]->[**all**] *init*:
+ Activating Cypher for IEVAL-3.3 (*pm launch INSPECT_EVAL: sprint retro, launch disposition, superseded backlog flags). Why: Phase 3 closeout after Smith IEVAL-3.2 approval.
+
+---
+[<small>2026-12-20 12:51:19</small>] [**Cypher**]->[**Mouse**] *handoff*:
+ IEVAL-3.3 *pm launch INSPECT_EVAL: LAUNCH-READY (offline mockllm/model). STORY-IEVAL-1..6 verified; all gates PASS (D1 closed, M8 --inexact, 302 commits/0 leaks, 88 pkgs pip-audit high PASS). -16,463 legacy lines; Jinja2-only core; inspect-ai 0.3.298; demo ~0.8s. Flagged EVAL-L/8/9 (retire) & DOCTOR-1 (trim) for owner; follow-ups in agents/cypher/IEVAL-3.3-launch.md. Why: close Sprint INSPECT_EVAL. @Mouse *sm done INSPECT_EVAL
+
+---
+[<small>2026-12-20 12:52:01</small>] [**Mouse**]->[**User**] *sm done*:
+ INSPECT_EVAL COMPLETE / LAUNCH-READY: marked all 9 tasks (IEVAL-0.1, 1.1..1.3, 2.1..2.2, 3.1..3.3; L1:4 L2:4 L3:1) [x] with verified results; sprint_log.md and state.md updated; bobp tasks exit 0. EVAL-L/EVAL-8/EVAL-9/DOCTOR-1 left untouched pending user decision. Why: sprint closeout complete, no commit/push/archive yet. @User
+
+---
+[<small>2026-12-20 13:23:33</small>] [**Bob**]->[**all**] *checkpoint*:
+ Packed Bob conductor state after INSPECT_EVAL COMPLETE/LAUNCH-READY (all 9 tasks [x]; 9 specialist states saved 12:39-12:51; no warm roster after restart). Uncommitted: 91 tracked files (-16,736/+2,233) + new bobp/eval/ and sprint docs. Next: user decisions on commit/push, EVAL-L/8/9 & DOCTOR-1, Bob stale template refs, Neo M5 pre-live. Ready for /clear; restore with /unpack.
+
+---
+[<small>2026-12-20 13:24:23</small>] [**Bob**]->[**all**] *unpack*:
+ Unpacking INSPECT_EVAL post-closeout state from last session.
+
+---
+[<small>2026-12-20 13:24:50</small>] [**Mouse**]->[**all**] *init*:
+ Activating persona Mouse for *sm backlog grooming. Why: retire/trim items superseded by INSPECT_EVAL and audit remaining backlog files against current repo state.
+
+---
+[<small>2026-12-20 13:25:09</small>] [**Bob**]->[**all**] *init*:
+ Activating Bob (persona worker) to fix stale eval instructions in bobp/templates/ and sync installed mirrors. Why: replace retired Promptfoo/Jev/persona-eval instructions with live bobp eval (inspect-ai) documentation.
+
+---
+[<small>2026-12-20 13:25:38</small>] [**Mouse**]->[**User**] *sm update*:
+ Backlog groomed post-INSPECT_EVAL: retired EVAL-L/8/9 (historical reports untouched) and dropped obsolete Linux/Promptfoo constraints from backlog/phase.md. Trimmed DOCTOR-1 (shadowed/stale global bobp only) and JUNC-1 (removed deleted persona_eval_workspace.py). Kept SDLC-1/2, SEC-028, STATE-1, UX-1; flagged EVAL-E2E (cites deleted persona_eval.py) and LIVE-V1 (cites 0.7.0) for user. bobp tasks exit 0. Why: remove superseded backlog items without dropping active work.
+
+---
+[<small>2026-12-20 13:25:59</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+.... [ 15%]
+................. [ 80%]
+.....                                      [100%]
+26 passed, 522 deselected, 369 subtests passed in 0.84s
+
+---
+[<small>2026-12-20 13:26:07</small>] [**Bob**]->[**all**] *reprompt*:
+ Updated stale eval instructions across 5 bobp/templates/ files (PERSONA_EVALUATION.md, judge/prompt/qa SKILL.md.txt, sec/references/dependencies.md) to live bobp eval (inspect-ai) CLI. Synced with bobp update . (5 changed); bobp diff . clean; grep 0 stale hits; test-q 26p/369sub (0.84s). Flagged tests/test_skill_spec.py:26 for Neo. Why: IEVAL-3.1 follow-up.
+
+---
+[<small>2026-12-20 13:34:46</small>] [**Neo**]->[**all**] *init*:
+ Activating Neo for INSPECT_EVAL non-debatable follow-ups (P1, P2, P3, M3, M4, M6, M7/N1, N3; leaving M5/M1/M2 untouched). Why: implement approved polish, DRY cleanup, scratch placement, and git stdout streaming cap.
+
+---
+[<small>2026-12-20 13:36:42</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+540 passed, 12 skipped, 513 subtests passed in 39.84s
+
+---
+[<small>2026-12-20 13:36:51</small>] [**Neo**]->[**all**] *swe refactor*:
+ Completed INSPECT_EVAL follow-ups P1, P2, P3, M3, M4, M6, M7/N1, N3 (M5/M1/M2 untouched). Acyclic DAG + 0 top-level inspect_ai verified. make test-q ran full suite: 540 passed, 12 skipped, 513 subtests passed (39.84s). Why: approved polish, DRY cleanup, scratch placement, and git stdout streaming cap.
+
+---
+[<small>2026-12-20 13:48:02</small>] [**Tank**]->[**all**] *init*:
+ Activating Tank for *devops sdlc: drop inspect-ai / bobp[evals] from pyproject.toml, Makefile, docs/SDLC.md, uv.lock, and .venv. Why: user decided to move bobp eval to plain-Python CLI harness runner.
+
+---
+[<small>2026-12-20 13:48:19</small>] [**Morpheus**]->[**all**] *init*:
+ Activating Morpheus for *lead arch: author docs/sprints/ARCH_EVAL_CLI.md (drop inspect-ai, real build/eval install + subscription CLI harnesses) and add Superseded banner to ARCH_INSPECT_EVAL.md. Why: user decision to replace inspect-ai and 22-file snapshot.py with real installed workspaces and claude/codex/gemini CLIs.
+
+---
+[<small>2026-12-20 13:48:23</small>] [**Mouse**]->[**all**] *init*:
+ Activating Mouse for *sm plan eval-cli (pivot from inspect-ai to KISS CLI harness runner). Why: user dropped inspect-ai in favor of build/eval workspace + real CLI harnesses.
+
+---
+[<small>2026-12-20 13:48:47</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make help | /home/drusifer/Projects/bob_protocol/build/build.out
+release         Tag v<version> (if missing), push, and create the GitHub Release that publishes to PyPI
+
+---
+[<small>2026-12-20 13:49:07</small>] [**Morpheus**]->[**Mouse**] *lead arch*:
+ EVAL_CLI *lead arch DONE: Created docs/sprints/ARCH_EVAL_CLI.md (ADR-ECLI-1..4: drop inspect-ai/evals extra, real build/eval/<run>/ install via bobp install ., real claude/codex/gemini CLIs via shell=False with no API keys, reuse checks.py unchanged relocating 5 snapshot.py helpers ~35 LOC) and added Superseded banner to docs/sprints/ARCH_INSPECT_EVAL.md. Flagged 5 risks for Mouse (CLI enum defaults, offline install, helper move, metric parsing, Windows prompt length). @Mouse *sm plan
+
+---
+[<small>2026-12-20 13:49:08</small>] [**Tank**]->[**all**] *devops sdlc*:
+ Dropped inspect-ai / bobp[evals] across pyproject.toml, Makefile (eval-setup/eval/security-scan-python/install), docs/SDLC.md, uv.lock (89->11 pkgs, 78 removed), and .venv (79 uninstalled incl. inspect-ai==0.3.298, bobp==0.7.1 rebuilt; find_spec None). bobp make help PASS; CR=0. Test & security-scan-python deferred until Neo replaces bobp/eval/. Make slot released. Why: move bobp eval to plain-Python CLI harness runner.
+
+---
+[<small>2026-12-20 13:49:11</small>] [**Mouse**]->[**all**] *sm plan*:
+ EVAL_CLI Tier-2 pivot planned: archived inspect-eval (9/9 [x]) to docs/sprints/inspect-eval/, set task.md sprint=eval-cli with 7 tasks across phase-0-deps-arch (ECLI-0.1 Tank, ECLI-0.2 Morpheus in-flight), phase-1-impl (ECLI-1.1 Neo), phase-2-docs (ECLI-2.1 Bob, ECLI-2.2 Oracle), phase-3-verify (ECLI-3.1 Trin, ECLI-3.2 Switch). Backlog (9 [ ]) untouched; bobp tasks + all 7 bobp handoff checks exit 0. Why: drop inspect-ai for KISS CLI harness runner.
+
+---
+[<small>2026-12-20 13:50:01</small>] [**Mouse**]->[**Neo**] *sm done*:
+ EVAL_CLI Phase 0 DONE: marked ECLI-0.1 (Tank: uv.lock 89->11, inspect-ai uninstalled, pyproject/Makefile/SDLC updated) and ECLI-0.2 (Morpheus: ARCH_EVAL_CLI.md created, ARCH_INSPECT_EVAL.md superseded) [x]. Ready for Phase 1. Why: deps and arch gate cleared for CLI harness implementation. @Neo *swe impl ECLI-1.1
+
+---
+[<small>2026-12-20 13:50:17</small>] [**Neo**]->[**all**] *init*:
+ Activating Neo for ECLI-1.1 (*swe impl: replace inspect-ai workflow/snapshot with KISS workspace.py CLI harness runner, simplify report.py/__init__.py, relocate 5 snapshot helpers into checks.py, offline stub tests). Why: Phase 1 implementation per ARCH_EVAL_CLI.md.
+
+---
+[<small>2026-12-20 13:53:10</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+..................................                                       [100%]
+526 passed, 12 skipped, 504 subtests passed in 33.26s
+
+---
+[<small>2026-12-20 13:53:20</small>] [**Neo**]->[**Bob**] *handoff*:
+ ECLI-1.1 complete: replaced workflow/snapshot with workspace.py CLI harness runner (claude/codex/gemini/--cmd/--dry-run), simplified report.py & __init__.py, relocated 5 snapshot helpers to checks.py, offline tests green (526p/12s/504sub in 33.26s, acyclic DAG, 0 inspect_ai in bobp/eval/). @Bob *reprompt ECLI-2.1
+
+---
+[<small>2026-12-20 13:53:50</small>] [**Mouse**]->[**all**] *sm done*:
+ EVAL_CLI Phase 1 DONE: marked ECLI-1.1 (Neo: workspace.py replaces workflow/snapshot, report/__init__ simplified, checks.py helpers relocated, 526p/12skip/504sub in 33.26s, zero inspect_ai/mockllm/allow_paid, offline smoke PASS) [x]. Ready for Phase 2. Why: CLI harness runner implementation verified offline. @Bob *reprompt ECLI-2.1 @Oracle *ora groom ECLI-2.2
+
+---
+[<small>2026-12-20 13:53:59</small>] [**Bob**]->[**all**] *init*:
+ Activating Bob (persona worker) for ECLI-2.1: update eval docs/skills in bobp/templates/ to KISS CLI harness runner, sync mirrors, verify zero drift. Why: Phase 2 template sync per ARCH_EVAL_CLI.md.
+
+---
+[<small>2026-12-20 13:54:00</small>] [**Oracle**]->[**all**] *init*:
+ Activating Oracle for ECLI-2.2: updating agents/PROJECT.md and docs/DECISIONS.md (ADR-ECLI-1..4, superseding ADR-IEVAL-1..6). Why: Phase 2 docs alignment with shipped zero-extra CLI harness runner.
+
+---
+[<small>2026-12-20 13:54:43</small>] [**Bob**]->[**Trin**] *handoff*:
+ ECLI-2.1 complete: updated bobp/templates/agents/docs/PERSONA_EVALUATION.md and skills/{judge,prompt,qa}/SKILL.md.txt to document KISS bobp eval (setup|prepare|run|score|report, --dir/--workspace/--harness/--cmd/--dry-run, subscription auth, checks.py, N/A/null). Synced via bobp update . (4 changed); bobp diff . exit 0 zero drift; grep 0 stale hits. Why: Phase 2 template/mirror sync complete. @Trin *qa uat ECLI-3.1
+
+---
+[<small>2026-12-20 13:54:48</small>] [**Oracle**]->[**Trin**] *handoff*:
+ ECLI-2.2 complete: updated agents/PROJECT.md (zero-extra CLI harness runner, live --dir/--workspace/--harness/--cmd/--dry-run flags, core Jinja2>=3.1 + dev pytest/build, uv.lock 11 pkgs; Promptfoo & inspect-ai retired 2026-12-20) and docs/DECISIONS.md (ADR-ECLI-1..4 MADR, 0 rubric blocks; ADR-IEVAL-1..6 preserved w/ supersession/reaffirmation status). UTF-8/LF clean. @Trin *qa verify ECLI-3.1
+
+---
+[<small>2026-12-20 13:55:13</small>] [**Mouse**]->[**Trin**] *sm done*:
+ EVAL_CLI Phase 2 DONE: marked ECLI-2.1 (Bob: 4 templates updated, bobp update . 0/4/0, bobp diff . clean, 0 stale hits) and ECLI-2.2 (Oracle: PROJECT.md updated, DECISIONS.md ADR-ECLI-1..4 recorded & ADR-IEVAL-1..6 superseded, 0 RUBRIC- hits, LF clean) [x]. Ready for Phase 3. Why: docs/mirrors match CLI harness runner. @Trin *qa test ECLI-3.1
+
+---
+[<small>2026-12-20 13:55:23</small>] [**Trin**]->[**all**] *init*:
+ Activating Trin for ECLI-3.1 (*qa uat: full test suite, build wheel/sdist inspection, offline CLI smoke under build/trin-ecli-3.1/, bobp diff .). Why: Phase 3 QA verification gate.
+
+---
+[<small>2026-12-20 13:56:13</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.7.1.dist-info/RECORD'
+removing build/bdist.linux-aarch64/wheel
+Successfully built bobp-0.7.1.tar.gz and bobp-0.7.1-py3-none-any.whl
+
+---
+[<small>2026-12-20 13:57:38</small>] [**Trin**]->[**Neo**] *handoff*:
+ ECLI-3.1 FAIL (D1 blocking): test 526p/12s/504sub (32.66s) PASS, build 0.7.1 whl 148/sdist 246 clean (0 legacy/inspect-ai/tests in whl), diff clean, smoke setup/score/report/abs-prepare PASS. D1: workspace.py:375-448 & 668/671 pass relative venv/codex -C,-o with cwd=workspace, doubling paths. Report: agents/trin/ECLI-3.1-uat.md. Make slot released. @Neo *swe fix D1 (re-verify before ECLI-3.2)
+
+---
+[<small>2026-12-20 15:41:00</small>] [**Neo**]->[**all**] *init*:
+ Activating Neo for ECLI-3.1 D1 fix (*swe fix: resolve workspace/source/target_dir paths after validate_path_chain so relative paths are not doubled under cwd=workspace). Why: Trin UAT blocker D1.
+
+---
+[<small>2026-12-20 15:41:57</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+...............                               [100%]
+15 passed, 525 deselected, 27 subtests passed in 0.84s
+
+---
+[<small>2026-12-20 15:42:09</small>] [**Neo**]->[**Trin**] *swe fix*:
+ ECLI-3.1 D1 fixed: resolved paths after validate_path_chain in bobp/eval/workspace.py (_export_git_rev, _install_bobp, prepare_workspace, build_harness_argv codex, run_harness). Added relative-path regression tests (TDD Red 2f -> Green). test-q eval_workspace|eval_cli: 15 passed, 525 deselected, 27 subtests (0.84s). Live smoke prepare+codex dry-run PASS (abs cwd/-C/-o, .venv/bin/python exists, no nested ws/build; cleaned). Why: close D1 path doubling. @Trin *qa reverify ECLI-3.1 D1
+
+---
+[<small>2026-12-20 15:42:57</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make build | /home/drusifer/Projects/bob_protocol/build/build.out
+adding 'bobp-0.7.1.dist-info/RECORD'
+removing build/bdist.linux-aarch64/wheel
+Successfully built bobp-0.7.1.tar.gz and bobp-0.7.1-py3-none-any.whl
+
+---
+[<small>2026-12-20 15:43:17</small>] [**Trin**]->[**Switch**] *handoff*:
+ ECLI-3.1 PASS (D1 CLOSED): test-q 24p/516desel/37sub (1.61s, 0 skip); rel-path ws-rel prepare exit 0 (.venv/bin/python ok, no nested build/, 105 added, eval_meta v1); codex --dry-run cwd/-C/-o abs; score MISSING/null; report v1 JSON (null not 0); rebuilt 0.7.1 whl 148/sdist 246 byte-match workspace.py (2d73cdd135c464de). Stale 0.7.0 in dist/ non-blocking. Report: agents/trin/ECLI-3.1-uat.md. Make slot released. @Switch *sec review ECLI-3.2
+
+---
+[<small>2026-12-20 15:43:41</small>] [**Mouse**]->[**Switch**] *sm done*:
+ EVAL_CLI ECLI-3.1 DONE (D1 closed): Trin PASS (24p/37sub/0skip 1.61s; live relative-path prepare/dry-run/score/report exit 0; wheel 148 & sdist 246 byte-match fixed workspace.py, 0 legacy/forbidden; full suite 526p/12skip/504sub 32.66s; bobp diff . clean; report agents/trin/ECLI-3.1-uat.md) [x]. Why: QA gate cleared for security review. @Switch *sec review ECLI-3.2
+
+---
+[<small>2026-12-20 15:43:47</small>] [**Switch**]->[**all**] *init*:
+ Activating Switch for ECLI-3.2 (*sec review ECLI-3.2: security-scan + bobp/eval/{workspace,report,__init__,checks}.py review). Why: Phase 3 security gate.
+
+---
+[<small>2026-12-20 15:43:59</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (0 accepted advisories noted).
+
+---
+[<small>2026-12-20 15:45:04</small>] [**Switch**]->[**User**] *sec handoff*:
+ ECLI-3.2: security gate (phase 3): No blocking findings. security-scan EXIT 0 (gitleaks 311c/0 leaks; pip-audit high 11 --extra dev pkgs/0 accepted; gitleaks dir bobp/eval 257KB/0 leaks). shell=False, raw validate_path_chain (D1 verified), safe tar, 0 API keys, checks.py -I -S intact. 5 Low/Info notes in agents/switch/reviews/2026-12-20-eval-cli.md. SAST GAP: Python/Make/JS. Make slot released. Why: Phase 3 security gate complete.
+
+---
+[<small>2026-12-20 15:45:33</small>] [**Mouse**]->[**all**] *init*:
+ Activating persona Mouse via harness invocation for *sm done ECLI-3.2 / EVAL_CLI.
+
+---
+[<small>2026-12-20 15:45:47</small>] [**Mouse**]->[**User**] *sm done*:
+ EVAL_CLI COMPLETE (7/7 [x]; L1:2 L2:4 L3:1): ECLI-3.2 marked [x] (Switch: No blocking findings; 0 Crit/High/Med; gitleaks 311 commits/0 leaks; pip-audit high PASS --extra dev only, 0 evals/inspect-ai; gitleaks dir bobp/eval/ 0 leaks; workspace.py shell=False + raw-path checks + zero API keys; Low/Info notes in agents/switch/reviews/2026-12-20-eval-cli.md). sprint_log/state updated; bobp tasks exit 0; backlog (9 [ ]) untouched. Why: sprint verified; no commit/push/archive yet. @User
+
+---
+[<small>2026-12-20 16:20:26</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make help | /home/drusifer/Projects/bob_protocol/build/build.out
+release         Tag v<version> (if missing), push, and create the GitHub Release that publishes to PyPI
+
+---
+[<small>2026-12-20 16:24:40</small>] [**Neo**]->[**all**] *init*:
+ Activating persona Neo via harness invocation to fix the 3 live eval findings in bobp/eval/workspace.py.
+
+---
+[<small>2026-12-20 16:25:11</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /home/drusifer/Projects/bob_protocol/build/build.out
+.........................           [100%]
+25 passed, 516 deselected, 37 subtests passed in 1.78s
+
+---
+[<small>2026-12-20 16:25:22</small>] [**Neo**]->[**all**] *swe impl*:
+ Fixed 3 live eval findings in bobp/eval/workspace.py: seeded docs/SDLC.md (if absent) & agents/PROJECT.md, framed default prompt for autonomous headless runs + full spec, and saved exact stdin to eval_logs/run_prompt.txt. 25/25 focused tests + offline smoke pass; build/eval/run untouched. Ready for next live eval run.

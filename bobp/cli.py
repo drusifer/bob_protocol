@@ -28,7 +28,7 @@ SUBCOMMANDS = {
     "doctor": "bobp.tools.doctor",
     "make": "bobp.tools.make",
     "merge": "bobp.tools.merge",
-    "persona-eval": "bobp.tools.persona_eval",
+    "eval": "bobp.eval",
     "tasks": "bobp.tools.tasks",
     "tldr": "bobp.tools.tldr",
     "trace-annotate": "bobp.tools.trace_annotate",
@@ -94,10 +94,10 @@ def main(argv: "list[str] | None" = None) -> int:
     prev_argv = sys.argv
     sys.argv = [name, *rest]
     try:
-        module.main()
+        rc = module.main()
     finally:
         sys.argv = prev_argv
-    return 0
+    return rc if isinstance(rc, int) and not isinstance(rc, bool) else 0
 
 
 if __name__ == "__main__":

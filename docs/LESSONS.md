@@ -122,3 +122,54 @@ Never resolve external executables with raw `shutil.which` in project-facing CLI
 ### Evidence and Scope
 - **References:** `bobp/tools/_tools.py` (`safe_which`, `resolve`), `bobp/tools/doctor.py`, `tools/audit_gate.py` (`resolve_tool`), `tests/test_tools_config.py`, `tests/test_windows_portability.py`
 - **Applies when:** adding or modifying any Python code that locates or executes external binaries (`git`, `make`, `uv`, `uvx`, `node`, `npm`, or package managers) from a project working directory on Windows or Linux.
+
+## [2026-12-20] Propagate integer return codes in CLI dispatchers and test via `cli.main()`
+
+> **Tags:** #CLI #Testing #Trin #Neo
+
+### Context
+Sprint `INSPECT_EVAL` replaced `bobp persona-eval` with `bobp.eval`, whose `main()` returns integer exit codes (`0`, `1`, `2`) instead of calling `sys.exit(...)`. Unit tests in `tests/test_eval_cli.py` initially called `bobp.eval.main(args)` directly.
+
+### Observation and Cause
+Trin's Phase 1 UAT (`IEVAL-1.2`, defect `D1`) discovered that **every** `bobp eval` error (including `--allow-paid` refusal, bad flags, missing `bobp[evals]`, missing `--log-dir`, leading-dash Git ref, traversal, and symlink refusal) exited `0` on the real CLI. Confirmed cause: `bobp/cli.py:96-100` called `module.main()` and discarded its return value, always returning `0`, because older `bobp/tools/*.py` modules returned `None` and raised `SystemExit`.
+
+### Rule
+When registering a subcommand module in `bobp/cli.py`, capture `rc = module.main()` and return `rc if isinstance(rc, int) and not isinstance(rc, bool) else 0` so both `SystemExit`-based and `int`-returning modules preserve exit codes. Always include at least one test invoking `bobp.cli.main([...])` (or the real `bobp` subprocess) for exit codes `0`, `1`, and `2`, rather than calling only the submodule's `main()`.
+
+### Evidence and Scope
+- **References:** `bobp/cli.py:97-100`, `tests/test_eval_cli.py` (`test_bobp_cli_main_propagates_eval_exit_codes_0_1_2`), `agents/trin/IEVAL-1.2-uat.md` (`D1`)
+- **Applies when:** adding or migrating any `bobp` CLI subcommand module or refactoring a command from `sys.exit()` to returning `int`.
+
+## [2026-12-20] Pass `--inexact` to `uv sync` so core targets preserve optional extras
+
+> **Tags:** #Build #DevOps #uv #Tank #Morpheus
+
+### Context
+Sprint `INSPECT_EVAL` moved `inspect-ai` into the optional extra `bobp[evals]` while keeping `Makefile` `install`, `test`, `test-q`, `build`, and `security-scan-python` scoped to `--extra dev` so core clones do not force optional packages.
+
+### Observation and Cause
+Running `bobp make test` silently uninstalled `inspect-ai` and its 77–78 transitive packages, causing the 6 `inspect_ai`-backed tests in `tests/test_eval_{workflow,cli}.py` to skip silently. Confirmed cause: in `uv 0.13.0`, `uv sync` defaults to **exact** sync (removing packages outside the named extras), whereas `uv run` defaults to **inexact** sync.
+
+### Rule
+When a project uses optional extras and `Makefile` targets share a base `install` target, invoke `uv sync --inexact --extra dev` (not bare `uv sync --extra dev`) so base targets preserve already-installed optional extras without forcing them on fresh clones. Check `-rs` skip counts in test output when optional-extra tests exist.
+
+### Evidence and Scope
+- **References:** `Makefile:168-169`, `docs/SDLC.md` §3 & §10, `agents/morpheus/IEVAL-2.1-review.md` (`M8`), `agents/tank/IEVAL-2.2-sdlc-check.md`
+- **Applies when:** configuring `uv sync` in `Makefile` or CI alongside optional `[project.optional-dependencies]` extras.
+
+## [2026-12-20] Verify optional-dependency wheels and `mockllm` behavior on the target runtime
+
+> **Tags:** #Dependencies #Evaluation #Python315 #Tank #Morpheus
+
+### Context
+Sprint `INSPECT_EVAL` introduced unpinned optional `evals = ["inspect-ai"]` on Python `>=3.15,<4` and built 11 deterministic offline scenarios using `inspect-ai`'s `mockllm/model`.
+
+### Observation and Cause
+Two runtime checks proved critical: (1) on Python 3.15, Tank verified `uv lock` resolved `inspect-ai==0.3.298` across 89 packages with **0 sdist-only** entries (100% binary wheels); (2) in `inspect-ai 0.3.298`, `mockllm/model` still populates token counts even when `custom_outputs` returns `ModelOutput(..., usage=None)`. Consequently, `missing-usage` short-circuits `total_tokens = None` via `meta["missing_usage"]` (`bobp/eval/workflow.py:191,269`, `bobp/eval/report.py:132-134`) rather than exercising a genuinely absent `model_usage` dict from `mockllm`.
+
+### Rule
+Before committing to a new optional dependency on a bleeding-edge Python version (such as 3.15), run `uv lock` and verify wheel availability (0 unexpected sdist-only builds). When testing telemetry-absence paths against a library's built-in mock (`mockllm/model`), inspect what the mock actually emits and add a focused unit test exercising the real empty/missing input (e.g., `_tokens_from_usage({})` / `read_eval_report()`) instead of relying solely on a scenario metadata flag.
+
+### Evidence and Scope
+- **References:** `docs/SDLC.md` §4 & footer, `agents/tank/state.md` (`IEVAL-0.1`), `bobp/eval/workflow.py:191,269`, `bobp/eval/report.py:132-134`, `agents/morpheus/IEVAL-2.1-review.md` (`M1`)
+- **Applies when:** adding unpinned optional packages on new Python minor releases or building offline test doubles around third-party evaluation libraries (`inspect-ai`).

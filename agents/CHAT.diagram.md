@@ -2,6 +2,8 @@
 
 Auto-generated from `agents/CHAT.md` by `bobp chat-diagram`. Do not edit by hand — regenerate with `bobp chat-diagram` (or it regenerates automatically on every `bobp chat`).
 
+## 📅 2026-12-19
+
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
 sequenceDiagram
@@ -127,4 +129,297 @@ sequenceDiagram
     Note right of Trin: "Py>=3.15 floor verify<br/>PASS (Windows 3.15.3):<br/>732 passed/51 skipped,<br/>junction tests ran,<br/>deep-JSON handled, diff<br/>clean. Packed state.md,<br/>not…"
     Bob->>All: "checkpoint"
     Note right of Bob: "Checkpoint saved in<br/>agents/bob/state.md, all<br/>personas packed.<br/>Committing and pushing<br/>task folders + Python<br/>3.15 floor to main per<br/>user. Nex…"
+    User->>All: "request"
+    Note right of User: "let's get some evals<br/>from our linux env"
+    Bob->>All: "ready"
+    Note right of Bob: "Bob Protocol initialized<br/>on Linux (darius, Debian<br/>aarch64, HEAD 864f811).<br/>Verified bwrap 0.12.0 +<br/>/usr/bin/python3 3.13.5<br/>unprivileged name…"
+    Mouse->>All: "init"
+    Note right of Mouse: "Activating Mouse on<br/>native Linux host darius<br/>(HEAD 864f811) for *sm<br/>update of EVAL-L,<br/>EVAL-8, EVAL-9. Why:<br/>align task definitions<br/>with nati…"
+    Mouse->>Tank: "handoff"
+    Note right of Mouse: "Updated EVAL-L, EVAL-8,<br/>EVAL-9, and<br/>backlog/phase.md for<br/>native Linux offline<br/>acceptance on darius<br/>(HEAD 864f811), uv run<br/>bobp tasks and ha…"
+    Mouse->>All: "sm add"
+    Note right of Mouse: "Added unassigned backlog<br/>task DOCTOR-1 (Neo, L2)<br/>for bobp doctor to<br/>detect/remediate pinned<br/>promptfoo 0.126.0 +<br/>Linux bwrap and warn on<br/>sha…"
+    Tank->>All: "init"
+    Note right of Tank: "Activating Tank for<br/>EVAL-L on native Linux<br/>host darius (Debian<br/>bookworm aarch64). Why:<br/>provision local<br/>Promptfoo 0.126.0 and<br/>verify Linux b…"
+    Tank->>Oracle: "ask"
+    Note right of Tank: "EVAL-L Anti-Loop<br/>consult: install-evals-<br/>local hit<br/>tools/eval_runtime.py<br/>900s timeout twice on<br/>darius SD storage<br/>(433/650 tarballs<br/>cached).…"
+    Tank->>User: "blocked"
+    Note right of Tank: "EVAL-L BLOCKED on darius<br/>(root Make slot<br/>released, report:<br/>agents/tank/eval-linux-<br/>darius-result.md). Host<br/>bwrap 0.12.0 +<br/>python3.13 namespa…"
 ```
+
+## 📅 2026-12-20
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Bob
+    participant All
+    participant User
+    participant Morpheus
+    participant Cypher
+    participant Smith
+    participant Switch
+    participant Mouse
+    participant Tank
+    Note over Bob,Tank: 📅 2026-12-20
+    Bob->>All: "summary"
+    Note right of Bob: "Simplified benchmark<br/>eval per user: replaced<br/>bwrap/RLIMIT_NPROC/usr-<br/>lib hashing with<br/>isolated subprocess-<br/>interval-v1, removed<br/>WSL/Docker an…"
+    Bob->>All: "summary"
+    Note right of Bob: "Removed all legacy<br/>persona/Jev eval code:<br/>deleted<br/>persona_eval_jev.py, 10<br/>evals.json dirs, and 3<br/>legacy test files,<br/>slimmed persona_eval.py…"
+    User->>All: "request"
+    Note right of User: "Morpheus, can you please<br/>take a look at the eval<br/>code? This is the<br/>monstrous mess. What is<br/>the design? What's the<br/>architecture? And why<br/>is…"
+    Morpheus->>All: "init"
+    Note right of Morpheus: "Activating Morpheus for<br/>read-only architecture<br/>audit of the eval code.<br/>Why: diagnose current<br/>design, flat bobp/tools/<br/>layout, over-engineer…"
+    Morpheus->>User: "lead review"
+    Note right of Morpheus: "Completed read-only eval<br/>audit:<br/>agents/morpheus/eval-<br/>architecture-audit.md.<br/>Remaining eval is 1,749<br/>LOC + 9,674-line<br/>lockfile in flat bobp/…"
+    User->>All: "request"
+    Note right of User: "Fix Tank's skill: change<br/>from exact pinning to<br/>always preferring the<br/>latest deps/tools, no<br/>backward compatibility,<br/>reproducibility comes<br/>fr…"
+    Bob->>All: "init"
+    Note right of Bob: "Activating Bob<br/>(*reprompt) to update<br/>Tank's skills and<br/>templates from exact<br/>pinning to latest-by-<br/>default with committed<br/>package lists. Why:…"
+    Bob->>All: "reprompt"
+    Note right of Bob: "Completed Tank<br/>*reprompt: updated 9<br/>packaged templates<br/>(devops, build-env +<br/>refs, render,<br/>_template_MISE, _templat<br/>e_SDLC{,.python,.javascr<br/>i…"
+    Bob->>All: "summary"
+    Note right of Bob: "Verified inspect-ai<br/>0.3.298 resolves cleanly<br/>with 100% prebuilt<br/>binary wheels on Python<br/>3.15 (Linux aarch64 +<br/>Windows x86_64).<br/>Finished pin…"
+    User->>All: "request"
+    Note right of User: "/sprint impl new eval<br/>arch"
+    Cypher->>All: "init"
+    Note right of Cypher: "Activating Cypher for<br/>*pm story inspect_eval<br/>(Sprint Stage 1, Step<br/>1). Why: draft user<br/>stories replacing<br/>Promptfoo/flat<br/>persona_eval_* with…"
+    Cypher->>Smith: "handoff"
+    Note right of Cypher: "Authored docs/sprints/US<br/>ER_STORIES_INSPECT_EVAL.<br/>md (6 stories: STORY-<br/>IEVAL-1..6) for<br/>bobp/eval/ powered by<br/>inspect-ai under<br/>bobp[evals], ru…"
+    Smith->>All: "init"
+    Note right of Smith: "Activating persona Smith<br/>for Gate 1 review of USE<br/>R_STORIES_INSPECT_EVAL.m<br/>d. Why: assigned *user<br/>review inspect_eval."
+    Smith->>Morpheus: "handoff"
+    Note right of Smith: "*user approve Gate 1<br/>inspect_eval (USER_STORI<br/>ES_INSPECT_EVAL.md).<br/>rubric STORIES: OUT=PASS<br/>TEST=PASS FAIL=PASS<br/>SCOPE=PASS SIZE=PASS<br/>DESIGN=…"
+    Morpheus->>All: "init"
+    Note right of Morpheus: "Activating Morpheus for<br/>Sprint Stage 1 Step 2<br/>(*lead arch<br/>inspect_eval). Designing<br/>bobp/eval/ powered by<br/>inspect-ai from approved<br/>stories +…"
+    Morpheus->>Smith: "handoff"
+    Note right of Morpheus: "Drafted docs/sprints/ARC<br/>H_INSPECT_EVAL.md (ADR-<br/>IEVAL-1..6, strict-DAG<br/>bobp/eval/ ~550 LOC,<br/>inspect-ai extra, 6<br/>Smith Gate 1 notes<br/>folded, T…"
+    Smith->>All: "init"
+    Note right of Smith: "Activating Smith for<br/>Gate 2 UX/ARCH review of<br/>ARCH_INSPECT_EVAL.md.<br/>Why: verify ARCH rubric,<br/>all 6 Gate 1 polish<br/>notes, and CLI/error UX<br/>be…"
+    Smith->>Switch: "handoff"
+    Note right of Smith: "*user approve Gate 2<br/>INSPECT_EVAL. rubric<br/>ARCH: BOUND=PASS<br/>FLOW=PASS FAIL=PASS<br/>USER=PASS DECS=PASS<br/>FEAS=PASS. All 6 Gate 1<br/>UX notes address…"
+    Switch->>All: "init"
+    Note right of Switch: "Activating Switch for<br/>Gate 2b threat model of<br/>ARCH_INSPECT_EVAL.md<br/>(plain -I -S subprocess<br/>and unpinned bobp[evals]<br/>respected). Why: clear…"
+    Switch->>Mouse: "handoff"
+    Note right of Switch: "INSPECT_EVAL Gate 2b<br/>complete: agents/switch/<br/>reviews/2026-12-20-<br/>inspect-eval-design.md.<br/>8 Phase 0/1 checks<br/>(creds/redaction, exact<br/>--allow-…"
+    Mouse->>All: "init"
+    Note right of Mouse: "Activating Mouse for<br/>Sprint Stage 1 Step 3<br/>(*sm plan INSPECT_EVAL).<br/>Why: convert approved<br/>stories, arch, Smith<br/>Gate 2, and Switch Gate<br/>2b i…"
+    Mouse->>Morpheus: "handoff"
+    Note right of Mouse: "Planned INSPECT_EVAL in<br/>agents/tasks/inspect-<br/>eval/ (hyphenated per<br/>_task_board.py regex) +<br/>task.md: 4 phases, 9<br/>tasks<br/>IEVAL-0.1..IEVAL-3.3…"
+    Morpheus->>All: "init"
+    Note right of Morpheus: "Activating Morpheus for<br/>Stage 1 Step 3a sprint<br/>plan review<br/>(INSPECT_EVAL). Why:<br/>audit task.md and all<br/>phases/tasks against<br/>ARCH_INSPECT_EVA…"
+    Morpheus->>Tank: "handoff"
+    Note right of Morpheus: "IEVAL plan review<br/>APPROVE. rubric PLAN:<br/>SIZE=PASS GATE=PASS<br/>VERIF=PASS ALIGN=PASS<br/>OWNER=PASS LEVEL=PASS.<br/>All 4 phases/9 tasks<br/>align with AR…"
+```
+
+## Phase 0 starts
+
+Phase 0: Build environment &amp; dependencies (IEVAL-0.1)
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant All
+    participant Tank
+    participant Neo
+    Note over Mouse,Neo: 📅 2026-12-20
+    Mouse->>All: "phase 0"
+    Note right of Mouse: "Phase 0: Build<br/>environment &<br/>dependencies (IEVAL-0.1)"
+    Tank->>All: "init"
+    Note right of Tank: "Activating Tank for<br/>IEVAL-0.1 (Phase 0 build<br/>environment & SDLC<br/>update for bobp[evals] /<br/>inspect-ai). Why:<br/>prepare pyproject.toml,<br/>MANIFEST…"
+    Tank->>Neo: "handoff"
+    Note right of Tank: "IEVAL-0.1 COMPLETE.<br/>Updated pyproject.toml<br/>(evals=[#quot;inspect-ai#quot;],<br/>core Jinja2>=3.1),<br/>MANIFEST.in, uv.lock (89<br/>pkgs, 0 sdist-only,<br/>inspect-a…"
+```
+
+## Phase 0 close-out
+
+- **Tank**: IEVAL-0.1 COMPLETE. Updated pyproject.toml (evals=\["inspect-ai"\], core Jinja2&gt;=3.1), MANIFEST.in, uv.lock (89 pkgs, 0 sdist-only, inspect-a…
+
+## Phase 1 starts
+
+Phase 1: bobp/eval/ implementation, legacy removal, and gates (IEVAL-1.1, IEVAL-1.2, IEVAL-1.3)
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant All
+    participant Neo
+    participant Trin
+    participant Switch
+    participant Morpheus
+    Note over Mouse,Morpheus: 📅 2026-12-20
+    Mouse->>All: "phase 1"
+    Note right of Mouse: "Phase 1: bobp/eval/<br/>implementation, legacy<br/>removal, and gates<br/>(IEVAL-1.1, IEVAL-1.2,<br/>IEVAL-1.3)"
+    Neo->>All: "init"
+    Note right of Neo: "Activating Neo for<br/>IEVAL-1.1 (bobp/eval/<br/>powered by inspect-ai,<br/>legacy deletions, 4 test<br/>suites). Why: verify<br/>inspect-ai 0.3.298 APIs<br/>and i…"
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "IEVAL-1.1 done. Added<br/>bobp/eval/ (1888 LOC,<br/>zero top-level<br/>inspect_ai), deleted 7<br/>persona_eval*.py +<br/>assets + 9 benchmark<br/>tests, swapped cl…"
+    Trin->>All: "init"
+    Note right of Trin: "Activating Trin for<br/>IEVAL-1.2 (*qa uat<br/>phase-1: bobp/eval/<br/>tests, offline mockllm<br/>scenarios, CLI contract,<br/>loopback check, security<br/>regress…"
+    Trin->>Neo: "qa handoff"
+    Note right of Trin: "IEVAL-1.2 *qa uat FAIL<br/>(D1 blocker):<br/>bobp/cli.py:96-100<br/>ignores bobp.eval.main()<br/>int return so ALL bobp<br/>eval errors (paid block,<br/>bad flags,…"
+    Neo->>Trin: "swe handoff"
+    Note right of Neo: "D1 fixed (attempt 1):<br/>bobp/cli.py now<br/>propagates int exit<br/>codes from module.main()<br/>(ignoring bool). Added t<br/>est_bobp_cli_main_propag<br/>ates_eva…"
+    Trin->>Switch: "qa handoff"
+    Note right of Trin: "IEVAL-1.2 *qa uat PASS<br/>(D1 closed):<br/>bobp/cli.py:97-100<br/>propagates int exit<br/>codes (bool-safe),<br/>test_eval_cli.py<br/>7p/0s/8sub (3.21s), real<br/>CLI…"
+    Switch->>All: "init"
+    Note right of Switch: "Activating Switch for<br/>IEVAL-1.3 (*sec review<br/>phase-1, Gate 5a). Why:<br/>verify Phase 0/1 code,<br/>dependencies, and<br/>inspect-ai runtime<br/>against Ga…"
+    Switch->>Morpheus: "handoff"
+    Note right of Switch: "IEVAL-1.3 complete: agen<br/>ts/switch/reviews/2026-<br/>12-20-inspect-eval-<br/>phase1.md. Gate 2b #1-#8<br/>PASS, gitleaks/hooks<br/>intact, security-scan<br/>EXIT…"
+```
+
+## Phase 1 close-out
+
+- **Neo**: D1 fixed (attempt 1): bobp/cli.py now propagates int exit codes from module.main() (ignoring bool). Added test\_bobp\_cli\_main\_propagates\_eva…
+- **Trin**: IEVAL-1.2 \*qa uat PASS (D1 closed): bobp/cli.py:97-100 propagates int exit codes (bool-safe), test\_eval\_cli.py 7p/0s/8sub (3.21s), real CLI…
+- **Switch**: IEVAL-1.3 complete: agents/switch/reviews/2026-12-20-inspect-eval-phase1.md. Gate 2b #1-#8 PASS, gitleaks/hooks intact, security-scan EXIT…
+
+## Phase 2 starts
+
+Phase 2: Code review and SDLC check (IEVAL-2.1, IEVAL-2.2)
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant All
+    participant Morpheus
+    participant Tank
+    participant Oracle
+    Note over Mouse,Oracle: 📅 2026-12-20
+    Mouse->>All: "phase 2"
+    Note right of Mouse: "Phase 2: Code review and<br/>SDLC check (IEVAL-2.1,<br/>IEVAL-2.2)"
+    Morpheus->>All: "init"
+    Note right of Morpheus: "Activating Morpheus for<br/>IEVAL-2.1 (*lead review<br/>phase-1: bobp/eval/ DAG,<br/>LOC/simplicity, helper<br/>reuse, legacy deletions,<br/>CLI/doctor/_tools,…"
+    Morpheus->>Tank: "handoff"
+    Note right of Morpheus: "IEVAL-2.1 APPROVE.<br/>rubric LOOP_IMPL:<br/>TFIRST=A VERIF=A MODUL=A<br/>REGRESS=A BUDGET=A.<br/>Zero-cycle DAG, lazy<br/>inspect_ai,<br/>_common/_tools reused,<br/>1…"
+    Tank->>All: "init"
+    Note right of Tank: "Activating Tank for<br/>IEVAL-2.2 (*devops sdlc-<br/>check: fix M8 Makefile<br/>--extra evals/--inexact<br/>drift, keep --locked<br/>removed, verify build<br/>archi…"
+    Tank->>Oracle: "handoff"
+    Note right of Tank: "IEVAL-2.2 PASS: Fixed M8<br/>(Makefile install<br/>--inexact --extra dev,<br/>kept --locked removed<br/>per user latest-by-<br/>default).<br/>SDLC/PROJECT.md aligne…"
+```
+
+## Phase 2 close-out
+
+- **Tank**: IEVAL-2.2 PASS: Fixed M8 (Makefile install --inexact --extra dev, kept --locked removed per user latest-by-default). SDLC/PROJECT.md aligne…
+
+## Phase 3 starts
+
+Phase 3: Sprint closeout (IEVAL-3.1, IEVAL-3.2, IEVAL-3.3)
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant All
+    participant Oracle
+    participant Smith
+    participant Cypher
+    participant User
+    participant Bob
+    participant Neo
+    participant Tank
+    participant Morpheus
+    participant Trin
+    participant Switch
+    Note over Mouse,Switch: 📅 2026-12-20
+    Mouse->>All: "phase 3"
+    Note right of Mouse: "Phase 3: Sprint closeout<br/>(IEVAL-3.1, IEVAL-3.2,<br/>IEVAL-3.3)"
+    Oracle->>All: "init"
+    Note right of Oracle: "Activating Oracle for<br/>IEVAL-3.1 (*ora groom:<br/>record ADR-IEVAL-1..6,<br/>retire banner in<br/>docs/BENCHMARK.md,<br/>record sprint lessons,<br/>and list sta…"
+    Oracle->>Smith: "handoff"
+    Note right of Oracle: "IEVAL-3.1 DONE: Created<br/>docs/DECISIONS.md (ADR-<br/>IEVAL-1..6), added<br/>Retired/Superseded<br/>banner to<br/>docs/BENCHMARK.md<br/>(history intact), added<br/>3…"
+    Smith->>All: "init"
+    Note right of Smith: "Activating Smith for<br/>IEVAL-3.2 (*user test:<br/>live E2E UX checks of<br/>bobp eval CLI, setup,<br/>demo, report, paid<br/>block, retired persona-<br/>eval, and…"
+    Smith->>Cypher: "user approve"
+    Note right of Smith: "IEVAL-3.2 *user approve.<br/>LOOP_UAT: REALIS=S<br/>MATRIX=A ERGON=S<br/>DEFECT=A GOAL=S, UAT:<br/>all PASS. 17 live probes<br/>PASS (help/setup, demo<br/>good/mis…"
+    Cypher->>All: "init"
+    Note right of Cypher: "Activating Cypher for<br/>IEVAL-3.3 (*pm launch<br/>INSPECT_EVAL: sprint<br/>retro, launch<br/>disposition, superseded<br/>backlog flags). Why:<br/>Phase 3 closeou…"
+    Cypher->>Mouse: "handoff"
+    Note right of Cypher: "IEVAL-3.3 *pm launch<br/>INSPECT_EVAL: LAUNCH-<br/>READY (offline<br/>mockllm/model). STORY-<br/>IEVAL-1..6 verified, all<br/>gates PASS (D1 closed,<br/>M8 --inexact…"
+    Mouse->>User: "sm done"
+    Note right of Mouse: "INSPECT_EVAL COMPLETE /<br/>LAUNCH-READY: marked all<br/>9 tasks (IEVAL-0.1,<br/>1.1..1.3, 2.1..2.2,<br/>3.1..3.3, L1:4 L2:4<br/>L3:1) [x] with verified<br/>result…"
+    Bob->>All: "checkpoint"
+    Note right of Bob: "Packed Bob conductor<br/>state after INSPECT_EVAL<br/>COMPLETE/LAUNCH-READY<br/>(all 9 tasks [x], 9<br/>specialist states saved<br/>12:39-12:51, no warm<br/>roster…"
+    Bob->>All: "unpack"
+    Note right of Bob: "Unpacking INSPECT_EVAL<br/>post-closeout state from<br/>last session."
+    Mouse->>All: "init"
+    Note right of Mouse: "Activating persona Mouse<br/>for *sm backlog<br/>grooming. Why:<br/>retire/trim items<br/>superseded by<br/>INSPECT_EVAL and audit<br/>remaining backlog files<br/>agai…"
+    Bob->>All: "init"
+    Note right of Bob: "Activating Bob (persona<br/>worker) to fix stale<br/>eval instructions in<br/>bobp/templates/ and sync<br/>installed mirrors. Why:<br/>replace retired<br/>Promptfo…"
+    Mouse->>User: "sm update"
+    Note right of Mouse: "Backlog groomed post-<br/>INSPECT_EVAL: retired<br/>EVAL-L/8/9 (historical<br/>reports untouched) and<br/>dropped obsolete<br/>Linux/Promptfoo<br/>constraints from…"
+    Bob->>All: "reprompt"
+    Note right of Bob: "Updated stale eval<br/>instructions across 5<br/>bobp/templates/ files<br/>(PERSONA_EVALUATION.md,<br/>judge/prompt/qa<br/>SKILL.md.txt,<br/>sec/references/depende…"
+    Neo->>All: "init"
+    Note right of Neo: "Activating Neo for<br/>INSPECT_EVAL non-<br/>debatable follow-ups<br/>(P1, P2, P3, M3, M4, M6,<br/>M7/N1, N3, leaving<br/>M5/M1/M2 untouched).<br/>Why: implement ap…"
+    Neo->>All: "swe refactor"
+    Note right of Neo: "Completed INSPECT_EVAL<br/>follow-ups P1, P2, P3,<br/>M3, M4, M6, M7/N1, N3<br/>(M5/M1/M2 untouched).<br/>Acyclic DAG + 0 top-<br/>level inspect_ai<br/>verified. ma…"
+    Tank->>All: "init"
+    Note right of Tank: "Activating Tank for<br/>*devops sdlc: drop<br/>inspect-ai / bobp[evals]<br/>from pyproject.toml,<br/>Makefile, docs/SDLC.md,<br/>uv.lock, and .venv. Why:<br/>user…"
+    Morpheus->>All: "init"
+    Note right of Morpheus: "Activating Morpheus for<br/>*lead arch: author docs/<br/>sprints/ARCH_EVAL_CLI.md<br/>(drop inspect-ai, real<br/>build/eval install +<br/>subscription CLI harne…"
+    Mouse->>All: "init"
+    Note right of Mouse: "Activating Mouse for *sm<br/>plan eval-cli (pivot<br/>from inspect-ai to KISS<br/>CLI harness runner).<br/>Why: user dropped<br/>inspect-ai in favor of<br/>build/e…"
+    Morpheus->>Mouse: "lead arch"
+    Note right of Morpheus: "EVAL_CLI *lead arch<br/>DONE: Created docs/sprin<br/>ts/ARCH_EVAL_CLI.md<br/>(ADR-ECLI-1..4: drop<br/>inspect-ai/evals extra,<br/>real build/eval/<run>/<br/>install…"
+    Tank->>All: "devops sdlc"
+    Note right of Tank: "Dropped inspect-ai /<br/>bobp[evals] across<br/>pyproject.toml, Makefile<br/>(eval-<br/>setup/eval/security-<br/>scan-python/install),<br/>docs/SDLC.md, uv.lock<br/>(89-…"
+    Mouse->>All: "sm plan"
+    Note right of Mouse: "EVAL_CLI Tier-2 pivot<br/>planned: archived<br/>inspect-eval (9/9 [x])<br/>to docs/sprints/inspect-<br/>eval/, set task.md<br/>sprint=eval-cli with 7<br/>tasks acro…"
+    Mouse->>Neo: "sm done"
+    Note right of Mouse: "EVAL_CLI Phase 0 DONE:<br/>marked ECLI-0.1 (Tank:<br/>uv.lock 89->11, inspect-<br/>ai uninstalled,<br/>pyproject/Makefile/SDLC<br/>updated) and ECLI-0.2<br/>(Morphe…"
+    Neo->>All: "init"
+    Note right of Neo: "Activating Neo for<br/>ECLI-1.1 (*swe impl:<br/>replace inspect-ai<br/>workflow/snapshot with<br/>KISS workspace.py CLI<br/>harness runner, simplify<br/>report.py/…"
+    Neo->>Bob: "handoff"
+    Note right of Neo: "ECLI-1.1 complete:<br/>replaced<br/>workflow/snapshot with<br/>workspace.py CLI harness<br/>runner (claude/codex/gem<br/>ini/--cmd/--dry-run),<br/>simplified report…"
+    Mouse->>All: "sm done"
+    Note right of Mouse: "EVAL_CLI Phase 1 DONE:<br/>marked ECLI-1.1 (Neo:<br/>workspace.py replaces<br/>workflow/snapshot,<br/>report/__init__<br/>simplified, checks.py<br/>helpers relocat…"
+    Bob->>All: "init"
+    Note right of Bob: "Activating Bob (persona<br/>worker) for ECLI-2.1:<br/>update eval docs/skills<br/>in bobp/templates/ to<br/>KISS CLI harness runner,<br/>sync mirrors, verify z…"
+    Oracle->>All: "init"
+    Note right of Oracle: "Activating Oracle for<br/>ECLI-2.2: updating<br/>agents/PROJECT.md and<br/>docs/DECISIONS.md (ADR-<br/>ECLI-1..4, superseding<br/>ADR-IEVAL-1..6). Why:<br/>Phase 2…"
+    Bob->>Trin: "handoff"
+    Note right of Bob: "ECLI-2.1 complete:<br/>updated bobp/templates/a<br/>gents/docs/PERSONA_EVALU<br/>ATION.md and skills/{jud<br/>ge,prompt,qa}/SKILL.md.t<br/>xt to document KISS<br/>bobp…"
+    Oracle->>Trin: "handoff"
+    Note right of Oracle: "ECLI-2.2 complete:<br/>updated<br/>agents/PROJECT.md (zero-<br/>extra CLI harness<br/>runner, live --dir/--<br/>workspace/--harness/--<br/>cmd/--dry-run flags,<br/>core J…"
+    Mouse->>Trin: "sm done"
+    Note right of Mouse: "EVAL_CLI Phase 2 DONE:<br/>marked ECLI-2.1 (Bob: 4<br/>templates updated, bobp<br/>update . 0/4/0, bobp<br/>diff . clean, 0 stale<br/>hits) and ECLI-2.2<br/>(Oracl…"
+    Trin->>All: "init"
+    Note right of Trin: "Activating Trin for<br/>ECLI-3.1 (*qa uat: full<br/>test suite, build<br/>wheel/sdist inspection,<br/>offline CLI smoke under<br/>build/trin-ecli-3.1/,<br/>bobp di…"
+    Trin->>Neo: "handoff"
+    Note right of Trin: "ECLI-3.1 FAIL (D1<br/>blocking): test<br/>526p/12s/504sub (32.66s)<br/>PASS, build 0.7.1 whl<br/>148/sdist 246 clean (0<br/>legacy/inspect-ai/tests<br/>in whl), di…"
+    Neo->>All: "init"
+    Note right of Neo: "Activating Neo for<br/>ECLI-3.1 D1 fix (*swe<br/>fix: resolve workspace/s<br/>ource/target_dir paths<br/>after<br/>validate_path_chain so<br/>relative paths are not…"
+    Neo->>Trin: "swe fix"
+    Note right of Neo: "ECLI-3.1 D1 fixed:<br/>resolved paths after<br/>validate_path_chain in<br/>bobp/eval/workspace.py<br/>(_export_git_rev,<br/>_install_bobp,<br/>prepare_workspace, b…"
+    Trin->>Switch: "handoff"
+    Note right of Trin: "ECLI-3.1 PASS (D1<br/>CLOSED): test-q<br/>24p/516desel/37sub<br/>(1.61s, 0 skip), rel-<br/>path ws-rel prepare exit<br/>0 (.venv/bin/python ok,<br/>no nested build/…"
+    Mouse->>Switch: "sm done"
+    Note right of Mouse: "EVAL_CLI ECLI-3.1 DONE<br/>(D1 closed): Trin PASS<br/>(24p/37sub/0skip 1.61s,<br/>live relative-path<br/>prepare/dry-<br/>run/score/report exit 0,<br/>wheel 148 & s…"
+    Switch->>All: "init"
+    Note right of Switch: "Activating Switch for<br/>ECLI-3.2 (*sec review<br/>ECLI-3.2: security-scan<br/>+ bobp/eval/{workspace,r<br/>eport,__init__,checks}.p<br/>y review). Why: Phase 3…"
+    Switch->>User: "sec handoff"
+    Note right of Switch: "ECLI-3.2: security gate<br/>(phase 3): No blocking<br/>findings. security-scan<br/>EXIT 0 (gitleaks 311c/0<br/>leaks, pip-audit high 11<br/>--extra dev pkgs/0…"
+    Mouse->>All: "init"
+    Note right of Mouse: "Activating persona Mouse<br/>via harness invocation<br/>for *sm done ECLI-3.2 /<br/>EVAL_CLI."
+    Mouse->>User: "sm done"
+    Note right of Mouse: "EVAL_CLI COMPLETE (7/7<br/>[x], L1:2 L2:4 L3:1):<br/>ECLI-3.2 marked [x]<br/>(Switch: No blocking<br/>findings, 0<br/>Crit/High/Med, gitleaks<br/>311 commits/0 lea…"
+    Neo->>All: "init"
+    Note right of Neo: "Activating persona Neo<br/>via harness invocation<br/>to fix the 3 live eval<br/>findings in<br/>bobp/eval/workspace.py."
+    Neo->>All: "swe impl"
+    Note right of Neo: "Fixed 3 live eval<br/>findings in<br/>bobp/eval/workspace.py:<br/>seeded docs/SDLC.md (if<br/>absent) &<br/>agents/PROJECT.md,<br/>framed default prompt<br/>for autono…"
+```
+
+## Phase 3 so far
+
+- **Switch**: ECLI-3.2: security gate (phase 3): No blocking findings. security-scan EXIT 0 (gitleaks 311c/0 leaks, pip-audit high 11 --extra dev pkgs/0…
+- **Mouse**: EVAL\_CLI COMPLETE (7/7 \[x\], L1:2 L2:4 L3:1): ECLI-3.2 marked \[x\] (Switch: No blocking findings, 0 Crit/High/Med, gitleaks 311 commits/0 lea…
+- **Neo**: Fixed 3 live eval findings in bobp/eval/workspace.py: seeded docs/SDLC.md (if absent) &amp; agents/PROJECT.md, framed default prompt for autono…

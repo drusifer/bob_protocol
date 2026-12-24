@@ -1,7 +1,31 @@
 # Agent State
 
 ## Context
-- LATEST 2026-12-19 (`*devops` Python floor, user decision): package now `requires-python = ">=3.15,<4"` (classifiers 3 + 3.15 only). Changed pyproject.toml, uv.lock (backports removed, no upgrades), release.yml build python 3.12 -> 3.15, persona_eval.py fixture, docs/SDLC.md (sec 1 + sec 9 only), PROJECT.md, README.md, templates/agents/docs/BOB_PROTOCOL.md (synced, diff clean). `make build` PASS, wheel+sdist `Requires-Python: <4,>=3.15`; security-scan PASS. No tests run, no commit/bump. Open: Switch audit of release.yml; setup-python "3.15" not verified on a runner.
+- LATEST 2026-12-20 (`*devops sdlc` — drop `inspect-ai` / `bobp[evals]`, `bobp 0.7.1`, uncommitted — **COMPLETE**): User explicitly decided to drop `inspect-ai` and move `bobp eval` to a plain-Python CLI harness runner (`setup|prepare|run|score|report`) using existing local `claude`/`codex`/`gemini` CLI subscriptions inside `build/eval/<run>/`.
+  - `pyproject.toml`: removed `evals = ["inspect-ai"]` from `[project.optional-dependencies]`. Core remains `Jinja2>=3.1` only; dev remains `["pytest", "build"]` only; `eval/tasks/*.json` kept in `[tool.setuptools.package-data]`.
+  - `Makefile`: updated `install` comment (kept `--inexact --extra dev` and kept `--locked` removed), updated `eval-setup` description (CLI harness prerequisites, no `bobp[evals]`/`inspect-ai`), removed `--extra evals` from `eval` (updated help to `ARGS="setup|prepare|run|score|report ..."`), and removed `--extra evals` from `security-scan-python` (`uv export --extra dev --no-hashes --no-emit-project -o build/requirements-audit.txt`, updated help to `incl. dev extra`).
+  - `docs/SDLC.md`: updated §§1–5, 9, 10 and added verification footer removing active `bobp[evals]` / `inspect-ai` / `mockllm/model` / `--allow-paid` / `inspect view` references and documenting the plain-Python `bobp eval` CLI harness runner with zero optional extras (historical Sprint `INSPECT_EVAL` notes/footers preserved). Updated lines 80–83 examples against live `bobp eval {prepare,run,score,report} --help` (`--dir` for `prepare`/`report`, `--workspace` for `run`/`score`).
+  - `uv.lock` & `.venv`: ran `uv lock` (`89` -> `11` packages, 78 removed incl. `inspect-ai`) and `uv sync --python 3.15 --managed-python --extra dev` without `--inexact` (uninstalled 79 packages: 78 removed + old editable `bobp==0.7.1`, rebuilt/installed `bobp==0.7.1`). Verified `inspect-ai` absent from `uv.lock` and `importlib.util.find_spec("inspect_ai") is None` (`.venv` holds 10 dists; `colorama` is Windows-only in `uv.lock`; cwd `bobp.egg-info` also appears when probing from repo root).
+  - Verified: `uv run bobp make help` (exit 0, updated target descriptions confirmed in `build/build.out`); `pyproject.toml`, `Makefile`, `docs/SDLC.md`, `uv.lock` all LF-only (`CR=0`); 0 active `inspect-ai`/`bobp[evals]` hits in `pyproject.toml` and `Makefile`.
+  - Deferred per instructions: `bobp make test` and `bobp make security-scan-python` skipped until Neo replaces `bobp/eval/` and its tests. Did NOT touch `bobp/eval/`, `tests/`, `bobp/templates/`, `agents/PROJECT.md`, `docs/DECISIONS.md`, `agents/tasks/`, or `task.md`; no commit/push.
+  - ROOT MAKE SLOT RELEASED; no Tank processes running.
+- 2026-12-20 (`IEVAL-2.2`, Phase 2 Sprint `INSPECT_EVAL`, `bobp 0.7.1`, uncommitted — **PASS**): Completed `*devops sdlc-check`, fixed M8, and verified final post-Phase-1 state. Full report: `agents/tank/IEVAL-2.2-sdlc-check.md`.
+  - Fixed **M8** in `Makefile:168-169`: added `--inexact` to `install:` (`uv sync $(UV_PY) --inexact --extra dev`). Verified in `uv 0.13.0` that `uv sync` defaults to exact (uninstalling `inspect-ai`), while `uv run` defaults to inexact (does not accept `--inexact`). Kept `--locked` **removed** (explicit 2026-12-20 user latest-by-default decision; Switch N2 NOT reverted).
+  - Updated `docs/SDLC.md` (§3 `install`/`test` rows, §§4/5/9/10 legacy Promptfoo/`bwrap`/`EVAL-L`/`persona-eval` sections clearly marked Historical/retired 2026-12-20, §10 `--inexact` + no `--locked`, Phase 2 verification footer) and `agents/PROJECT.md` (`install` command, `bobp eval` scratch line, `Known traps` retired notice).
+  - Verification (all exit 0): `uv run bobp diff .` (0 drift); `uv run bobp make build` (wheel 149 entries: `bobp/eval/` + `tasks/interval_merge.json`, 0 `persona_eval*`/`node_modules`/`promptfoo`/`eval_runtime`/`tests`, METADATA core `Jinja2>=3.1`, `evals` extra `inspect-ai`; sdist 248 entries: `bobp/eval/` + `interval_merge.json`, 0 `persona_eval*`/`node_modules`/`promptfoo`/`eval_runtime`, pre-existing 32 `tests/` entries remain); `inspect_ai 0.3.298` preserved across `build`; `uv run bobp make test-q ARGS="-k 'test_eval_workflow or test_eval_cli' -rs"` (`14 passed, 534 deselected, 24 subtests passed in 7.76s`, 0 skipped); all 6 config/doc files LF-only (`CR=0`); `uv.lock` has `inspect-ai 0.3.298` and zero legacy packages; `Makefile` has zero `--locked`.
+  - Did NOT edit `bobp/`, `tests/`, `task.md`/`agents/tasks/`, `bobp/__init__.py`, `.githooks/pre-commit`, or `.github/workflows/release.yml`; no commit/push.
+  - ROOT MAKE SLOT RELEASED; no Tank processes running.
+- 2026-12-20 (`IEVAL-0.1`, Phase 0 Sprint `INSPECT_EVAL`, `bobp 0.7.1`, uncommitted — **COMPLETE**): Prepared build environment and SDLC for optional `bobp[evals]` (`inspect-ai`) and removal of Promptfoo/npm evals.
+  - `pyproject.toml`: kept core `[project].dependencies` at `Jinja2>=3.1` only; added unpinned `[project.optional-dependencies].evals = ["inspect-ai"]`; replaced `tools/persona_eval_assets/*.json` with `eval/tasks/*.json` in `package-data`; removed `tools/persona_eval_assets/node_modules/*` from `exclude-package-data`.
+  - `MANIFEST.in`: removed `prune bobp/tools/persona_eval_assets/node_modules`.
+  - `uv.lock` & `.venv`: ran `uv lock` (89 packages, 0 sdist-only, `inspect-ai==0.3.298`) and `uv sync --python 3.15 --managed-python --extra dev --extra evals` (+79 installed).
+  - `Makefile`: removed `install-evals`, `benchmark-eval`, `security-scan-npm` (from `.PHONY`, `security-scan`, and recipes); added `eval-setup` (`--extra dev bobp eval setup`) and `eval` (`--extra dev --extra evals bobp eval $(ARGS)`); expanded `security-scan-python` to `uv export --extra dev --extra evals --no-hashes --no-emit-project -o build/requirements-audit.txt`; updated comments. `security-scan-secrets` (`gitleaks`) and `.githooks/pre-commit` untouched.
+  - `docs/SDLC.md` & `agents/PROJECT.md`: updated for `bobp[evals]`, `bobp eval`, `eval-setup`/`eval`, removal of Node/Promptfoo eval prereqs & `security-scan-npm`, latest-by-default rule, expanded `security-scan-python`, and Phase 0 verification footer; kept §8 GitHub Actions SHA pinning and `gitleaks` intact. Corrected §7 to truthfully note pre-existing `tests/` remains in sdist (excluded from wheel).
+  - Verification (all exit 0): `uv run bobp make help`; `uv run bobp make build` (wheel 157 entries, 0 `node_modules`, 0 `tests`, METADATA `Requires-Python: <4,>=3.15`, `Requires-Dist: Jinja2>=3.1`, `evals` extra `inspect-ai`; sdist 260 entries, 0 `node_modules`, pre-existing `tests/` present); `uv run bobp make security-scan-python` (88 exported pkgs incl. `inspect-ai`, `pip-audit` high: PASS, 0 accepted advisories). All 5 edited files verified LF-only (`CR=0`).
+  - Left `bobp/tools/persona_eval_assets/` untouched for Neo (`IEVAL-1.1`); did not edit `task.md`/`agents/tasks/`, `bobp/` source, `tests/`, `tools/mermaid_validate/`, or `bobp/__init__.py`; no commit/push.
+  - ROOT MAKE SLOT RELEASED; no Tank processes running.
+- 2026-12-19 (`EVAL-L` on native Linux host `darius`, `HEAD 864f811`, offline `$0` — **BLOCKED**): Host `darius` runs Debian 13.8 (`trixie`) userland on Raspberry Pi `6.12.62+rpt-rpi-2712` aarch64 kernel (`/dev/mmcblk0p2` SD, 112G free); `ANTHROPIC_API_KEY`/`TYPESAFE_API_KEY`/`BOBP_*` unset; global `/usr/bin/promptfoo` `0.125.1` ignored; no global installs, no pytest, no board edits, `agents/tank/eval-linux-probe.md` untouched. Verified host Linux unprivileged user/PID/net namespaces LIVE with `/usr/bin/bwrap` `0.12.0` + `/usr/bin/python3` (`3.13.5`, `/usr/lib/python3.13` 4,399 entries; `ldd` needs 4 libs + loader). Verified `BOBP_NODE=/usr/bin/node` (`v24.13.0`), `EVAL_NPM_CLI=/usr/lib/node_modules/npm/bin/npm-cli.js` (`11.21.1`), collector Python `3.15.0`. Three concrete blockers prevent `EVAL-8` handoff: (1) `uv run bobp make install-evals-local` hit `tools/eval_runtime.py:52` hardcoded `timeout=900` twice on SD storage (logs preserved `build/eval-linux/darius-install-evals-local-timeout{,-2}.out`; 433/650 tarballs cached in `build/eval-runtime/npm-cache`; `BOBP_PROMPTFOO` `/home/drusifer/Projects/bob_protocol/build/eval-runtime/node_modules/.bin/promptfoo` absent; `verify-evals-local` not run; Anti-Loop hard stop after 2 attempts); (2) `persona_eval_correctness.preflight()` fails with `bwrap: Creating new namespace failed: Resource temporarily unavailable` because `preexec_fn=_limits` sets `RLIMIT_NPROC=32` while UID 1000 has 150 host threads (all other 5 rlimits pass alone & combined); (3) `persona_eval_correctness.runtime_identity()` fails closed after `64.13s` (`cannot read regular file: /usr/lib/cups/backend/cups-brf`, `0o100700`) because Debian `usrmerge` `/lib -> usr/lib` makes `--ro-bind /lib /lib` walk all 155,342 entries of `/usr/lib` (>100,000 cap). Full evidence report: `agents/tank/eval-linux-darius-result.md` + `build/eval-linux/darius-{checker-provenance,rlimit-diag}.json`. ROOT MAKE SLOT RELEASED; no Tank processes running.
+- 2026-12-19 (`*devops` Python floor, user decision): package now `requires-python = ">=3.15,<4"` (classifiers 3 + 3.15 only). Changed pyproject.toml, uv.lock (backports removed, no upgrades), release.yml build python 3.12 -> 3.15, persona_eval.py fixture, docs/SDLC.md (sec 1 + sec 9 only), PROJECT.md, README.md, templates/agents/docs/BOB_PROTOCOL.md (synced, diff clean). `make build` PASS, wheel+sdist `Requires-Python: <4,>=3.15`; security-scan PASS. No tests run, no commit/bump. Open: Switch audit of release.yml; setup-python "3.15" not verified on a runner.
 - PACK 2026-12-19 17:0x: all changes uncommitted on main. My files: pyproject.toml, uv.lock, .github/workflows/release.yml, bobp/tools/persona_eval.py, docs/SDLC.md, agents/PROJECT.md, README.md, (bobp/templates/)agents/docs/BOB_PROTOCOL.md, dist/bobp-0.7.1* (ignored), this state. All other dirty/untracked files (task folders, _common.py, tests) belong to teammates; do not discard. Neo posted the >=3.15 shim removal done (207 targeted pass, 4 skips; his report, not verified by me) and asked Switch to review SEC-026. No Tank processes running.
 - FINAL PACK 2026-12-19: EVAL-11 supported Windows source-copy conformance PASS (666p/37s/464sub; package 1p), Oracle EVAL-12 independent scoped SDLC rubric PASS and footer reconciled. Conductor reports all feasible documentation, retrospective, disposition and archive complete. Genuine Linux EPERM and security coverage gaps remain unresolved; no full sprint close or release. Preserve p2 report/evidence and every failed attempt; no additional probes performed. Git status inspected: owned dirty Makefile/docs/SDLC.md/state/shared CHAT+diagram; untracked tools/eval_runtime.py, tools/check_windows_clean.py, agents/tank/eval_conformance_snapshot.py and eval-*-result/prep/probe reports. All other dirty product, tests, docs, board, archives and persona files are shared sprint work; do not discard/stage/commit. No active Tank processes or Make slot held.
 - EVAL-11 footer-only reconciliation complete: applied Oracle EVAL-12 exact scoped documentation PASS wording in SDLC conformance footer. Linux acceptance/security coverage gaps remain open; no full close or new gate. Only footer and own state/CHAT changed; no tests, Make, product, global or Git actions. Await conductor; completed EVAL-11 must not rerun.
@@ -118,6 +142,39 @@
 - Toolchain & gates: uv + Python 3.15 dev (`pyproject.toml` `>=3.10,<4`, `uv.lock`); `Makefile` targets (`install`, `install-evals`, `system-install`, `test`, `test-q`, `lint`, `lint-mermaid`, `build`, `clean`, `distclean`, `help`, `deploy-forgejo`, `install-hooks`, `security-scan*`, `release`). Only `.github/workflows/release.yml` runs on GitHub Releases (OIDC trusted publishing to PyPI `pypi` env, actions pinned to commit SHAs).
 
 ## Current Task
+Status: **`*devops sdlc` drop `inspect-ai` / `bobp[evals]` COMPLETE (100%)** on `bobp 0.7.1` (uncommitted). Root Make slot RELEASED; no active Tank processes.
+- [x] Removed `evals = ["inspect-ai"]` from `pyproject.toml` (retained `Jinja2>=3.1`, dev `pytest`/`build`, `eval/tasks/*.json`)
+- [x] Updated `Makefile` (`install` comment, `eval-setup`, `eval`, `security-scan-python` — zero `--extra evals`, `--locked` stays removed)
+- [x] Updated `docs/SDLC.md` (§§1–5, 9, 10 + footer) for plain-Python `bobp eval` CLI harness runner
+- [x] Relocked `uv.lock` (`89` -> `11` packages) & synced `.venv` without `--inexact` (`79` uninstalled, `bobp==0.7.1` rebuilt; `inspect_ai` unimportable)
+- [x] Verified `uv run bobp make help` (exit 0) and LF-only (`CR=0`) on all 4 files
+- [ ] Deferred: `bobp make test` and `bobp make security-scan-python` after Neo replaces `bobp/eval/` and tests
+
+Older entries below are history.
+Status: **IEVAL-2.2 PASS (100%)** on `bobp 0.7.1` (uncommitted Sprint `INSPECT_EVAL`). Root Make slot RELEASED; no active Tank processes.
+- [x] Fixed M8 (`Makefile` `install`: `--inexact --extra dev`); kept `--locked` removed per user decision
+- [x] Updated `docs/SDLC.md` (§3/§4/§5/§9/§10 + Phase 2 footer) and `agents/PROJECT.md` (zero active stale legacy references)
+- [x] Verified `uv run bobp diff .` (0 drift), `uv run bobp make build` (wheel 149 / sdist 248; `bobp/eval/` + `interval_merge.json` present; 0 legacy/`node_modules`; pre-existing 32 `tests/` in sdist noted), `inspect_ai 0.3.298` preserved, `test-q` eval workflow+CLI (`14 passed, 24 subtests, 0 skipped`)
+- [x] Recorded conformance note: `agents/tank/IEVAL-2.2-sdlc-check.md`
+- [ ] Next gate: `IEVAL-3.1` (`@Oracle *ora groom`) via conductor
+
+Older entries below are history.
+Status: **IEVAL-0.1 COMPLETE (100%)** on `bobp 0.7.1` (uncommitted Sprint `INSPECT_EVAL`). Root Make slot RELEASED; no active Tank processes.
+- [x] `pyproject.toml`, `MANIFEST.in`, `uv.lock`, `.venv`, `Makefile`, `docs/SDLC.md`, `agents/PROJECT.md` updated for `bobp[evals]` (`inspect-ai==0.3.298`) and removal of Promptfoo/npm evals
+- [x] `bobp make help`, `bobp make build`, and `bobp make security-scan-python` passed (0 advisories, 0 accepted risks, 0 `node_modules`, 0 `tests` in wheel)
+- [x] Pre-existing observation flagged: `bobp-0.7.1.tar.gz` sdist includes `tests/` (`MANIFEST.in` has no `prune tests`); wheel excludes `tests/`
+- [x] `bobp/tools/persona_eval_assets/` left untouched for Neo (`IEVAL-1.1`); `gitleaks`, `.githooks/pre-commit`, `.github/workflows/release.yml` untouched
+- [ ] Next gate: `IEVAL-1.1` (Neo) via conductor
+
+Older entries below are history.
+Status: **EVAL-L BLOCKED (60%)** on `darius` (`HEAD 864f811`). Root Make slot RELEASED; no active Tank processes.
+- [x] Verified host Linux unprivileged user/PID/net namespaces live (`bwrap 0.12.0` + `/usr/bin/python3.13` `3.13.5`) and recorded exact binary versions, realpaths, and SHA-256 digests (`BOBP_NODE=/usr/bin/node`)
+- [x] Captured real `persona_eval_correctness` provenance & isolated 2 genuine Linux product defects (`RLIMIT_NPROC=32` host-UID thread EAGAIN; `usrmerge` `/lib -> usr/lib` traversal hitting `0o100700` `cups-brf` + 155k entries)
+- [x] Wrote `agents/tank/eval-linux-darius-result.md` and preserved all logs/JSON under `build/eval-linux/`
+- [ ] Blocked (Anti-Loop 2 attempts): `install-evals-local` timed out twice at 900s (`build/eval-runtime/npm-cache` has 433/650 tarballs cached; `BOBP_PROMPTFOO` not yet created; `verify-evals-local` not run)
+- [ ] Not mine: `persona_eval_correctness.py` fixes (`@Morpheus`/`@Switch`/`@Neo`), `EVAL-8` (`@Trin`), `EVAL-9` (`@Switch`)
+
+Older entries below are history.
 Status: Completed (100%). Python >=3.15 floor.
 - [x] Manifest, lock, release workflow, docs, template sync; build and security-scan PASS
 - [ ] Not mine: Switch audit of release.yml; Trin full test run
@@ -134,7 +191,28 @@ EVAL-L capability investigation complete (100%); genuine checker validation bloc
 **Status:** `*devops deploy` `v0.7.0` released on GitHub from `32e893f` (`https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0`). Actions run `50398511890` (`https://github.com/drusifer/bob_protocol/actions/runs/50398511890`): `build` **success**, `publish` **waiting** for owner approval in the GitHub `pypi` environment.
 
 ## Next Steps
-LATEST (cold start; ignore every older plan below unless a new brief cites it):
+LATEST (drop `inspect-ai` complete; handing back to conductor for Neo's plain-Python `bobp/eval/` replacement):
+1. Neo replaces `bobp/eval/` and its tests with the plain-Python CLI harness runner (`setup|prepare|run|score|report`).
+2. After Neo finishes, run `bobp make security-scan-python` (over `--extra dev`) and applicable `bobp make test` / `build` gates.
+3. No commit, version bump, tag, or push without explicit user authorization.
+
+Historical (`IEVAL-2.2` PASS; handing off to Phase 3 `IEVAL-3.1` `@Oracle *ora groom`):
+1. Oracle grooms docs (incl. `docs/BENCHMARK.md`, `agents/PROJECT.md`, and any remaining M6/N4 text notes) and prepares sprint closeout.
+2. Carried owner decision (non-blocking): whether to add `prune tests` to `MANIFEST.in` (pre-existing 32 `tests/` entries remain in sdist; wheel excludes `tests/`).
+3. No commit, version bump, tag, or push without explicit user authorization.
+
+Historical (`IEVAL-0.1` complete; awaiting Phase 3 `IEVAL-3.1` `*devops sdlc-check` after Neo/Trin/Switch/Morpheus finish Phases 1–2):
+1. Conductor routes `IEVAL-1.1` to Neo (which deletes `bobp/tools/persona_eval_assets/` and flat `persona_eval*.py`, builds `bobp/eval/`, and adds `bobp/eval/tasks/interval_merge.json`).
+2. Note for `IEVAL-1.2`/`IEVAL-1.3`/`IEVAL-3.1`: confirm whether owner wants `prune tests` added to `MANIFEST.in` (pre-existing sdist includes `tests/`; wheel excludes `tests/`).
+3. At `IEVAL-3.1` (`*devops sdlc-check`), verify rebuilt wheel/sdist contain `bobp/eval/` and `bobp/eval/tasks/interval_merge.json` with zero `persona_eval*` files and zero `node_modules`, and run full `security-scan` + `install`/`test`/`build` per `docs/SDLC.md` §10.
+
+Historical (`EVAL-L` on `darius`; ignore older plans below unless a new brief cites them):
+1. Read `agents/tank/eval-linux-darius-result.md` and `build/eval-linux/darius-{checker-provenance,rlimit-diag}.json`.
+2. Do NOT run a 3rd `install-evals-local` attempt until Oracle is consulted and the user/conductor approves increasing/configuring `tools/eval_runtime.py`'s `timeout=900` (keep `build/eval-runtime/npm-cache` with 433 cached tarballs intact!).
+3. Wait for conductor/Mouse to route the 2 genuine Linux `persona_eval_correctness.py` blockers (`RLIMIT_NPROC=32` vs host UID threads; Debian `usrmerge` `/lib -> usr/lib` mount/inventory) to Morpheus/Switch/Neo without weakening sandbox containment.
+4. Once `tools/eval_runtime.py` timeout adjustment is approved and root Make slot is granted again, complete `install-evals-local` + `verify-evals-local` (`EVAL_NODE=/usr/bin/node`, `EVAL_NPM_CLI=/usr/lib/node_modules/npm/bin/npm-cli.js`), re-verify `runtime_identity()` + `preflight()` after Neo's fix, record verified `BOBP_PROMPTFOO` digest/path, and hand off `@Trin *qa verify EVAL-8`.
+
+Historical plan (Python >=3.15 floor):
 1. Read the tail of agents/CHAT.md for Switch's verdict on .github/workflows/release.yml (and SEC-026) and Trin's test result.
 2. If either reports a finding on a Tank-owned file, fix it, then `uv run bobp make build` and check wheel metadata says `Requires-Python: <4,>=3.15`. Otherwise wait for a new assignment.
 3. At the next release, confirm the workflow build job actually gets Python 3.15. No commit without user direction.

@@ -23,7 +23,7 @@ NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 TRIGGER_RE = re.compile(r"\buse\s+(?:when|for|to)\b", re.IGNORECASE)
 BOBP_CMD_RE = re.compile(
     r"(?:`bobp\s|\bbobp\s+(?:chat|make|merge|tldr|install|update|pull|clean|diff|"
-    r"update|persona-eval|trace-annotate|chat-diagram|chat-report))"
+    r"trace-annotate|chat-diagram|chat-report))"
 )
 GOTCHAS_REQUIRED = ("make", "sec", "bob-protocol", "sprint", "build-env")
 

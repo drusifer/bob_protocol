@@ -1,20 +1,30 @@
 # Neo — Agent State
 
 ## Context
-- Folder task boards (docs/sprints/ARCH_TASK_FOLDERS.md, STORY-TASK-1). bobp/tools/_task_board.py is the shared parser/resolver (scan, task_fields, validate_task, board_index, list_board, folder_brief); bobp/tools/tasks.py is read-only `bobp tasks`; handoff.py branches on the `bobp-board` fence; template bobp/templates/handoff.md.j2. Legacy brief verified byte-identical on a fixture.
-- Choices beyond the design (accepted by Morpheus 2.3): sprint-level adhoc/ ignored; invalid folder names in the active sprint fail handoff; stray files reported only by `bobp tasks`; dot entries ignored (links still fail); `bobp tasks` exits 1 on a single-file board; extra bobp-board keys tolerated.
-- Fixes done: SEC-027 (linear has_placeholder/_metadata_blocks/Level pattern), D1 (UTF-8 BOM), R1 (task definitions in sprint.md/phase.md refused and reported), R2 (non-Mouse briefs say not to edit board files).
-- Python floor is >=3.15 (user): is_junction is now just os.path.isjunction (satisfies SEC-026); tomllib fallback removed. Someone else edited pyproject.toml and the persona_eval.py fixture requires-python.
-- Backlog, not done: is_symlink-only guards follow junctions (_skill_layout.py, _bob_manage.py, persona_eval_workspace.py).
-- Traps: `bobp make test-q ARGS` needs double quotes on Windows; old build/pytest long paths break basetemp cleanup, so pass `--basetemp=build/<short-new>`.
-- Prior EVAL work: acceptance HOLD (Linux namespace EPERM, security/live gaps). Records: agents/cypher/EVAL-15-disposition.md, agents/oracle/EVAL-16-checkpoint.md, agents/neo/eval-t-result.md.
+- Fixed the 3 findings from the first live `make eval` run in `bobp/eval/workspace.py` (while leaving CLI argv flags/permission modes, `checks.py`, `report.py`, `__init__.py`, `Makefile`, `bobp/templates/`, `docs/SDLC.md`, `agents/tasks/`, `task.md`, and `build/eval/run/` untouched).
+- Finding 1: `prepare_workspace()` now calls `_seed_workspace_docs(target_dir)` right after `bobp install .` succeeds to seed `docs/SDLC.md` (only if absent via `os.path.lexists`) and overwrite the blank `agents/PROJECT.md` with clean, placeholder-free Python stdlib workspace facts.
+- Finding 2: `run_harness()` now saves the exact `prompt_text` sent via stdin into `eval_logs/run_prompt.txt` (`RUN_PROMPT_FILE`) on non-`dry_run` executions (before `_run_captured`, so it is preserved even on timeout or non-zero exit). `dry_run=True` does not write `run_prompt.txt`.
+- Finding 3: `default_prompt()` now prepends `_DEFAULT_PROMPT_HEADER` (autonomous non-interactive headless evaluation framing, no human available to answer questions/approve gates, proceed straight to a tested `solution.py`) before the full `checks.load_task()['prompt']` `merge_intervals` spec.
 
 ## Current Task
-- Status: Completed (100%) for Task 1.1 and all assigned fix/refactor rounds. No Neo process or Make slot held.
-- Latest targeted run (Windows): 207 passed, 4 FIFO/POSIX skips (build/neo-py315). Neo did not run the full suite or Linux.
-- Uncommitted at pack: M agents/neo/state.md, bobp/cli.py, bobp/templates/handoff.md.j2, bobp/tools/{_common,handoff,persona_eval}.py, tests/{test_hook_layout,test_subagent_layout}.py; new bobp/tools/{_task_board,tasks}.py, tests/test_task_board.py. Other personas' changes are also in the tree.
+- Status: **COMPLETE** (100% — ready for next live eval run / review).
+- Files changed:
+  - `bobp/eval/workspace.py`:
+    - Added `RUN_PROMPT_FILE = "run_prompt.txt"`, `_DEFAULT_PROMPT_HEADER`, `_SEEDED_SDLC_MD`, `_SEEDED_PROJECT_MD`, and `_seed_workspace_docs()`.
+    - Updated `default_prompt()` to prepend `_DEFAULT_PROMPT_HEADER` to `checks.load_task()["prompt"]`.
+    - Called `_seed_workspace_docs(target_dir)` right after `bobp install .` succeeds in `prepare_workspace()`.
+    - Saved `prompt_text` to `logs_dir / RUN_PROMPT_FILE` via `write_text_safely()` in `run_harness()` before `_run_captured()` (non-`dry_run` only).
+  - `tests/test_eval_workspace.py`:
+    - Verified `prepare_workspace()` creates placeholder-free `docs/SDLC.md` and `agents/PROJECT.md`, and default `eval_logs/prompt.txt` includes both non-interactive autonomous directive and full `merge_intervals` spec.
+    - Added `test_seed_workspace_docs_preserves_existing_sdlc_and_overwrites_project_md`.
+    - Verified `dry_run=True` does not write `run_prompt.txt`, and non-`dry_run` writes exact stdin sent to `eval_logs/run_prompt.txt` for both default and `--prompt` override.
+  - `tests/test_eval_cli.py`:
+    - Verified `dry_run` omits `eval_logs/run_prompt.txt`, normal run records `eval_logs/prompt.txt` contents, and `--prompt` override records the exact override text.
+- Verification:
+  - `uv run bobp make test-q ARGS="-k 'eval_workspace or eval_cli or eval_checks'"` → **25 passed, 516 deselected, 37 subtests passed in 1.78s** (exit 0, `build/build.out`).
+  - Offline smoke (`build/neo-eval-seed-smoke`, removed after check): `prepare` (uv, bobp 0.7.1) created `docs/SDLC.md`, `agents/PROJECT.md`, and framed `eval_logs/prompt.txt` (1515 bytes); `run --harness claude --dry-run` exited 0 without creating `run_prompt.txt` or modifying `build/eval/run/`.
+- Untouched: `claude`/`codex`/`gemini` argv flags & permission modes, `bobp/eval/checks.py`, `bobp/eval/report.py`, `bobp/eval/__init__.py`, `Makefile`, `bobp/templates/`, `docs/SDLC.md`, `agents/tasks/`, `task.md`, `build/eval/run/`. No commit/push.
 
 ## Next Steps
-1. Read agents/CHAT.md tail. The user plans to have the conductor commit and push; Neo does not commit, bump or push.
-2. Only if assigned a finding: add a failing test in tests/test_task_board.py, fix, then `uv run bobp make test-q ARGS='--basetemp=build/<new> -k "task_board or handoff"'`.
-3. Do not edit bobp/templates/agents or root (Bob's) or run `bobp update`.
+1. Ready for conductor to run the next live `make eval` check (watching for any `permission_denials` under `acceptEdits`).
+2. Follow-up review/QA if requested.

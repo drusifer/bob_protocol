@@ -50,14 +50,6 @@ UV_VERSION          ?= 0.13.17
 # SHA-256 of uv-installer.sh for UV_VERSION (Linux/macOS deps); update with UV_VERSION.
 UV_INSTALLER_SHA256 ?= 36f357cce9558b7679f91d20c67afb0f8d48f5d782c377683ce72bf85f1142bc
 GITLEAKS_VERSION    ?= 8.30.0
-EVAL_NODE ?=
-EVAL_NPM_CLI ?=
-EVAL_WSL ?= $(firstword $(wildcard C:/Windows/Sysnative/wsl.exe C:/Windows/System32/wsl.exe))
-
-.PHONY: probe-eval-linux
-probe-eval-linux: ## Probe nested namespaces in cached WSL Docker without mounts/network or elevated privileges
-	$(if $(EVAL_WSL),,$(error probe-eval-linux: set EVAL_WSL to an accessible full wsl.exe path))
-	"$(EVAL_WSL)" -d Ubuntu -- /usr/bin/docker run --rm --pull=never --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=32 --memory=64m --cpus=1 --user=65534:65534 sha256:b95359c2505145f16c6aa384f9cc74eeff78eb36d308ca4fd902eeeb0a0b161b /bin/busybox unshare -Ur /bin/true
 
 ifeq ($(OS),Windows_NT)
 $(if $(LOCALAPPDATA),,$(error LOCALAPPDATA is not set))
@@ -110,13 +102,13 @@ else
 UV := $(UV_DEFAULT)
 endif
 
-# Python is only ever run through uv, pinned to 3.15 and the lockfile, and only
-# ever a uv-managed interpreter (--managed-python): uv never picks a python.exe
-# from PATH or the registry, and downloads 3.15 itself on a fresh machine.
+# Python is only ever run through uv, using the latest resolved environment
+# (--python 3.15 --managed-python) so uv never picks an ambient Python from PATH
+# or the registry and downloads 3.15 itself on a fresh machine.
 #   PY  : bobp's own environment (dev extra); use for project scripts.
 #   PYX : stdlib-only one-liners (help, touch, mkdir); no project sync needed.
 UV_PY = --python 3.15 --managed-python
-PY  = "$(UV)" run $(UV_PY) --locked --extra dev python
+PY  = "$(UV)" run $(UV_PY) --extra dev python
 PYX = "$(UV)" run $(UV_PY) --no-project python
 
 # Node.js is NOT a bobp build input. It is needed only by the dev-only
@@ -159,7 +151,7 @@ MERMAID_STAMP := $(MERMAID_DIR)/node_modules/.install.stamp
 # $(wildcard) instead of `find`: pure make, and Windows has its own unrelated find.exe.
 MERMAID_DIAGRAMS := $(wildcard agents/*.diagram.md agents/*/*.diagram.md agents/*/*/*.diagram.md)
 
-.PHONY: deps install-hooks security-scan security-scan-secrets security-scan-python security-scan-npm release install install-evals system-install test test-q lint lint-mermaid build clean distclean help
+.PHONY: deps install-hooks security-scan security-scan-secrets security-scan-python release install eval-setup eval system-install test test-q lint lint-mermaid build clean distclean help
 
 $(MERMAID_STAMP): $(MERMAID_DIR)/package.json | deps
 	$(NEED_NODE)
@@ -174,34 +166,41 @@ ifeq ($(OS),Windows_NT)
 endif
 
 install: deps ## Install bobp and dev dependencies into the uv-managed .venv (uv fetches Python 3.15 if needed)
-	"$(UV)" sync $(UV_PY) --locked --extra dev
+	"$(UV)" sync $(UV_PY) --inexact --extra dev
 
-install-evals: deps ## Show how to install global Promptfoo dependencies for persona evaluations
-	"$(UV)" run $(UV_PY) --locked --extra dev bobp persona-eval --setup
+eval-setup: deps ## Check CLI harness prerequisites for bobp eval
+	"$(UV)" run $(UV_PY) --extra dev bobp eval setup
 
-.PHONY: benchmark-eval
-.PHONY: install-evals-local verify-evals-local
-.PHONY: repair-evals-lock
-repair-evals-lock: install ## Reconcile eval npm lock only (explicit EVAL_NODE and EVAL_NPM_CLI; no package installation)
-	$(PY) tools/eval_runtime.py repair-lock --node "$(EVAL_NODE)" --npm-cli "$(EVAL_NPM_CLI)"
+EVAL_DIR        ?= build/eval/run
+EVAL_SOURCE     ?= .
+EVAL_HARNESS    ?= claude
+EVAL_PROMPT     ?=
+EVAL_REPORT_DIR ?= build/eval
+EVAL_JSON_OUT   ?= build/eval/report.json
 
-install-evals-local: install ## Install pinned evaluator packages under build/eval-runtime (set EVAL_NODE and EVAL_NPM_CLI)
-	$(PY) tools/eval_runtime.py install --node "$(EVAL_NODE)" --npm-cli "$(EVAL_NPM_CLI)"
-
-verify-evals-local: install ## Verify local Promptfoo version and credential-free Python bridge
-	$(PY) tools/eval_runtime.py verify --node "$(EVAL_NODE)"
-
-benchmark-eval: install ## Run persona-eval benchmark actions (pass ARGS="--benchmark prepare --manifest PATH")
-	"$(UV)" run $(UV_PY) --locked --extra dev bobp persona-eval $(ARGS)
+eval: deps ## Run full bobp eval pipeline (setup, prepare, run, score, report); override EVAL_DIR/EVAL_SOURCE/EVAL_HARNESS/EVAL_PROMPT or pass ARGS="..."
+ifeq ($(strip $(ARGS)),)
+	"$(UV)" run $(UV_PY) --extra dev bobp eval setup
+	"$(UV)" run $(UV_PY) --extra dev bobp eval prepare --dir "$(EVAL_DIR)" --source "$(EVAL_SOURCE)"
+ifeq ($(strip $(EVAL_PROMPT)),)
+	"$(UV)" run $(UV_PY) --extra dev bobp eval run --workspace "$(EVAL_DIR)" --harness "$(EVAL_HARNESS)"
+else
+	"$(UV)" run $(UV_PY) --extra dev bobp eval run --workspace "$(EVAL_DIR)" --harness "$(EVAL_HARNESS)" --prompt "$(EVAL_PROMPT)"
+endif
+	"$(UV)" run $(UV_PY) --extra dev bobp eval score --workspace "$(EVAL_DIR)"
+	"$(UV)" run $(UV_PY) --extra dev bobp eval report --dir "$(EVAL_REPORT_DIR)" --json-out "$(EVAL_JSON_OUT)"
+else
+	"$(UV)" run $(UV_PY) --extra dev bobp eval $(ARGS)
+endif
 
 system-install: deps ## Install bobp as a uv-managed global tool (editable mode)
 	"$(UV)" tool install $(UV_PY) --editable . --force
 
-test: install ## Run the test suite with locked dependencies
-	"$(UV)" run $(UV_PY) --locked --extra dev pytest --basetemp=build/pytest tests/ -q
+test: install ## Run the test suite
+	"$(UV)" run $(UV_PY) --extra dev pytest --basetemp=build/pytest tests/ -q
 
 test-q: install ## Run a focused test selection (pass ARGS=... to pytest)
-	"$(UV)" run $(UV_PY) --locked --extra dev pytest --basetemp=build/pytest tests/ -q $(ARGS)
+	"$(UV)" run $(UV_PY) --extra dev pytest --basetemp=build/pytest tests/ -q $(ARGS)
 
 lint: lint-mermaid ## Run all lint checks (needs MERMAID_NODE and MERMAID_NPM; see top of file)
 
@@ -244,16 +243,15 @@ endif
 
 # ── Security scans (owned by Switch; run before release) ───────────────────────
 # Each scan exits non-zero on findings. Secrets findings (gitleaks) are a hard
-# block with no ignore file; npm and Python dependency gates honor only
-# user-accepted, expiring risks (tools/audit_gate.py). Needs gitleaks, uv, uvx,
-# and npm; tools/audit_gate.py resolves npm and uvx from absolute non-cwd PATH
-# entries (honoring PATHEXT on Windows for npm.cmd/uvx.exe) and accepts explicit
-# --npm/--uvx absolute path overrides. pip-audit runs through uvx. Mermaid's
-# tools have no lockfile, so they cannot be audited reproducibly (documented gap
-# in docs/SDLC.md).
+# block with no ignore file; the Python dependency gate honors only
+# user-accepted, expiring risks (tools/audit_gate.py). Needs gitleaks, uv, and
+# uvx; tools/audit_gate.py resolves uvx from absolute non-cwd PATH entries
+# (honoring PATHEXT on Windows for uvx.exe) and accepts an explicit --uvx
+# absolute path override. pip-audit runs through uvx. Mermaid's tools have no
+# lockfile, so they cannot be audited reproducibly (documented gap in docs/SDLC.md).
 NEED_GITLEAKS = $(PYX) -c "import os,sys; p=sys.argv[1]; sys.exit(0 if os.path.isfile(p) and os.access(p, os.X_OK) else 'gitleaks not found at ' + p + ': set GITLEAKS=<full path> (https://github.com/gitleaks/gitleaks)')" "$(GITLEAKS)"
 
-security-scan: security-scan-secrets security-scan-python security-scan-npm ## Scan for leaked secrets and vulnerable dependencies
+security-scan: security-scan-secrets security-scan-python ## Scan for leaked secrets and vulnerable dependencies
 
 install-hooks: deps ## Enable the repo's git hooks (gitleaks pre-commit) via core.hooksPath
 	@$(NEED_GITLEAKS)
@@ -264,13 +262,10 @@ security-scan-secrets: deps ## Scan git history for committed secrets (gitleaks,
 	@$(NEED_GITLEAKS)
 	"$(GITLEAKS)" detect --source . --no-banner
 
-security-scan-python: install ## Audit locked Python dependencies (pip-audit; user-accepted, expiring advisories are noted, not blocking)
+security-scan-python: install ## Audit Python dependencies (pip-audit incl. dev extra; user-accepted, expiring advisories are noted, not blocking)
 	@$(call MKDIR_P,build)
-	"$(UV)" export --locked --extra dev --no-hashes --no-emit-project -o build/requirements-audit.txt
+	"$(UV)" export --extra dev --no-hashes --no-emit-project -o build/requirements-audit.txt
 	$(PY) tools/audit_gate.py --ecosystem python --requirements build/requirements-audit.txt --accepted agents/switch/accepted-risks.json $(if $(wildcard $(UVX)),--uvx "$(UVX)")
-
-security-scan-npm: deps ## Audit the packaged persona-eval npm lockfile (high and above; user-accepted advisories are noted, not blocking)
-	$(PYX) tools/audit_gate.py --ecosystem npm --prefix bobp/tools/persona_eval_assets --accepted agents/switch/accepted-risks.json --level high
 
 # ── Publish to public PyPI via GitHub trusted publishing ───────────────────────
 # Creating a GitHub Release triggers .github/workflows/release.yml, which builds

@@ -1,5 +1,36 @@
 # Sprint Log
 
+## EVAL_CLI — 2026-12-20 planning (`agents/tasks/eval-cli/`, Tier 2 pivot)
+
+User decision: drop `inspect-ai` (`bobp[evals]`) in favor of a KISS `build/eval` workspace + real subscription-backed CLI harnesses (`claude`, `codex`, `gemini` headless) and offline argv `--cmd` stub hook.
+Prior sprint `inspect-eval` (9/9 `[x]`) archived intact at `docs/sprints/inspect-eval/` (no `bobp chat-report` run during active mid-session pivot).
+Board folder: `agents/tasks/eval-cli/` (`"sprint": "eval-cli"` in `task.md`).
+
+| Phase | Tasks | Scope | Owners |
+|-------|-------|-------|--------|
+| `phase-0-deps-arch` | `ECLI-0.1` (L2, `[x]`), `ECLI-0.2` (L2, `[x]`) | Remove `inspect-ai` extra/lock/`.venv` + `Makefile`/`docs/SDLC.md`; write `ARCH_EVAL_CLI.md` + supersede `ARCH_INSPECT_EVAL.md` | Tank, Morpheus |
+| `phase-1-impl` | `ECLI-1.1` (L3, `[x]`) | Replace `workflow.py`/`snapshot.py` with `workspace.py`, simplify `report.py`/`__init__.py`, reuse `checks.py`, swap offline stub tests | Neo |
+| `phase-2-docs` | `ECLI-2.1` (L1, `[x]`), `ECLI-2.2` (L1, `[x]`) | Update `bobp/templates/` eval docs/skills + sync/diff mirrors; update `agents/PROJECT.md` + `docs/DECISIONS.md` (`ADR-ECLI-1..4`) | Bob, Oracle |
+| `phase-3-verify` | `ECLI-3.1` (L2, `[x]`), `ECLI-3.2` (L2, `[x]`) | Full `test`/`build` + offline CLI smoke; `security-scan` + `workspace.py` security review | Trin, Switch |
+
+Planned complexity tally: 7 tasks (L1:2, L2:4, L3:1, L4:0). Status (2026-12-20): **COMPLETE (7/7 `[x]`)** — `ECLI-0.1` Tank PASS, `ECLI-0.2` Morpheus PASS, `ECLI-1.1` Neo PASS, `ECLI-2.1` Bob PASS, `ECLI-2.2` Oracle PASS, `ECLI-3.1` Trin PASS (`D1` closed; `526p/12skip/504sub`, wheel `148` & sdist `246`, `bobp diff .` clean), `ECLI-3.2` Switch `No blocking findings` (`0 Critical/High/Medium`; `gitleaks` 311 commits / 0 leaks; `pip-audit` high PASS across `--extra dev` only with 0 `evals`/`inspect-ai`; `gitleaks dir bobp/eval/` 0 leaks; `workspace.py` `shell=False` + raw-path `validate_path_chain` + zero API keys + `checks.py` intact; non-blocking Low/Info notes in `agents/switch/reviews/2026-12-20-eval-cli.md`). Backlog (9 `[ ]` items) untouched. No commit, push, or archive performed pending user decision.
+
+## INSPECT_EVAL — 2026-12-20 planning (`docs/sprints/inspect-eval/`, archived)
+
+Stories: `docs/sprints/USER_STORIES_INSPECT_EVAL.md` (`STORY-IEVAL-1`..`6`)
+Architecture: `docs/sprints/ARCH_INSPECT_EVAL.md` (`ADR-IEVAL-1`..`6`)
+Design Gates: Smith Gate 2 `APPROVE` (`agents/smith/INSPECT_EVAL-gate2-review.md`), Switch Gate 2b `No blocking findings` (`agents/switch/reviews/2026-12-20-inspect-eval-design.md`)
+Board folder: `agents/tasks/inspect-eval/` (hyphenated to satisfy `bobp/tools/_task_board.py` `FOLDER` regex `[a-z0-9][a-z0-9-]{0,63}`).
+
+| Phase | Tasks | Scope | Owners |
+|-------|-------|-------|--------|
+| `phase-0-build-env` | `IEVAL-0.1` (L2) | `pyproject.toml`, `MANIFEST.in`, `uv.lock`, `.venv`, `Makefile`, `security-scan-python`, `docs/SDLC.md`, `agents/PROJECT.md` | Tank |
+| `phase-1-impl` | `IEVAL-1.1` (L3), `IEVAL-1.2` (L2), `IEVAL-1.3` (L2) | `bobp/eval/` + legacy removal + 4 test suites; QA UAT; Switch Gate 5a | Neo, Trin, Switch |
+| `phase-2-review` | `IEVAL-2.1` (L2), `IEVAL-2.2` (L1) | Architecture/code review; SDLC/build/diff conformance check | Morpheus, Tank |
+| `phase-3-closeout` | `IEVAL-3.1` (L1), `IEVAL-3.2` (L1), `IEVAL-3.3` (L1) | ADR/doc grooming; live E2E UX test; retro & launch disposition | Oracle, Smith, Cypher |
+
+Planned complexity tally: 9 tasks (L1:4, L2:4, L3:1, L4:0). Status (2026-12-20): **COMPLETE / LAUNCH-READY** — all 9 tasks verified & checked `[x]` (`IEVAL-0.1` Tank PASS, `IEVAL-1.1` Neo DONE/`D1` fixed, `IEVAL-1.2` Trin PASS `31p/38sub` + `7p/8sub` post-`D1` & 11 offline scenarios, `IEVAL-1.3` Switch `No blocking findings` / gitleaks 302 commits / 0 leaks / `pip-audit` high PASS across 88 pkgs, `IEVAL-2.1` Morpheus APPROVE `LOOP_IMPL` all A, `IEVAL-2.2` Tank PASS `M8` fixed / wheel 149 entries / `bobp diff .` clean / `14p/0skip/24sub`, `IEVAL-3.1` Oracle PASS, `IEVAL-3.2` Smith APPROVE 17/17 live E2E UX probes, `IEVAL-3.3` Cypher launch disposition at `agents/cypher/IEVAL-3.3-launch.md`). Superseded backlog items (`EVAL-L`, `EVAL-8`, `EVAL-9`, `DOCTOR-1`) remain untouched pending explicit user decision. No commit/push/release performed.
+
 ## EVAL Enhancements — 2026-12-19 feasible checkpoint (not sprint close)
 
 EVAL-14 complete: seven required role retros collected in CHAT and synthesized in agents/mouse/EVAL-14-retrospective.md. Gate checklist: agents/mouse/EVAL-14-gate-checklist.md. Archive: docs/sprints/TASK_EVAL_CHECKPOINT.md; prior PRE_ORACLE board and all failed attempts retained. Root task.md remains authoritative.

@@ -3,5 +3,4 @@ include README.md
 graft bobp/templates
 include bobp/tools/trace_rules.json
 prune bobp/tools/mermaid_render/node_modules
-prune bobp/tools/persona_eval_assets/node_modules
 global-exclude __pycache__ *.pyc *.pyo */node_modules/*

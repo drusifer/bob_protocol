@@ -108,7 +108,7 @@ class ResolveTests(unittest.TestCase):
         work_dir.mkdir()
         real_bin.mkdir()
         _exe(work_dir, "git")
-        _exe(work_dir, "promptfoo")
+        _exe(work_dir, "nonexistent-tool")
         real_git = _exe(real_bin, "git")
 
         old_cwd = Path.cwd()
@@ -117,10 +117,10 @@ class ResolveTests(unittest.TestCase):
             os.chdir(work_dir)
             # Only cwd / relative entries on PATH: must not find the planted binaries.
             os.environ["PATH"] = os.pathsep.join(["", ".", str(work_dir)])
-            self.assertIsNone(_tools.safe_which("promptfoo"))
-            self.assertIsNone(_tools.find_tool("promptfoo"))
+            self.assertIsNone(_tools.safe_which("nonexistent-tool"))
+            self.assertIsNone(_tools.find_tool("nonexistent-tool"))
             with mock.patch.object(_tools, "_candidate_dirs", return_value=[]):
-                self.assertIsNone(_tools.discover("promptfoo"))
+                self.assertIsNone(_tools.discover("nonexistent-tool"))
             # With a real candidate dir, discover finds real_bin and never work_dir.
             with mock.patch.object(_tools, "_candidate_dirs", return_value=[real_bin]):
                 discovered = _tools.discover("git")
@@ -166,7 +166,7 @@ class ResolveTests(unittest.TestCase):
     def test_save_config_refuses_relative_newlines_and_control_chars(self):
         for bad in (
             "./node",
-            r".\promptfoo.EXE",
+            r".\nonexistent-tool.EXE",
             "git.exe",
             "/usr/bin/node\nevil: /bin/sh",
             "/usr/bin/node\r",

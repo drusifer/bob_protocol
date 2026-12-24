@@ -1,6 +1,17 @@
 # Agent State
 
 ## Context
+- ECLI-2.2 (`*ora record` / project facts, 2026-12-20): aligned `agents/PROJECT.md` and `docs/DECISIONS.md` with the zero-extra CLI harness runner (`bobp/eval/`, `docs/sprints/ARCH_EVAL_CLI.md`). Did not touch `bobp/templates/`, `bobp/eval/`, `tests/`, `docs/SDLC.md`, `agents/tasks/`, or `task.md`; no tests, commits, or pushes.
+  - Verified live `uv run bobp eval {setup,prepare,run,score,report} --help`, `pyproject.toml`, `Makefile`, `uv.lock` (11 packages), `bobp/eval/checks.py` relocated helpers (`EvalError`, `sha256_text`, `canonical_json`, `load_json_strict`, `validate_path_chain`), and `bobp/eval/workspace.py` (`build_harness_argv()`, stdin prompts).
+  - Updated `agents/PROJECT.md`: replaced all active `inspect-ai`/`bobp[evals]`/`mockllm`/`--allow-paid`/`demo`/`snapshot`/`--extra evals` claims with core `Jinja2>=3.1`, dev `pytest`/`build`, zero optional extras, `uv.lock` 11 packages, and exact CLI flags (`--dir` for `prepare`/`report`, `--workspace` for `run`/`score`, `--harness claude|codex|gemini`, `--cmd JSON_ARGV`, `--dry-run`, stdin prompts). Retained concise historical retirement notes for both Promptfoo and `inspect-ai` (2026-12-20).
+  - Updated `docs/DECISIONS.md`: preserved `ADR-IEVAL-1`..`6` verbatim with explicit status updates (1/4/5/6 Superseded, 2 Partially Superseded, 3 Accepted/reaffirmed by `ADR-ECLI-4` with `dir=tmp_dir` resolved) and appended clean MADR entries `ADR-ECLI-1`..`4` (zero `RUBRIC-` blocks).
+  - Verified UTF-8, LF-only (0 CR), 0 stale active hits in `agents/PROJECT.md`, and 0 `RUBRIC-` blocks in `docs/DECISIONS.md`.
+- IEVAL-3.1 (`*ora groom`, 2026-12-20): completed scoped Phase 3 doc grooming for Sprint `INSPECT_EVAL` (no `bobp/templates/`, `tests/`, `bobp/`, `Makefile`, `task.md`/`agents/tasks/`, or `docs/sprints/` edits; no commits/pushes).
+  - Created `docs/DECISIONS.md` (no existing decision log in repo) recording `ADR-IEVAL-1`..`ADR-IEVAL-6` from `docs/sprints/ARCH_INSPECT_EVAL.md` using `_template_DECISION.md` (rubric stripped).
+  - Added **Retired / Superseded (2026-12-20)** banner at top of `docs/BENCHMARK.md` pointing to `bobp/eval/`, `docs/sprints/ARCH_INSPECT_EVAL.md`, `docs/DECISIONS.md`, and `docs/SDLC.md` §§2–3; preserved all 2026-12-19 historical evidence verbatim.
+  - Added 3 lessons to `docs/LESSONS.md` (rubric stripped): `bobp/cli.py` int return-code propagation (`D1`), `uv sync --inexact` preserving optional extras (`M8`), and verifying Python 3.15 binary wheels (`inspect-ai==0.3.298`, 89 pkgs, 0 sdist-only) plus actual `mockllm/model` token-usage behavior (`M1`).
+  - Logged full grooming report and owner-split stale-reference follow-ups (Switch N4 / Morpheus M6: `bobp/templates/agents/docs/PERSONA_EVALUATION.md`, `bobp/templates/agents/skills/{prompt,qa,judge}/SKILL.md.txt`, `bobp/templates/agents/skills/sec/references/dependencies.md` for Bob; `tests/test_skill_spec.py:26`, `tests/test_tools_config.py:111,120-123,169` + M1–M4/M7/N1/N3 for Neo; M5 pre-live template injection for Cypher/Morpheus; optional sdist `prune tests` for Tank/Owner) in `agents/oracle/IEVAL-3.1-grooming.md`.
+  - Hygiene verified: all 4 files UTF-8, LF-only (0 CR), zero `RUBRIC-START`/`RUBRIC-END` blocks.
 - EVAL-16 checkpoint report completed 2026-12-19; full acceptance HOLD, no launch/full sprint closure. Command `uv run bobp chat-report --moniker EVAL_ENHANCEMENTS --summary-file agents/oracle/EVAL-16-summary.md` exit 0. Generated `agents/chat_archive/CHAT_EVAL_ENHANCEMENTS.md` and `.diagram.md`, reset live CHAT to explicit checkpoint pointer. All 405 messages preserved in order; 106 selected evidence/archive files unchanged by SHA-256; links PASS. Read-only link check initially had PowerShell syntax error, corrected exit 0. No tests/Make/Git mutations.
 - EVAL-16-owned files: summary, checkpoint verification report, preservation JSON, this state, CLI-generated chat/diagram and two new archives. Exact shared uncommitted inventory is retained in `agents/oracle/EVAL-16-checkpoint.md`; all existing source, tooling, tests, other persona reports/state and board edits remain author-owned and untouched. Preserve historical failed evidence and unknown missing-scan exception cause. Linux EPERM, genuine correctness/containment/identity, SAST/uncommitted-secret coverage and live-measurement gaps remain explicit.
 - Final EVAL-12: Windows p2 evidence and SDLC reconciled; independent SDLC TRUE/WHOLE/CLEAN/CLASS/CHECK/GAPS PASS for supported Windows source-copy documentation scope. Updated README.md, docs/BENCHMARK.md, agents/PROJECT.md and agents/oracle/EVAL-12-grooming.md; historical sections preserved. No tests, Make, SDLC, product, task board, global, paid, archive or Git mutations. Existing shared uncommitted changes remain author-owned. Optional Tank footer wording is in final report. Linux EPERM and repository SAST/uncommitted-secret gaps remain open.
@@ -26,13 +37,13 @@
 - Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`; root rules live in `bobp/templates/root/`). `docs/SDLC.md` is owned by Tank.
 
 ## Current Task
-**Status:** EVAL-16 checkpoint reporting complete (100%); packed for conductor handoff. Summary/report/archive verification and state save complete; no active Oracle work. Windows/offline scope accepted by Cypher EVAL-15; full acceptance HOLD, Linux BLOCKED. EVAL-L/8/9 remain open; Mouse owns board reconciliation. No full close/launch.
-**Grooming Gate Verdict:** ACCURACY/USABILITY/CONSISTENCY/SYNC PASS for reconciled supported scope. Independent SDLC documentation rubric PASS with explicit Linux/security gaps.
+**Status:** ECLI-2.2 complete (100%); handed off to Trin (`ECLI-3.1`, parallel with Switch `ECLI-3.2`). Updated `agents/PROJECT.md` and `docs/DECISIONS.md` (`ADR-ECLI-1..4`, supersession/reaffirmation links on `ADR-IEVAL-1..6`).
+**Verification:** Live CLI help + `uv.lock` (11 pkgs) + `Makefile` + `pyproject.toml` matched; UTF-8/LF (0 CR); 0 stale active hits in `agents/PROJECT.md`; 0 `RUBRIC-` blocks in `docs/DECISIONS.md`.
 
 ## Next Steps
-1. On cold start, follow unpack and read current `agents/CHAT.md`, this state, `agents/oracle/EVAL-16-checkpoint.md`, `agents/cypher/EVAL-15-disposition.md` and current `task.md`. The EVAL-16 archive has already been generated; historical pending labels are superseded.
-2. Return EVAL-16 result to conductor for Mouse-only board reconciliation if still pending. Verify archive existence with `Get-Item agents/chat_archive/CHAT_EVAL_ENHANCEMENTS*.md` if needed; do not rerun chat-report with this moniker or force overwrite. The 405-message archive and preservation manifest are the checkpoint evidence.
-3. Await new generated assignment. Linux work requires a newly authorized capable environment and independent Trin/Switch evidence; exact cases/prerequisites remain in Cypher disposition and Tank final report. Do not repeat unchanged tests/probes, launch, close the sprint, run paid calls, alter globals or mutate Git. Preserve all shared uncommitted files listed in the verification report and failed build evidence.
+1. Bob finishes `ECLI-2.1` (if not already done) so Phase 2 gate (`uv run bobp diff .` clean + `PROJECT.md`/`DECISIONS.md` aligned) clears.
+2. Trin executes `ECLI-3.1` and Switch executes `ECLI-3.2` for Phase 3 verification.
+3. Return to Oracle via a new generated brief if sprint-close grooming or `*ora report` is assigned. Do not commit, push, edit `bobp/templates/`, or run tests unprompted.
 
 ---
-*Last updated: 2026-12-19*
+*Last updated: 2026-12-20*

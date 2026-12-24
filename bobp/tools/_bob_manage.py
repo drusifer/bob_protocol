@@ -223,7 +223,37 @@ def install(target: Path, force: bool = False, *, dry_run: bool = False) -> None
         print("Run `bobp tldr` inside it to verify.")
 
 
-def update(target: Path, *, dry_run: bool = False) -> None:
+def _version_key(text: str) -> "tuple[int, ...] | None":
+    """Numeric release tuple of a version like '0.8.1' (None if it has no leading numbers)."""
+    match = re.match(r"\d+(?:\.\d+)*", text.strip().lstrip("vV"))
+    return tuple(int(part) for part in match.group(0).split(".")) if match else None
+
+
+def _refuse_downgrade(target: Path) -> None:
+    """Exit 1 when the project was installed by a newer bobp than the one running."""
+    import bobp
+
+    recorded, _paths = _inventory.read(target / "agents")
+    installed, running = _version_key(recorded), _version_key(bobp.__version__)
+    if installed is None or running is None:
+        return  # unknown or unparsable versions never block an update
+    # Compare padded so that 0.8 equals 0.8.0.
+    width = max(len(installed), len(running))
+    pad = lambda key: key + (0,) * (width - len(key))  # noqa: E731
+    if pad(installed) > pad(running):
+        print(
+            f"Error: {_skill_layout.printable(str(target))} was installed by bobp {recorded}, "
+            f"which is newer than the bobp {bobp.__version__} you are running. "
+            "Updating would downgrade its skills, personas and instructions.\n"
+            "Upgrade bobp first, or pass --force to downgrade anyway.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+
+def update(target: Path, *, dry_run: bool = False, force: bool = False) -> None:
+    if not force:
+        _refuse_downgrade(target)
     with _exit_on_layout_error():
         _update(target, dry_run=dry_run)
 

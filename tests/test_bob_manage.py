@@ -8,6 +8,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+import bobp
 from bobp.tools import _bob_manage
 
 
@@ -97,6 +98,38 @@ class UpdateTests(unittest.TestCase):
             self.assertIn("Software Engineering Role Skill", skill_file.read_text(encoding="utf-8"))  # refreshed from template
             self.assertTrue((target / ".agents" / "skills" / "make" / "SKILL.md").is_file())
             self.assertFalse(list((target / "agents").rglob("*.txt")))
+
+    def test_update_refuses_to_downgrade_a_newer_install_unless_forced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            _install(target)
+            inventory = target / "agents" / ".bobp-inventory"
+            lines = inventory.read_text(encoding="utf-8").splitlines()
+            lines[0] = "version: 99.0.0"
+            inventory.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+            state_file = target / "agents" / "neo" / "state.md"
+            state_file.write_text("keep\n", encoding="utf-8", newline="\n")
+
+            for dry_run in (False, True):
+                with self.subTest(dry_run=dry_run), self.assertRaises(SystemExit) as raised:
+                    _bob_manage.update(target, dry_run=dry_run)
+                self.assertEqual(raised.exception.code, 1)
+            self.assertEqual(inventory.read_text(encoding="utf-8").splitlines()[0], "version: 99.0.0")
+
+            _bob_manage.update(target, force=True)
+            self.assertEqual(inventory.read_text(encoding="utf-8").splitlines()[0], f"version: {bobp.__version__}")
+            self.assertEqual(state_file.read_text(encoding="utf-8"), "keep\n")
+
+    def test_update_allows_same_older_or_unrecorded_versions(self):
+        for recorded in (bobp.__version__, "0.0.1", "not-a-version", None):
+            with self.subTest(recorded=recorded), tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp)
+                _install(target)
+                inventory = target / "agents" / ".bobp-inventory"
+                lines = inventory.read_text(encoding="utf-8").splitlines()
+                lines[0] = f"version: {recorded}" if recorded else "no version line"
+                inventory.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+                _bob_manage.update(target)
 
     def test_update_initialises_state_when_missing(self):
         with tempfile.TemporaryDirectory() as tmp:

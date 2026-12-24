@@ -460,9 +460,12 @@ sequenceDiagram
     autonumber
     participant Bob
     participant All
-    Note over Bob,All: 📅 2026-12-23
+    participant Mouse
+    Note over Bob,Mouse: 📅 2026-12-23
     Bob->>All: "checkpoint"
     Note right of Bob: "Merged origin/main<br/>(0.8.1) into eval work,<br/>added bobp update<br/>downgrade guard<br/>(--force). Local main<br/>ahead 4, unpushed. Next:<br/>user decides pu…"
+    Mouse->>All: "add"
+    Note right of Mouse: "Registered backlog tech-<br/>debt TD-1 (simplify<br/>_read_stdin_json in<br/>block_compact.py, verify<br/>harness stdin behavior<br/>first). Not started,<br/>Neo->T…"
 ```
 
 ## Phase 3 so far

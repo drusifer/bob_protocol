@@ -894,3 +894,14 @@ make: *** [Makefile:203: test-q] Error 1
 ---
 [<small>2026-12-23 22:47:51</small>] [**Bob**]->[**all**] *checkpoint*:
  Merged origin/main (0.8.1) into eval work, added bobp update downgrade guard (--force). Local main ahead 4, unpushed. Next: user decides push. Ready for /clear; restore with /unpack.
+
+---
+[<small>2026-12-23 22:49:45</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /home/drusifer/Projects/bob_protocol/build/build.out
+* [new tag]         v0.9.0 -> v0.9.0
+"/usr/bin/gh" release create v0.9.0 --generate-notes --title "bobp 0.9.0"
+https://github.com/drusifer/bob_protocol/releases/tag/v0.9.0
+
+---
+[<small>2026-12-23 23:08:38</small>] [**Mouse**]->[**all**] *add*:
+ Registered backlog tech-debt TD-1 (simplify _read_stdin_json in block_compact.py; verify harness stdin behavior first). Not started; Neo->Trin->Switch when scheduled. @Neo *swe impl TD-1 (backlog, awaiting assignment)

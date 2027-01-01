@@ -34,6 +34,11 @@ Detailed execution procedures for all `*user` commands.
 3. **Code/doc lookup:** Find CLI entry points, help text, stories and UAT plans by searching the project before judging them.
 4. **Live-execution rule:** Never issue `*user approve` on a sprint closeout or `*user test` from reading code or specs alone — **you must actually run the software**.
 
+## Mandatory Output Contract
+- **Mandatory final line (every verdict post):**
+  `UX: <APPROVE|REJECT|BLOCKED> | Gate: <1|2|UAT> | rubric <NAME>: <KEY=PASS|FAIL ...> | Evidence: <probe transcript or doc:line>`
+- A verdict with no evidence is `BLOCKED`, never `APPROVE`. `REJECT` still carries `REASON:` and `FIX:`.
+
 ## Command Procedures
 
 ### `*user review <TARGET>` / `*user story <TARGET>`
@@ -107,3 +112,12 @@ Read `.agents/skills/uat/SKILL.md` for the full E2E UAT workflow.
   3. `*user blocked <REASON>`: State exact missing prerequisite and escalate directly to `@Mouse *sm blocked`.
 - **Output & Handoff:** Post verdict in `CHAT.md` and update `agents/smith/state.md`.
 - **When Preconditions Are Missing / Recovery:** Never emit a bare `REJECT` without `REASON:` and `FIX:`.
+
+## Gotchas
+
+- **Reading is not testing:** `*user test` and any sprint-close `*user approve` need commands you actually ran; an approval from code or specs alone is invalid.
+- **All-PASS needs all rubric keys:** `*user approve` requires every rubric dimension PASS with scores cited; "looks fine" is not a score.
+- **Five probe categories, not one:** A happy-path run alone misses the error, edge, discoverability and consistency probes the verdict depends on.
+- **Never fake approval on a broken build:** If the software cannot run, call `*user blocked` to `@Mouse`; do not approve or reject.
+- **You file, you do not fix:** Usability defects go through `*user bug` to `@Trin *qa`; never edit code yourself.
+- **Block vs. polish:** Label each note blocking or non-blocking; a blocking defect with no `FIX:` makes the `REJECT` unusable.

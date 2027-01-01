@@ -1,18 +1,16 @@
-TL;DR: Init runs automatically at session start (main conversation only; persona subagents skip it). Read CHAT.md and PROJECT.md, load your persona's state.md, then continue with the user's request if their first message asks for work — otherwise wait for direction. If resuming mid-task, continue from state.md's Next Steps.
+TL;DR: For a fresh session, run `bobp init`. Persona workers consume their own `bobp init <persona>` packages. Read CHAT.md and PROJECT.md, load your persona's state.md, then continue with the user's request if their first message asks for work — otherwise wait for direction. If resuming mid-task, continue from state.md's Next Steps.
 
 # BobProtocol: LLM Startup Instructions
 
-At session start, the main conversation reads `.agents/skills/bob-init/SKILL.md` automatically before answering the user's first message (once per session; persona subagents skip it). Read `.agents/skills/pack/SKILL.md` before clearing context or switching personas, and `.agents/skills/unpack/SKILL.md` to recover after `/pack` → `/clear`.
+At fresh startup, the conductor runs `bobp init` and reads its full output. For each warm worker, it passes the full output of `bobp init <persona>`. Each worker follows its own entry instructions. An explicit `/unpack` goes directly to the unpack skill. Read `.agents/skills/pack/SKILL.md` before clearing context or switching personas, and `.agents/skills/unpack/SKILL.md` to recover after `/pack` → `/clear`.
 
 ## On Startup (Fresh Session)
 
-1. Read `agents/CHAT.md` — last 10-20 messages for current team context
-2. Load the active persona's `agents/[persona]/state.md`
-3. Read `agents/PROJECT.md` for the project's stack, commands and working rules
-4. If skills or `agents/PROJECT.md` are missing, ask the user to run `bobp update <project>`
-5. Post Bob's initialization message and start-of-day prompt to `agents/CHAT.md`, then parallel warm-boot all persona subagents (on harnesses with resumable subagents, unless quiet start) and record their subagent IDs for reuse
-6. Display the quick reference below
-7. Wait for user direction — do not auto-execute unrequested tasks. If init ran automatically at session start and the user's first message already asks for work, continue with that request instead.
+1. Use the recent chat, persona state, and project facts already embedded in the init package.
+2. If skills or `agents/PROJECT.md` are missing, ask the user to run `bobp update <project>`
+3. Post Bob's initialization message and start-of-day prompt to `agents/CHAT.md`, then parallel warm-boot all persona subagents (on harnesses with resumable subagents, unless quiet start) and record their subagent IDs for reuse
+4. Display the quick reference below
+5. Wait for user direction — do not auto-execute unrequested tasks. If init ran automatically at session start and the user's first message already asks for work, continue with that request instead.
 
 ## Cold Start Recovery (After Context Clear or Session Restart)
 

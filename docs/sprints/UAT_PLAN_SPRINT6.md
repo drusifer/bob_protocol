@@ -1,5 +1,7 @@
 # UAT Plan: Sprint 6 — Specialized Personas (WHO) & Role Skills (HOW)
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 - **Stories / criteria:** STORY-ROLE-1..4, `docs/sprints/USER_STORIES_SPRINT6.md`
 - **Environment and build:** `main` working tree (uncommitted), bobp 0.3.1, Python 3.15, Linux
 - **Date / tester:** 2026-11-28, Trin (scripted) and Smith (CLI UX)

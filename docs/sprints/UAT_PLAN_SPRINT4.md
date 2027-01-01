@@ -1,5 +1,7 @@
 # UAT Plan: Sprint 4 — `bobp merge` for Timestamped Documents
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 - **Stories / criteria:** `STORY-MRG-1` (AC1–6), `STORY-MRG-2` (AC1–6), `STORY-MRG-3` (AC1–3) in [`docs/sprints/USER_STORIES_SPRINT4.md`](USER_STORIES_SPRINT4.md)
 - **Environment and build:** Local checkout (`bobp 0.3.1`, Python 3.15 via `uv --locked --extra dev`, `git`, `gitleaks 8.26.0`, `dist/bobp-0.3.1-py3-none-any.whl`)
 - **Date / tester:** 2026-11-28 / Trin (`*qa`)

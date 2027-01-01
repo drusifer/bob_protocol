@@ -1,5 +1,7 @@
 # UAT Plan: EVAL Enhancements
 
+> **Sprint record (2027-01-01).** For the current evaluation runner, see the [CLI guide](../../agents/docs/PERSONA_EVALUATION.md).
+
 - **Stories / criteria:** USER_STORIES_EVAL_ENHANCEMENTS.md STORY-EVAL-1..5; ARCH_EVAL_ENHANCEMENTS.md EVAL-ADR-1..6 (ADR-6 accepted after initial planning).
 - **Environment and build:** current checkout; isolated artifacts under build/. Native Windows execution does not establish Linux bubblewrap safety.
 - **Date / tester:** 2026-12-18 planning; 2026-12-19 EVAL-8 independent acceptance, Trin.

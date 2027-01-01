@@ -1,5 +1,7 @@
 # SPRINT_1 Architecture — Chat Archive & Report
 
+> **Sprint record (2027-01-01).** For the current sprint-close archive and diagram commands, see the [shorthand guide](../../agents/docs/SHORTHAND_GUIDE.md).
+
 ## S1/S2 — `bobp/tools/chat_report.py` (new module, new `chat-report` subcommand)
 
 Reuses `parse_blocks`/`BLOCK_SEP` already defined in `chat_merge.py` (imported,

@@ -114,6 +114,15 @@ If refactoring causes persistent test failures or broken contracts after 2 attem
 
 ---
 
+## Gotchas
+
+- **Red baseline means stop:** Any failing test at Step 2 blocks the loop; run `*fix` first, never refactor on a broken build.
+- **Tests are not edited to pass:** Changing, deleting or weakening an existing assertion fails `PARITY`; only approved symbol renames may touch test code.
+- **Bugs found on the way are logged, not fixed:** A discovered defect becomes a `*fix` candidate; fixing it in the refactor diff breaks the Two-Hats rule.
+- **Uncovered targets need characterization tests first:** Without baseline coverage a green run proves nothing about parity.
+- **Small reversible steps:** A big-bang rewrite cannot be bisected; test after each micro-step.
+- **Revert before retrying:** After 2 failed attempts return to the git baseline and re-plan with Morpheus.
+
 ## Loop Effectiveness Rubric (`LOOP_REFACTOR`)
 
 Reviewed by Morpheus (at Step 5 Architectural Sign-off) or Smith (during `*judge refactor`).  

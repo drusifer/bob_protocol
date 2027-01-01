@@ -1,5 +1,7 @@
 # UAT Plan: Sprint 5 — Harness-Native Subagent Definitions & Evaluation
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 - **Stories / criteria:** `STORY-AGT-1`, `STORY-AGT-2`, `STORY-AGT-3` in [`docs/sprints/USER_STORIES_SPRINT5.md`](USER_STORIES_SPRINT5.md)
 - **Environment and build:** `bobp` 0.3.1 (working tree on `main`, Python 3.15 / `uv` `.venv/`, Linux; installed CLIs `claude 2.1.331`, `codex-cli 0.172.0`, `gemini 0.40.1`)
 - **Date / tester:** 2026-11-28 / Trin (author & verification), Smith (end-to-end UX acceptance)

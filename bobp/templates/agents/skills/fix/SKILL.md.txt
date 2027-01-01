@@ -111,6 +111,15 @@ If Neo's fix attempt fails twice:
 
 ---
 
+## Gotchas
+
+- **The symptom is not the diagnosis:** `<thing>` is what the user saw; explain observed vs. expected and the root cause before proposing a fix.
+- **Wait for confirmation:** No production edit before the user or lead confirms the proposed fix; a reproduction test is the only edit allowed in Step 0.
+- **Reproduction test stays:** It becomes the permanent regression test; deleting or loosening it to go green defeats the loop.
+- **Trin runs the whole suite:** A green reproduction test alone misses side effects; Step 2 needs the full `bobp make test`.
+- **Two failed attempts, stop:** Consult Oracle, allow one retry, then escalate with logs; never a blind third fix.
+- **Surgical scope:** Opportunistic cleanup in the fix diff fails `SURG`; log it as a separate `*refactor` or `*fix`.
+
 ## Loop Effectiveness Rubric (`LOOP_FIX`)
 
 Reviewed by Morpheus (at Step 3 Code Review) or Smith (during `*judge fix`).  

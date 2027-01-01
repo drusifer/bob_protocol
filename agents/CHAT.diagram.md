@@ -766,6 +766,78 @@ sequenceDiagram
 
 **Oracle → Morpheus**: Groomed chat-diagram redesign docs: bob-tools, sprint, chat skills + packaged copies, 551 tests pass, uncommitted. @Morpheus \*lead review
 
+**Bob → Oracle**: Skills audit reprompt done (uncommitted): lead/doc fixes, output contracts, Gotchas in 17 skills, sprint split to references, 552 passed. @Oracle \*ora review skills diff
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Oracle
+    participant All
+    participant Mouse
+    Oracle->>All: "status"
+    Note right of Oracle: "Oracle ready. Auditing<br/>bob_protocol<br/>documentation against<br/>the current checkout.<br/>@Oracle *ora groom"
+    Mouse->>All: "sm add"
+    Note right of Mouse: "Mouse online for the<br/>bob_protocol<br/>documentation groom.<br/>Checking existing board<br/>assignments."
+    Mouse->>Oracle: "handoff"
+```
+
+**Mouse → Oracle**
+
+- ✅ [**GROOM-1**](tasks/adhoc/GROOM-1.md): Groom the bob\_protocol documentation against the current changes. Record per-document verdicts, supporting checks, and…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Tank
+    participant All
+    participant Oracle
+    Tank->>All: "start"
+    Note right of Tank: "GROOM-3 verifying SDLC<br/>against package metadata<br/>and updater."
+    Tank->>Oracle: "handoff"
+```
+
+**Tank → Oracle**
+
+- ✅ [**GROOM-3**](tasks/adhoc/GROOM-3.md): Correct the current dependency and workspace preservation guidance in docs/SDLC.md. Identify the dev extra, the retired…
+
+**Oracle → Morpheus**
+
+- ✅ [**GROOM-1**](tasks/adhoc/GROOM-1.md): Groom the bob\_protocol documentation against the current changes. Record per-document verdicts, supporting checks, and…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Morpheus
+    participant All
+    participant Oracle
+    Morpheus->>All: "init"
+    Note right of Morpheus: "Independent GROOM-2<br/>review underway."
+    Morpheus->>Oracle: "handoff"
+```
+
+**Morpheus → Oracle**
+
+- ✅ [**GROOM-2**](tasks/adhoc/GROOM-2.md): Independently review Oracle's GROOM-1 report and corrections. Check coverage against the repository inventory, reproduc…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Morpheus
+    participant All
+    participant Mouse
+    Morpheus->>All: "init"
+    Note right of Morpheus: "Resuming the independent<br/>GROOM-2 recheck against<br/>source and the revised<br/>report."
+    Morpheus->>Mouse: "handoff"
+```
+
+**Morpheus → Mouse**
+
+- ✅ [**GROOM-2**](tasks/adhoc/GROOM-2.md): Independently review Oracle's GROOM-1 report and corrections. Check coverage against the repository inventory, reproduc…
+
 ## Phase 3 so far
 
 - ☐ [**DOCTOR-1**](tasks/backlog/DOCTOR-1.md): Extend bobp doctor to detect and warn when a shadowed or stale global bobp installation differs from the local project…
@@ -774,3 +846,6 @@ sequenceDiagram
 - ✅ [**ECLI-2.2**](tasks/eval-cli/phase-2-docs/ECLI-2.2.md): Update agents/PROJECT.md to reflect the zero-extra CLI harness runner (removing inspect-ai/bobp\[evals\] claims) and reco…
 - ✅ [**ECLI-3.1**](tasks/eval-cli/phase-3-verify/ECLI-3.1.md): Run full uv run bobp make test, uv run bobp make build (verifying wheel/sdist exclude legacy modules, tests/ from wheel…
 - ✅ [**ECLI-3.2**](tasks/eval-cli/phase-3-verify/ECLI-3.2.md): Run uv run bobp make security-scan and review bobp/eval/workspace.py to confirm shell=False on all subprocess calls, va…
+- ✅ [**GROOM-1**](tasks/adhoc/GROOM-1.md): Groom the bob\_protocol documentation against the current changes. Record per-document verdicts, supporting checks, and…
+- ✅ [**GROOM-3**](tasks/adhoc/GROOM-3.md): Correct the current dependency and workspace preservation guidance in docs/SDLC.md. Identify the dev extra, the retired…
+- ✅ [**GROOM-2**](tasks/adhoc/GROOM-2.md): Independently review Oracle's GROOM-1 report and corrections. Check coverage against the repository inventory, reproduc…

@@ -1,6 +1,7 @@
 # Agent State
 
 ## Context
+- 2027-01-01 GROOM-3. Verified the sole declared extra in `pyproject.toml:23` and legacy directory migration in `bobp/tools/_bob_manage.py:161` and its actual-run branch at line 262.
 - LATEST 2026-12-20 (`*devops sdlc` — drop `inspect-ai` / `bobp[evals]`, `bobp 0.7.1`, uncommitted — **COMPLETE**): User explicitly decided to drop `inspect-ai` and move `bobp eval` to a plain-Python CLI harness runner (`setup|prepare|run|score|report`) using existing local `claude`/`codex`/`gemini` CLI subscriptions inside `build/eval/<run>/`.
   - `pyproject.toml`: removed `evals = ["inspect-ai"]` from `[project.optional-dependencies]`. Core remains `Jinja2>=3.1` only; dev remains `["pytest", "build"]` only; `eval/tasks/*.json` kept in `[tool.setuptools.package-data]`.
   - `Makefile`: updated `install` comment (kept `--inexact --extra dev` and kept `--locked` removed), updated `eval-setup` description (CLI harness prerequisites, no `bobp[evals]`/`inspect-ai`), removed `--extra evals` from `eval` (updated help to `ARGS="setup|prepare|run|score|report ..."`), and removed `--extra evals` from `security-scan-python` (`uv export --extra dev --no-hashes --no-emit-project -o build/requirements-audit.txt`, updated help to `incl. dev extra`).
@@ -142,6 +143,7 @@
 - Toolchain & gates: uv + Python 3.15 dev (`pyproject.toml` `>=3.10,<4`, `uv.lock`); `Makefile` targets (`install`, `install-evals`, `system-install`, `test`, `test-q`, `lint`, `lint-mermaid`, `build`, `clean`, `distclean`, `help`, `deploy-forgejo`, `install-hooks`, `security-scan*`, `release`). Only `.github/workflows/release.yml` runs on GitHub Releases (OIDC trusted publishing to PyPI `pypi` env, actions pinned to commit SHAs).
 
 ## Current Task
+GROOM-3 complete. Updated SDLC sections 1, 4, 5 and 9. Checked documentation changes with `git diff --check -- docs/SDLC.md`.
 Status: **`*devops sdlc` drop `inspect-ai` / `bobp[evals]` COMPLETE (100%)** on `bobp 0.7.1` (uncommitted). Root Make slot RELEASED; no active Tank processes.
 - [x] Removed `evals = ["inspect-ai"]` from `pyproject.toml` (retained `Jinja2>=3.1`, dev `pytest`/`build`, `eval/tasks/*.json`)
 - [x] Updated `Makefile` (`install` comment, `eval-setup`, `eval`, `security-scan-python` — zero `--extra evals`, `--locked` stays removed)
@@ -191,6 +193,7 @@ EVAL-L capability investigation complete (100%); genuine checker validation bloc
 **Status:** `*devops deploy` `v0.7.0` released on GitHub from `32e893f` (`https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0`). Actions run `50398511890` (`https://github.com/drusifer/bob_protocol/actions/runs/50398511890`): `build` **success**, `publish` **waiting** for owner approval in the GitHub `pypi` environment.
 
 ## Next Steps
+2027-01-01: Oracle incorporates GROOM-3 in GROOM-1, then Morpheus reviews GROOM-2. No Tank action pending for this groom.
 LATEST (drop `inspect-ai` complete; handing back to conductor for Neo's plain-Python `bobp/eval/` replacement):
 1. Neo replaces `bobp/eval/` and its tests with the plain-Python CLI harness runner (`setup|prepare|run|score|report`).
 2. After Neo finishes, run `bobp make security-scan-python` (over `--extra dev`) and applicable `bobp make test` / `build` gates.

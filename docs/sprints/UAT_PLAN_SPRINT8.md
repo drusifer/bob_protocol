@@ -1,5 +1,7 @@
 # UAT Plan: Sprint 8 — `AGENTS.md` Single Source of Operating Rules
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 - **Stories / criteria:** `STORY-AGS-1` (AC 1–6), `STORY-AGS-2` (AC 1–5), `STORY-AGS-3` (AC 1–8), `STORY-AGS-4` (AC 1–6), `STORY-AGS-5` (AC 1–5), `ADR-AGS-1..6`, Smith R1–R5, and live harness checks V-1..V-3 (`docs/sprints/USER_STORIES_AGENTS_SINGLE_SOURCE.md`, `task.md` Tasks 1.2, 2.2, 3.2, C.3).
 - **Environment and build:** Windows 11, Python 3.15 managed by `uv`, `uv run bobp` (working tree on `main`, dogfooded via `uv run bobp update .`), owner decisions confirmed (`OD-1 = (a)` warn-only no-op `check_overwrite_policy()`, `Q1 = yes` `@AGENTS.md` stubs); host CLIs `claude 2.1.352`, `codex-cli 0.179.0`, `gemini 0.33.0`.
 - **Date / tester:** 2026-12-18 / Trin (QA Guardian & Lead SDET).

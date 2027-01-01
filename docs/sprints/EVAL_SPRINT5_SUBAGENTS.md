@@ -1,5 +1,7 @@
 # Sprint 5 Comparative Evaluation: Harness-Native Subagent Definitions vs. Skills-Only
 
+> **Sprint record (2027-01-01).** For the current evaluation runner, see the [CLI guide](../../agents/docs/PERSONA_EVALUATION.md).
+
 - **Date:** 2026-11-28
 - **Authors:** Trin (measurements & live CLI probes), Smith (UX & cross-harness ergonomics), Morpheus (architecture & maintenance tradeoffs)
 - **Stories:** `STORY-AGT-1`, `STORY-AGT-2`, `STORY-AGT-3` in [`USER_STORIES_SPRINT5.md`](USER_STORIES_SPRINT5.md)

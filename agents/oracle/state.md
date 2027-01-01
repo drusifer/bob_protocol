@@ -38,13 +38,11 @@
 - Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`; root rules live in `bobp/templates/root/`). `docs/SDLC.md` is owned by Tank.
 
 ## Current Task
-**Status:** ECLI-2.2 complete (100%); handed off to Trin (`ECLI-3.1`, parallel with Switch `ECLI-3.2`). Updated `agents/PROJECT.md` and `docs/DECISIONS.md` (`ADR-ECLI-1..4`, supersession/reaffirmation links on `ADR-IEVAL-1..6`).
-**Verification:** Live CLI help + `uv.lock` (11 pkgs) + `Makefile` + `pyproject.toml` matched; UTF-8/LF (0 CR); 0 stale active hits in `agents/PROJECT.md`; 0 `RUBRIC-` blocks in `docs/DECISIONS.md`.
+GROOM-1 complete on 2027-01-01. The documentation inventory, evidence, corrections and gate are in [the groom report](groom-2027-01-01.md). Checked 66 documents. Tank completed the SDLC correction in GROOM-3. The live chat remains active.
 
 ## Next Steps
-1. Bob finishes `ECLI-2.1` (if not already done) so Phase 2 gate (`uv run bobp diff .` clean + `PROJECT.md`/`DECISIONS.md` aligned) clears.
-2. Trin executes `ECLI-3.1` and Switch executes `ECLI-3.2` for Phase 3 verification.
-3. Return to Oracle via a new generated brief if sprint-close grooming or `*ora report` is assigned. Do not commit, push, edit `bobp/templates/`, or run tests unprompted.
+1. Morpheus reviews GROOM-2 independently. Apply any documented corrections to the report or its sources.
+2. Mouse reconciles the task board following review.
 
 ---
-*Last updated: 2026-12-20*
+*Last updated: 2027-01-01*

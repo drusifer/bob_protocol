@@ -1,5 +1,7 @@
 # UAT Plan: Sprint 7 — Multi-Harness Compact Blocking & `/prep-clear` → `/clear` → `/resume`
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 - **Stories / criteria:** `STORY-CMP-1..4`, [`docs/sprints/USER_STORIES_SPRINT7.md`](USER_STORIES_SPRINT7.md), [`docs/sprints/ARCH_SPRINT7.md`](ARCH_SPRINT7.md) (`ADR-S7-1..6`)
 - **Environment and build:** `main` working tree (uncommitted), `bobp 0.5.3`, Python 3.15 (`uv`), Linux
 - **Date / tester:** 2026-12-16, Trin (scripted & live CLI probes); handed off to Smith for Stage 3 CLI UX (`*user test sprint-7`)

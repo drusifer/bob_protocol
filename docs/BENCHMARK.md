@@ -1,6 +1,6 @@
 # Fixed workflow benchmarks
 
-> **Retired / Superseded (2026-12-20):** The Promptfoo/Node/TypeSafe/`bwrap` benchmark runner (`bobp persona-eval`, `install-evals-local`, `verify-evals-local`, `benchmark-eval`) documented below has been retired and removed in Sprint `INSPECT_EVAL`. It is replaced by the Python-only **`bobp/eval/`** package powered by **`inspect-ai`** (`bobp[evals]`, invoked via `uv run bobp eval` or `uv run bobp make eval`). See [`docs/sprints/ARCH_INSPECT_EVAL.md`](sprints/ARCH_INSPECT_EVAL.md), [`docs/DECISIONS.md`](DECISIONS.md) (`ADR-IEVAL-1`..`6`), and [`docs/SDLC.md`](SDLC.md) §§2–3. The content below is preserved strictly as historical audit evidence from 2026-12-19.
+> **Historical benchmark (2026-12-19).** The Promptfoo benchmark and its interim `inspect-ai` successor were retired on 2026-12-20. For the current `bobp eval` CLI harness, follow the [evaluation guide](../agents/docs/PERSONA_EVALUATION.md). The [architecture](sprints/ARCH_EVAL_CLI.md) and [decisions](DECISIONS.md) record the transition.
 
 ---
 

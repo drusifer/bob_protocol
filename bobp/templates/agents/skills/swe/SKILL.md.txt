@@ -82,9 +82,19 @@ Read `.agents/skills/refactor/SKILL.md` when running a multi-persona refactor lo
   2. Separate blocking defects (bugs, regressions, missing tests) from non-blocking polish.
   3. Cite exact `file:line` and concrete failure scenarios for every finding.
 - **Output & Handoff:** Return clear `APPROVE` or `CHANGES REQUESTED` verdict with smallest fix guidance.
+- **Mandatory final line (every `*swe review`):** `Review: <APPROVE|CHANGES REQUESTED> | Scope: <...> | Evidence: <file:line>`. A verdict with no `file:line` evidence is `Incomplete`, never `APPROVE`.
 - **When Preconditions Are Missing / Recovery:** No target or empty diff → ask caller for the exact file/commit/PR path.
 
 ## Hard Make & Boundary Rules
 - **Always use `bobp make <target>`** — never invoke bare `make <target>`, `.venv/bin/pytest`, or pipe `bobp make ... | tail`/`grep` (violating this triggers `AP` flags in `bobp trace-annotate`).
 - **Tank boundary:** Never add CI configs, Dockerfiles, deploy scripts, or switch package managers; notify Tank before changing env vars or production config.
 - **Switch boundary:** Apply Switch's proposed application security patches and add regression tests with Trin; never suppress gitleaks or accept High/Critical risk yourself.
+
+## Gotchas
+
+- **Confirm before editing a bug:** `*swe fix` needs the user's nod on root cause and fix first, unless a sprint loop already pre-authorized it.
+- **Reproduce first:** A fix without a test that failed for the reported reason is a guess; the regression test is permanent.
+- **Never pipe `bobp make`:** `| tail`/`grep` hides the exit status and is flagged `AP` by `trace-annotate`; read `build/build.out`.
+- **Two Hats:** Mixing a feature into a refactor breaks the green-baseline comparison.
+- **Three failures, stop:** After 3 consecutive test/fix failures, consult `@Oracle *ora ask` and the user instead of a fourth try.
+- **Stay in lane:** No CI, Dockerfiles, or package-manager switches (Tank); no gitleaks suppression (Switch).

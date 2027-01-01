@@ -1,5 +1,7 @@
 # Architecture Document: EVAL Enhancements
 
+> **Sprint record (2027-01-01).** For the current evaluation runner, see the [CLI guide](../../agents/docs/PERSONA_EVALUATION.md).
+
 - **Status:** Design gates approved per task board; EVAL-10 code review approved for supported scope, Linux acceptance and conformance remain open
 - **Author:** Morpheus
 - **Last Updated:** 2026-12-19

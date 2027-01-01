@@ -1,5 +1,7 @@
 # UAT Plan: Sprint 3 — Spec-Compliant Skills, No Links
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 - **Stories / criteria:** `STORY-SKL-1` through `STORY-SKL-6` (and Owner Amendment 2026-11-01: final skill directory `.agents/skills/`, real files, no symlinks) in [`docs/sprints/USER_STORIES_SPRINT3.md`](USER_STORIES_SPRINT3.md)
 - **Environment and build:** `bobp` 0.3.1 (working tree on `main`, Python 3.15 / `uv` `.venv/`, Linux; clean rebuild verified via `distclean` → `install` → `test` → `lint` → `security-scan` → `build`)
 - **Date / tester:** 2026-11-28 / Trin (author & E2E verification), Smith (end-to-end UX acceptance)

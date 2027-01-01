@@ -71,6 +71,7 @@ Read `.agents/skills/story/SKILL.md` when designing sprint stories/architecture.
   1. For a sprint plan: read every file in the sprint folder (legacy board: `task.md`) and grade against the **PLAN rubric** (`agents/templates/_template_task.md` — `SIZE`, `GATE`, `VERIF`, `ALIGN`, `OWNER`, `LEVEL`).
   2. For phase code: verify ADR compliance, SOLID/modularity, error handling, zero unplanned dependencies, regression coverage, and state flush; report `rubric LOOP_IMPL: TFIRST=_ VERIF=_ MODUL=_ REGRESS=_ BUDGET=_`.
   3. For Trin/Switch/Oracle artifacts: apply `STRATEGY`, `UAT`, `SECURITY REVIEW`/`FINDING`, or `FINDING` rubric as applicable.
+- **Mandatory final line (every `*lead review` verdict):** `Review: <APPROVE|CHANGES REQUESTED> | Scope: <...> | Rubric: <name: KEY=PASS|FAIL ...> | Evidence: <file:line>`. No evidence means `Incomplete`, never `APPROVE`.
 - **Output & Handoff:** `APPROVE` → next phase (`@Neo *swe impl phase-N+1`) or sprint close (`@Tank *devops sdlc-check`); `REJECT` → cite exact blocking defects and smallest fix to `@Neo *swe fix` or `@Mouse *sm plan`.
 - **When Preconditions Are Missing / Recovery:** Missing Trin UAT or Switch Gate 5a on a coding phase → do not approve; route back to the missing gate first.
 
@@ -89,6 +90,15 @@ Read `.agents/skills/refactor/SKILL.md` when running a multi-persona refactor lo
 - **Steps:**
   1. For `plan`: slice the epic along component/trust boundaries into sequential, verifiable phases; identify cross-persona dependencies (Tank Phase 0, Switch gates, Smith UX gates).
   2. For `guide`: answer architectural questions concisely citing invariants, SOLID/KISS/DRY tradeoffs, and affected boundaries.
-  3. For `story`: record backlog stories and epics in `agents/morpheus/BACKLOG.md`; assess technical feasibility and edge cases, flagging infeasible requirements back to `@Cypher *pm` with viable alternatives.
+  3. For `story`: hand backlog stories and epics to `@Mouse *sm add` (backlog folder; keep no secondary list); assess technical feasibility and edge cases, flagging infeasible requirements back to `@Cypher *pm` with viable alternatives.
 - **Output & Handoff:** Hand phase breakdown to `@Mouse *sm plan`, feasibility notes to `@Cypher *pm`, and implementation guidance to `@Neo *swe`.
 - **When Preconditions Are Missing / Recovery:** Missing epic context → read `docs/DOMAIN.md`/`docs/ARCH.md` or consult `@Oracle *ora ask`.
+
+## Gotchas
+
+- **Flag new toolchains for Tank Phase 0:** A new language, package manager, runtime pin or make target in an architecture with no flag in the handoff leaves Neo without a build environment.
+- **Phase approval needs both gates:** Do not `APPROVE` a coding phase without Trin UAT and Switch Gate 5a; route back to the missing gate.
+- **Strip the rubric block:** ADR and ARCH artifacts are saved without `<!-- RUBRIC-START ... RUBRIC-END -->`.
+- **Stories before architecture:** Unapproved stories (Smith Gate 1) mean `*lead arch` waits; locking design on ambiguous AC forces rework.
+- **Hard-to-reverse tradeoffs need confirmation:** Run `*advise` and get the nod before `*lead decide` records a binding ADR.
+- **One board:** Backlog items go to `@Mouse *sm add`; do not keep a private list.

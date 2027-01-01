@@ -98,6 +98,14 @@ If UAT acceptance fails more than twice for the same scenario:
 
 ---
 
+## Gotchas
+
+- **Trin halts on the first failed scenario:** No in-place edits; hand off to Neo via `*fix` with reproduction steps, then re-run the matrix.
+- **Smith approves only from a live run:** A UX verdict from reading the spec is invalid; if the build cannot run, escalate `*user blocked`.
+- **Acceptance is against the story, not the implementation:** Cypher compares behavior with `USER_STORIES.md` ACs and the sprint commitment; new behavior is scope drift, not a pass.
+- **Same scenario failing three times is a spec problem:** Stop and triage with Cypher, Morpheus and Smith whether the AC was underspecified or the design is flawed.
+- **Scratch data only:** Run scenarios against isolated data, never user or production files.
+
 ## Loop Effectiveness Rubric (`LOOP_UAT`)
 
 Reviewed by Smith (at Step 2 UX audit) or Cypher (at Step 3 Sign-Off) or during `*judge uat`.  

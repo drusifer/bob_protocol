@@ -172,10 +172,10 @@ Fill in `agents/PROJECT.md`: what the project is, its stack, commands, working r
 
 ### Harness discovery (skills, subagents, and `AGENTS.md`)
 
-`bobp install` and `bobp update` place 34 real skill directories in `.agents/skills/`, compile 30 harness-native persona subagents (10 personas × 3 harnesses), and write root `AGENTS.md` plus `CLAUDE.md`/`GEMINI.md` import stubs with **no symlinks**:
+`bobp install` and `bobp update` place 34 real skill directories in `.agents/skills/`, compile 30 harness-native persona subagents (10 personas × 3 harnesses), and write root `AGENTS.md` plus `CLAUDE.md`/`GEMINI.md` import stubs:
 
 - **Harness-native persona subagents (shared working memory):** `.claude/agents/<persona>.md` (Claude Code), `.codex/agents/<persona>.toml` (OpenAI Codex), and `.gemini/agents/<persona>.md` (Gemini CLI). Every subagent across all three harnesses reads and writes the exact same `agents/<persona>/state.md` and `agents/CHAT.md` (no harness-private memory), letting you switch between Claude, Codex, and Gemini mid-task. Tracked in `agents/.bobp-inventory` so custom user agents stay untouched.
-- **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Claude Code discovers the 10 personas natively in `.claude/agents/` and reads shared workflow skills from `.agents/skills/` on demand.
+- **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Claude Code discovers the 10 personas natively in `.claude/agents/` and discovers shipped skills under `.claude/skills/`, where bobp creates relative links or copies when linking is unavailable.
 - **Root instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`):** `bobp install` and `bobp update` write the full Bob Protocol operating rules into root `AGENTS.md` and install `@AGENTS.md` import stubs at root `CLAUDE.md` (Claude Code) and `GEMINI.md` (Gemini CLI), overwriting whatever is there (put project facts in `agents/PROJECT.md`). Codex, Cursor, and Copilot read `AGENTS.md` natively; Claude Code and Gemini CLI expand `@AGENTS.md` automatically at session start.
 - **Compact-blocking hooks:** `bobp install` and `bobp update` non-destructively merge project-local hook configs into `.claude/settings.json` (`PreCompact` → `bobp block-compact` and `Stop` → `bobp block-compact --on-stop`), `.gemini/settings.json` (`PreCompress` → `bobp block-compact` and `compressionThreshold: 0.99`), and `.codex/hooks.json` (`PreCompact` → `bobp block-compact`) so `/compact` is blocked in favor of `/pack` → `/clear` → `/unpack`. Unrelated user settings are preserved and these files are excluded from `agents/.bobp-inventory`.
 - **bobp permission allow rules:** `bobp install` and `bobp update` also merge `Bash(bobp *)` and `PowerShell(bobp *)` into `permissions.allow` of the per-user, git-ignored `.claude/settings.local.json` (never the shared `.claude/settings.json`). The file is created if missing; existing keys and allow/deny/ask entries are kept, rules are never duplicated, and a file that is not valid JSON is left unchanged with a warning. It is not inventoried, diffed, or removed by `bobp update`.
@@ -187,7 +187,7 @@ These are `bobp` subcommands, not `make` targets — bob never touches your `Mak
 ```bash
 bobp tldr                             # show TL;DR from all project files
 bobp chat "..." --persona X --cmd Y   # post a message to CHAT.md
-bobp chat-diagram                     # regenerate CHAT.diagram.md on demand
+bobp chat-diagram                     # regenerate CHAT.diagram.md on demand (breaks at each handoff)
 bobp merge [PATH]                     # resolve Git conflicts in timestamped Markdown logs (see --help for opt-in Git driver)
 ```
 

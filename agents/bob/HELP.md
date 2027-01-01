@@ -112,11 +112,10 @@ Role skill `.agents/skills/doc/SKILL.md` · prefix: `*ora`
 |---------|--------|
 | `*ora ask <question>` | Query the knowledge base |
 | `*ora record <type> <content>` | Log a decision, lesson, or finding |
-| `*ora groom` | Audit and organise the file structure |
+| `*ora groom` | Audit every project doc against what the sprint changed; per-doc verdicts and a Grooming Gate report |
 | `*ora distill <file>` | Break down a large doc with TL;DR + ToC |
 | `*ora tldr` | Write/update TLDR blocks in all files |
-| `*ora archive` | Archive old CHAT.md messages |
-| `*ora report <moniker>` | Archive the full sprint chat and reset the current log |
+| `*ora report <moniker>` | At sprint close, archive the full sprint chat and reset the current log |
 | `*ora review <target>` | Review docs and templates |
 
 ### Trin — QA Guardian

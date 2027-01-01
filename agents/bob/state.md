@@ -1,6 +1,7 @@
 # Agent State — Bob / Conductor
 
 ## Context
+- 2027-01-01 (newest) skills-audit reprompt DONE, uncommitted: lead (no BACKLOG.md; backlog to `@Mouse *sm add`), doc `*ora archive` kept as mid-sprint trim (chat-report has no partial mode), output-contract final lines in qa/user/pm/lead/swe, `## Gotchas` in 17 skills (pm swe qa user lead prompt devops sm impl fix refactor spike uat story epic deploy; sm had none), sprint split into `references/planning-steps.md` + `phase-steps.md` (327 to 145 lines). `judge` untouched. Full suite 552 passed, 12 skipped.
 - 2026-12-23 (newest): merged origin/main (0.8.0/0.8.1) into local Inspect eval work. Local main = 4 commits ahead of origin/main, NOT pushed: 32bd009 (eval files), fda8089 (merge; conflicts in CHAT/state/SDLC resolved, CHAT.diagram regenerated, Promptfoo assets stay deleted), a0827fc (`bobp update` refuses to downgrade a newer-installed project unless `--force`; `_refuse_downgrade` in bobp/tools/_bob_manage.py, flag in bob_update.py, 2 tests). Full suite: 544 passed, 1 failed (test_windows_portability on_path: mise has no default node; fails on plain origin/main too). `bobp install --force` has no downgrade check (offered, not done). agents/CHAT.md left dirty by make posts.
 - Packed 2026-12-20 on Linux host `darius` (`Debian bookworm`/`trixie` aarch64, `HEAD 864f811`) after completing Sprint **`INSPECT_EVAL`**.
 - **Runtime rule:** Always use `uv run bobp` (local project `.venv` build). Bare `bobp` points to `/home/drusifer/.local/share/uv/tools/bobp/bin/bobp` (user explicitly declined `system-install`).

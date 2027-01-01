@@ -15,6 +15,7 @@ Template source lives in `bobp/templates/agents/templates/`; installed or dogfoo
 | Security review | `_template_SECURITY_REVIEW.md` | Switch | SECURITY REVIEW / Switch, reviewed by Trin or Morpheus |
 | Security finding | `_template_SECURITY_FINDING.md` | Switch | SECURITY FINDING / Switch, reviewed by Trin or Morpheus |
 | Lesson | `_template_LESSON.md` | Oracle | LESSON / Smith at sprint close |
+| Groom report | `_template_GROOM.md` | Oracle | GROOM / Morpheus or Smith at sprint close |
 | Makefile (thin forwarding shim) | `_template_MAKEFILE.md` | Tank | MAKEFILE / Tank (and Morpheus or Switch at SDLC check) |
 | SDLC guide | `_template_SDLC.md` and language profiles | Tank | SDLC / Oracle when changed |
 | Taskfile (go-task v3) | `_template_TASKFILE.md` | Tank | TASKFILE / Tank, Trin, or Switch |

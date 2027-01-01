@@ -99,6 +99,15 @@ If Trin’s smoke test fails:
 
 ---
 
+## Gotchas
+
+- **Upload finished is not deployed:** The loop completes only after Trin's live smoke test passes.
+- **Check the SDLC first:** If `docs/SDLC.md` does not define the target `<env>`, stop; do not invent a deploy path.
+- **Clean tree, tagged release:** Step 0 verifies the working tree and branch state the SDLC requires before any deploy target runs.
+- **Always through the make target:** `bobp make deploy ARGS="ENV=<env>"`, never a one-off CLI command; failure output goes to `build/build.out`.
+- **A failed smoke test means rollback first:** Run `bobp make rollback ARGS="ENV=<env>"`, post the incident, then diagnose through `*fix`.
+- **Migrations are part of health:** Smoke verification includes confirming database migrations applied without schema mismatch.
+
 ## Loop Effectiveness Rubric (`LOOP_DEPLOY`)
 
 Reviewed by Tank (at Step 3 Conclusion) or Trin (at Smoke Verification) or during `*judge deploy`.  

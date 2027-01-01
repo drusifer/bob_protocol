@@ -147,6 +147,15 @@ If any implementation verification fails more than twice:
 
 ---
 
+## Gotchas
+
+- **Trin never patches:** A failed UAT goes to Neo through `*fix` with exact logs; Trin rewriting code breaks the author/verifier split.
+- **Security verdict line is always posted:** Even a no-change phase gets the one-line `security gate (phase N): ...`; `Incomplete` does not clear the gate.
+- **A clean scan is not a pass on an unscanned language:** A language with no scanner or zero files scanned is a gap for Switch to report, not silence.
+- **Tank and Smith gates are conditional, not optional:** Dependencies, env vars, CI or deploy manifests require Tank; any change to CLI flags, stdout or error text requires Smith.
+- **Count failures across the loop:** More than 2 failed verifications means Oracle consult, one retry, then the user; do not restart the count each round.
+- **Legacy boards:** Without a `bobp-board` fence `bobp tasks` rejects the file; read `task.md` directly.
+
 ## Loop Effectiveness Rubric (`LOOP_IMPL`)
 
 Reviewed by Morpheus (at Step 3 Code Review) or Smith (during `*judge impl`).  

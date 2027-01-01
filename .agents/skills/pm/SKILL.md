@@ -30,6 +30,11 @@ Detailed execution procedures for all `*pm` commands.
 2. **Artifacts first:** Read `docs/PRD.md`, `agents/CHAT.md` (last 10–20 messages), `docs/DOMAIN.md` (if present), `docs/LESSONS.md`, and `agents/cypher/state.md`.
 3. **Code/doc discovery:** Search for existing requirements and docs before drafting new ones.
 
+## Mandatory Output Contract
+- **Mandatory final line (every `*pm review` verdict):**
+  `Product: <launch-ready|hold> | Stories met: <n of n> | Gaps: <IDs or none>`
+- Verdict with any AC lacking test or UAT evidence is `hold`, never `launch-ready`. No ceremony for L1/L2 work.
+
 ## Command Procedures
 
 ### `*pm doc`
@@ -99,3 +104,12 @@ Read `.agents/skills/sprint/SKILL.md` when closing a sprint for its Stage 3 clos
   3. Update the changelog and close the sprint. Git commits, version bumps, tags, and pushes remain the owner's decision per `docs/SDLC.md` §6/§7.
 - **Output & Handoff:** Post the launch to all (`--persona Cypher --cmd "pm launch" --to all`), update `agents/cypher/state.md`, and notify `@Oracle *ora report <SPRINT>`.
 - **When Preconditions Are Missing / Recovery:** Verdict is `*pm hold` or a required gate is missing → do not launch; route back to the gap's owner.
+
+## Gotchas
+
+- **No SDLC, no sprint:** Stories drafted without `docs/SDLC.md` get thrown away; check it before any `*pm story`.
+- **Stories need the cross-cutting tags:** A story touching deps, CI, secrets, auth or untrusted input with no `@Tank`/`@Switch` AC leaves those gates to surface late.
+- **Strip the rubric block:** `<!-- RUBRIC-START ... RUBRIC-END -->` must not survive in the saved `USER_STORIES` file.
+- **Review is against evidence, not memory:** `*pm review` compares each AC with test/UAT output and Smith's verdict; "Neo said it works" meets no AC.
+- **Mid-sprint scope needs the user:** `*pm update` adding scope without a confirmed priority tradeoff breaks the sprint commitment.
+- **Launch stops at the verdict:** Commits, version bumps, tags and pushes stay the owner's decision.

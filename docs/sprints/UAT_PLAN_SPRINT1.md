@@ -1,5 +1,7 @@
 # SPRINT_1 UAT — Chat Archive & Report
 
+> **Sprint record (2027-01-01).** For the current sprint-close archive and diagram commands, see the [shorthand guide](../../agents/docs/SHORTHAND_GUIDE.md).
+
 Verified against `docs/sprints/USER_STORIES_SPRINT1.md`.
 
 - **S1** (archive): unit tests + a live CLI smoke test (isolated temp dir, not the

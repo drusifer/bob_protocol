@@ -92,7 +92,7 @@ bobp doctor --install  # install the missing ones with winget/scoop/choco, brew,
 | `sh` + coreutils (`find`, `touch`, `rm`, `sed`) | Makefile recipes. On Windows this is Git for Windows' `usr\bin`, and it must come **before** `C:\Windows\System32` on `PATH` (System32 has its own, different `find.exe`) |
 | `git` | project root discovery, `tldr`, the git merge driver |
 | `uv` | the `install` / `test` Makefile targets |
-| `node` + `npm` | mermaid diagram validation, `chat-report --svg`, `persona-eval` |
+| `node` + `npm` | Mermaid validation and optional SVG rendering for `bobp chat-report --svg` |
 
 Files bobp writes are always UTF-8 with LF line endings, on every platform.
 The repository ships a `.gitattributes` that keeps git from converting them to
@@ -117,11 +117,13 @@ silence it (for example in CI).
 
 ### `bobp update` is declarative
 
-Think `terraform apply`: `bobp update <project>` makes everything bobp ships match the installed version, overwriting local edits, and reports `+` added, `~` changed and `-` destroyed (or `No changes.`). `--dry-run` shows the plan without writing for both `bobp install --dry-run` and `bobp update --dry-run`. Your memory is never rewritten: `state.md`, `CHAT.md`, chat archives, lessons, memory, `agents/PROJECT.md`, and skills or subagents with names bobp does not ship.
+Think `terraform apply`: `bobp update <project>` makes everything bobp ships match the installed version, overwriting local edits, and reports `+` added, `~` changed and `-` destroyed (or `No changes.`). `--dry-run` shows the plan without writing for both `bobp install --dry-run` and `bobp update --dry-run`. Current project memory is preserved: `state.md`, `CHAT.md`, chat archives, lessons, memory, `agents/PROJECT.md`, and skills or subagents with names bobp does not ship.
+
+When upgrading an older project, bobp renames `agents/<name>.docs/` to `agents/<name>/` if the new directory is absent. If both directories exist, it keeps the new directory and deletes the old directory and its contents. The dry run currently omits this migration.
 
 ### Harness discovery (skills, subagents, and `AGENTS.md`)
 
-`bobp install` and `bobp update` install all 34 skills (10 role skills and 24 workflow/tool skills) as real directories under `.agents/skills/`, compile 30 harness-native subagent definitions (10 personas × 3 harnesses), and write shared instructions to root `AGENTS.md` alongside `CLAUDE.md` and `GEMINI.md` `@AGENTS.md` import stubs with **no symlinks**:
+`bobp install` and `bobp update` install all 34 skills (10 role skills and 24 workflow/tool skills) as real directories under `.agents/skills/`, compile 30 harness-native subagent definitions (10 personas × 3 harnesses), and write shared instructions to root `AGENTS.md` alongside `CLAUDE.md` and `GEMINI.md` `@AGENTS.md` import stubs:
 
 - **Harness-native persona subagents (all 10 personas, shared working memory):**
   - **Claude Code:** `.claude/agents/<persona>.md` (native persona discovery + `--agent <persona>`)
@@ -129,7 +131,7 @@ Think `terraform apply`: `bobp update <project>` makes everything bobp ships mat
   - **Gemini CLI:** `.gemini/agents/<persona>.md` (`kind: local`)
   - Every generated subagent across all three harnesses reads and updates the **exact same** `agents/<persona>/state.md` and `agents/CHAT.md` (zero harness-private memory, inherited model and tools) so you can switch harnesses mid-task seamlessly. On harnesses with resumable subagents (Claude Code, Codex CLI, Antigravity), `/bob-init` parallel warm-boots the persona subagents and the conductor resumes them across turns with their context intact. `bobp update` always overwrites the 30 persona files; subagents with other names are left alone.
   - If the root `.gitignore` hides `.claude/agents/`, `.codex/agents/` or `.gemini/agents/` (Claude cannot see ignored agents), install and update append lines that un-ignore them and print what they added. Existing lines are not changed.
-- **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Personas are not skills: each subagent says **who** does the work and points at one role skill (`swe`, `devops`, `qa`, `sec`, `lead`, `pm`, `sm`, `doc`, `user`, `prompt`) that says **how**. Claude Code reads the personas from `.claude/agents/` and loads skills from `.agents/skills/` on demand. `bobp update` removes the persona skill folders older versions installed (only the ones it owns).
+- **Skills (`.agents/skills/`):** discovered automatically by Codex, Gemini CLI, Cursor, and Copilot. Personas are not skills: each subagent says **who** does the work and points at one role skill (`swe`, `devops`, `qa`, `sec`, `lead`, `pm`, `sm`, `doc`, `user`, `prompt`) that says **how**. Claude Code reads the personas from `.claude/agents/` and discovers shipped skills in `.claude/skills/`, where bobp creates relative links or copies when linking is unavailable. `bobp update` removes the persona skill folders older versions installed (only the ones it owns).
 - **Root instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`):** `bobp install` / `bobp update` write the full Bob Protocol operating rules directly to root `AGENTS.md` (single source; older layout rules files are cleaned up on update) and generate thin root `CLAUDE.md` and `GEMINI.md` `@AGENTS.md` import stubs so Claude Code, Gemini CLI, Codex, Cursor, and Copilot all load the same rules natively. `bobp` owns all three root files and overwrites them on every install/update, printing a recovery notice when an existing file is replaced (preview first with `bobp install --dry-run` or `bobp update --dry-run`); keep project-specific facts in `agents/PROJECT.md`, which `bobp` never rewrites.
 - **Compact-blocking hooks (`.claude/settings.json`, `.gemini/settings.json`, `.codex/hooks.json`):** `bobp install` and `bobp update` non-destructively merge project-local hook configs invoking `bobp block-compact` (`PreCompact` + `Stop --on-stop` for Claude Code, `PreCompress` + `compressionThreshold: 0.99` for Gemini CLI, `PreCompact` for Codex CLI) to block `/compact` and direct `/pack` → `/clear` → `/unpack`. Unrelated user keys/hooks are preserved and these files are excluded from `agents/.bobp-inventory`.
 - **bobp permission allow rules (`.claude/settings.local.json`):** `bobp install` and `bobp update` merge `Bash(bobp *)` and `PowerShell(bobp *)` into `permissions.allow` of this per-user, git-ignored file (never the shared `.claude/settings.json`), keeping existing entries, never duplicating, and leaving a file with invalid JSON unchanged with a warning. It is not inventoried or diffed.
@@ -139,16 +141,16 @@ Think `terraform apply`: `bobp update <project>` makes everything bobp ships mat
 - **`bobp/tools/`** — the actual implementation: concurrency-safe posting to
   `CHAT.md` (stdlib `fcntl.flock` on POSIX / `msvcrt.locking` on Windows
   Drop-and-Drain leader election with auto-cleaned `agents/.chat-inbox/`),
-  rendering the Mermaid chat diagram, conflict-safe merging of timestamped
+  rendering the Mermaid chat diagram in sections separated by handoffs, conflict-safe merging of timestamped
   Markdown logs (`bobp merge`, plus opt-in Git merge driver), compact-blocking
   hooks (`bobp block-compact`), prerequisite checking and safe non-cwd tool
   discovery (`bobp doctor`, `_tools.py`), installing skills, root rules, and
   persona subagents, the `make` output filter, TL;DR tooling, session tracing,
-  and persona evaluation.
+  and related CLI utilities. Persona evaluation runs through `bobp eval` in `bobp/eval/`.
 - **`bobp/templates/`** — the redistributable Bob Protocol scaffolding
   (persona `PERSONA.md` files, role and shared skills, document templates) that
   `bobp install` copies into a target project. See
-  [`BOB_PROTOCOL.md`](bobp/templates/agents/docs/BOB_PROTOCOL.md) for what the
+  [`BOB_PROTOCOL.md`](agents/docs/BOB_PROTOCOL.md) for what the
   protocol itself provides once installed.
 - **`agents/`** (repo root) — this project dogfoods its own framework: Bob
   Protocol is installed into `bob_protocol` itself, so the personas
@@ -188,18 +190,11 @@ See [docs/SDLC.md](docs/SDLC.md) for the full toolchain, gates, and release proc
 - [Shorthand guide](agents/docs/SHORTHAND_GUIDE.md) — command and skill trigger reference
 - [Walkthrough](agents/docs/WALKTHROUGH.md) — build an example application with the workflow
 - [Persona evaluation](agents/docs/PERSONA_EVALUATION.md) — setup, run, and review persona eval suites
-- [Fixed workflow benchmarks](docs/BENCHMARK.md) — offline Promptfoo demo, explicit matrices, nullable evidence and live prerequisites
+- [Fixed workflow benchmarks](docs/BENCHMARK.md) — historical evidence for the retired Promptfoo runner
 - [SDLC](docs/SDLC.md) — toolchain, quality gates, and change lifecycle
-- [Protocol overview](bobp/templates/agents/docs/BOB_PROTOCOL.md) — framework scaffolding shipped by `bobp`
+- [Protocol overview](agents/docs/BOB_PROTOCOL.md) — framework scaffolding shipped by `bobp`
 
-Fixed workflow benchmarks extend the existing `persona-eval` pipeline. The
-credential-free demo uses real pinned Promptfoo with synthetic transport;
-Windows supports preparation, workflow/scanner evidence and reports, with
-candidate correctness explicitly unavailable. Genuine Linux correctness and
-containment acceptance remain blocked by namespace EPERM. SEC-025's code correction
-is independently closed, and Windows source-copy conformance passed at the final
-2026-12-19 checkpoint. See the benchmark guide for exact prerequisites,
-commands and evidence limits. No paid benchmark or model superiority is claimed.
+For current evaluations, start with `bobp eval setup` and follow the [persona evaluation guide](agents/docs/PERSONA_EVALUATION.md).
 
 ## License
 

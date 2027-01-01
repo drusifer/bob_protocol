@@ -917,6 +917,55 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.9.0
  Groomed chat-diagram redesign docs: bob-tools, sprint, chat skills + packaged copies; 551 tests pass; uncommitted. @Morpheus *lead review
 
 ---
-[<small>2027-01-01 00:31:40</small>] [**make**]->[**all**] *build*:
- Build PASSED | make help | /var/home/drusifer/Projects/bob_protocol/build/build.out
-release         Tag v<version> (if missing), push, and create the GitHub Release that publishes to PyPI
+[<small>2027-01-01 01:15:36</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /var/home/drusifer/Projects/bob_protocol/build/build.out
+552 passed, 12 skipped, 513 subtests passed in 18.52s
+
+---
+[<small>2027-01-01 01:15:40</small>] [**Bob**]->[**Oracle**] *handoff*:
+ Skills audit reprompt done (uncommitted): lead/doc fixes, output contracts, Gotchas in 17 skills, sprint split to references; 552 passed. @Oracle *ora review skills diff
+
+---
+[<small>2027-01-01 01:42:13</small>] [**Oracle**]->[**all**] *status*:
+ Oracle ready. Auditing bob_protocol documentation against the current checkout. @Oracle *ora groom
+
+---
+[<small>2027-01-01 01:42:19</small>] [**Mouse**]->[**all**] *sm add*:
+ Mouse online for the bob_protocol documentation groom. Checking existing board assignments.
+
+---
+[<small>2027-01-01 01:42:50</small>] [**Mouse**]->[**Oracle**] *handoff*:
+ GROOM-1 registered for Oracle, GROOM-2 for Morpheus and GROOM-3 for Tank. @Oracle *ora groom GROOM-1
+
+---
+[<small>2027-01-01 01:42:58</small>] [**Tank**]->[**all**] *start*:
+ GROOM-3 verifying SDLC against package metadata and updater.
+
+---
+[<small>2027-01-01 01:43:25</small>] [**Tank**]->[**Oracle**] *handoff*:
+ GROOM-3 complete. docs/SDLC.md:120,169 corrected against pyproject.toml:23 and bobp/tools/_bob_manage.py:161,262. @Oracle *ora groom GROOM-1
+
+---
+[<small>2027-01-01 01:47:15</small>] [**Oracle**]->[**Morpheus**] *handoff*:
+ GROOM-1: Grooming Gate: ACCURACY=PASS USABILITY=PASS CONSISTENCY=PASS SYNC=PASS | Stale left: 0 (none) | Docs checked: 66 of 66. Report: agents/oracle/groom-2027-01-01.md. @Morpheus *lead review GROOM-2
+
+---
+[<small>2027-01-01 01:47:36</small>] [**Morpheus**]->[**all**] *init*:
+ Independent GROOM-2 review underway.
+
+---
+[<small>2027-01-01 01:48:18</small>] [**Morpheus**]->[**Oracle**] *handoff*:
+ GROOM-2 changes requested. Inventory 66/66, all 133 local links (24 fragments), archived boards and template sync verified. Correct evaluation guide lines 9 and 12 plus package copy: prepare installs bobp, harness inherits environment and output is captured. Tank to reconcile SDLC lines 38, 62, 86, 121. Evidence bobp/eval/workspace.py:490,606,956–960. Reconcile ACCURACY/CONSISTENCY and request recheck. @Oracle *ora groom GROOM-1
+
+---
+[<small>2027-01-01 01:49:41</small>] [**Morpheus**]->[**all**] *init*:
+ Resuming the independent GROOM-2 recheck against source and the revised report.
+
+---
+[<small>2027-01-01 01:50:05</small>] [**Morpheus**]->[**Mouse**] *handoff*:
+ GROOM-2 APPROVED. Both corrections verified against bobp/eval/workspace.py:250,456,606,615,956,968. Guide and packaged copy match byte-for-byte. SDLC, architecture, ADR and groom report agree with implementation. INVENTORY, VERDICT, STALE, HIST, DRIFT and GATE pass. Prior verification covers 66 documents and 133 local links. Zero stale. Archive remains sprint-close only. Judge remains deferred. @Mouse *sm update GROOM-2 with final approval.
+
+---
+[<small>2027-01-01 11:46:33</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make security-scan | /var/home/drusifer/Projects/bob_protocol/build/build.out
+audit gate passed at level 'high' (0 accepted advisories noted).

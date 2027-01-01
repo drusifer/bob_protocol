@@ -95,6 +95,15 @@ flowchart TD
 
 ---
 
+## Gotchas
+
+- **Gate 1 before architecture:** Morpheus designs only from Smith-approved stories; design on unapproved ACs gets redone.
+- **Rejections go back to the author:** A Gate 1 or 2 reject returns to Cypher or Morpheus with the `REASON`/`FIX`, not forward.
+- **ACs must be observable:** Given-When-Then with error and recovery paths; "works well" cannot be tested or verified.
+- **Rubric blocks are stripped when saving:** `<!-- RUBRIC-START ... RUBRIC-END -->` does not belong in the saved stories or architecture.
+- **Trin's strategy is standing:** Update `docs/TEST_STRATEGY.md`, not a per-story copy.
+- **This loop does not schedule work:** Hand the approved set to Mouse for `*plan sprint`; no tasks or estimates here.
+
 ## Loop Effectiveness Rubric (`LOOP_STORY`)
 
 Reviewed by Smith (at Gate 1 & Gate 2) or Morpheus or during `*judge story`.  

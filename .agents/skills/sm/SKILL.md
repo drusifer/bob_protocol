@@ -163,3 +163,12 @@ Read `.agents/skills/sprint/SKILL.md` for full sprint structure and mandatory ga
 4. Set the index `sprint` to `null`, then run `bobp chat-report` as today (skip if Oracle already archived this sprint).
 
 If the board is legacy, archive it to `docs/sprints/TASK_SPRINT<N>.md` and convert it per [legacy board](references/legacy-board.md).
+
+## Gotchas
+
+- **Check the board type first:** A `task.md` with no `bobp-board` fence is legacy; creating `agents/tasks/` files beside it splits the board, and `bobp tasks` rejects it.
+- **Status lives only in the checkbox:** Narrative in the index, `sprint.md` or `phase.md` goes stale; evidence belongs in CHAT and persona reports.
+- **No `[x]` without evidence:** `*sm done` needs the task's stated verification (test, gate line, verdict) in `CHAT.md`; otherwise keep `[ ]` and ask the owner.
+- **Strip rubric blocks from created files:** `<!-- RUBRIC-START ... RUBRIC-END -->` and template notes do not survive in sprint, phase or task files.
+- **Every coding phase ends Trin, then Switch, then Morpheus:** `*sm next` must not open the next phase until those gates are recorded.
+- **No secondary lists:** Tasks live one per file; `agents/mouse/` holds only `sprint_log.md` and state, and backlog items go to `agents/tasks/backlog/`.

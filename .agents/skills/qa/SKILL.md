@@ -35,6 +35,11 @@ Run `bobp make lint` before a PR; where the project defines them (`bobp make hel
 - Fix by priority: errors, then warnings, then style. Complexity grade **C or worse** means refactor the function. Dead code is removed or marked `# vulture: ignore`.
 - When blocked, post `*qa blocked` in `CHAT.md` immediately so `@Mouse` can surface the impediment.
 
+## Mandatory Output Contract
+- **Mandatory final line (every `*qa test`, `*qa verify`, `*qa uat` verdict post; skip for L1/L2 work with no gate):**
+  `QA: <PASS|FAIL|BLOCKED> | Scope: <...> | Evidence: <command or log path> | Next: <@Persona *cmd>`
+- A verdict with no command output or log path is `BLOCKED`, never `PASS`.
+
 ## Command Procedures
 
 ### `*qa test <SCOPE>`
@@ -95,3 +100,12 @@ Read `.agents/skills/linter/SKILL.md` when running static quality checks.
   3. Run `bobp make test-q ARGS="-k <repro_test>"` and confirm it fails for the exact reported reason.
 - **Output & Handoff:** Hand the failing repro test path and output to `@Neo *swe fix <issue>`.
 - **When Preconditions Are Missing / Recovery:** Insufficient reproduction details → ask the reporter for exact command, input, and observed output.
+
+## Gotchas
+
+- **Green mocks are not a pass:** A wrapper around an external CLI needs one real-binary run (Rule 2); 43 mocked tests passed while the first real `cpupower` run failed.
+- **Undefined behavior is an assumption, not a spec:** When the story leaves an AC open, label your expectation as an assumption and ask `@Cypher *pm`; do not mark PASS or FAIL against behavior you invented.
+- **Piped output hides the failure:** `bobp make ... | tail` discards the exit status and `build/build.out` evidence; read the log instead.
+- **Repro must fail for the reported reason:** A `*qa repro` test that fails for another reason (import error, bad fixture) sends Neo after the wrong bug; confirm the exact message.
+- **`trace-annotate` does not see Codex:** For Codex sessions say so; never invent a TES score.
+- **Scratch data only:** Verification scenarios run in isolated scratch dirs, never against user or production files.

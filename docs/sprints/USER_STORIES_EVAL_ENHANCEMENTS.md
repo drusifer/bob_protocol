@@ -1,5 +1,7 @@
 # Sprint EVAL Enhancements User Stories
 
+> **Sprint record (2027-01-01).** For the current evaluation runner, see the [CLI guide](../../agents/docs/PERSONA_EVALUATION.md).
+
 - **Tier:** 1 — new benchmark capability; separate architecture and independent gates.
 - **Branch:** Existing checkout; no commit, push, release, or global tool change authorized.
 - **Source:** Owner's 2026-12-18 `/sprint EVAL Enhancements till done`, recorded in `agents/CHAT.md` and conductor assignment.

@@ -1,5 +1,7 @@
 # Sprint SPRINT_1 — Chat Archive & Report
 
+> **Sprint record (2027-01-01).** For the current sprint-close archive and diagram commands, see the [shorthand guide](../../agents/docs/SHORTHAND_GUIDE.md).
+
 Scoped from a direct user request (routed through Bob → `/sprint`), refined
 via live clarifications mid-conversation.
 

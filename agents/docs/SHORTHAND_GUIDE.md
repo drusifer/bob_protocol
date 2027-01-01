@@ -13,7 +13,7 @@ Formalized in `.agents/skills/bob-init/SKILL.md`, `.agents/skills/pack/SKILL.md`
 | `/unpack`, `*unpack` (legacy: `*resume`) | Fast cold-start recovery from last `CHAT.md` checkpoint and `state.md` | Last active persona |
 | `*startup`, `*chat init` | Startup protocol alias | Bob (`*prompt`) |
 
-The `/` forms need a harness that offers `.agents/skills/` as slash commands. Claude Code does not, so type the `*` forms there.
+The `/` forms require a harness that exposes project skills as slash commands. Bobp exposes shipped skills to Claude Code under `.claude/skills/`. The `*` forms also work in conversation.
 
 ---
 
@@ -87,9 +87,8 @@ Invoke a persona directly — bypasses `*chat` routing.
 | `*ora record <type> <content>` | Log a decision, lesson, or finding |
 | `*ora distill <file>` | Break down a large document with TL;DR + ToC |
 | `*ora tldr [glob]` | Write/update TL;DR blocks in project files |
-| `*ora groom` | Audit and organise the knowledge base |
-| `*ora archive` | Archive old CHAT.md messages (>50-100 messages) |
-| `*ora report <moniker>` | Archive the sprint chat and reset the current log through `bobp chat-report` |
+| `*ora groom` | Audit every project doc against what the sprint changed; per-doc verdicts and a Grooming Gate report |
+| `*ora report <moniker>` | At sprint close, archive the sprint chat and reset the current log through `bobp chat-report` |
 | `*ora review <target>` | Review docs and templates |
 
 ### Cypher — Product Manager
@@ -232,7 +231,7 @@ a `Makefile`:
 ```bash
 bobp tldr                              # TL;DR from all project files
 bobp chat "..." --persona X --cmd Y    # post to CHAT.md
-bobp chat-diagram                      # regenerate CHAT.diagram.md
+bobp chat-diagram                      # regenerate CHAT.diagram.md (breaks at each handoff)
 bobp merge [PATH]                      # resolve Git conflicts in timestamped Markdown docs (--help for opt-in Git driver)
 ```
 

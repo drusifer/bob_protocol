@@ -1,12 +1,12 @@
 ---
 name: doc
-description: "Documentation & Knowledge Architecture role skill (owned by Oracle). Use for grooming docs/mirrors (*ora groom), source-backed queries (*ora ask), recording decisions/lessons (*ora record), distilling specs (*ora distill), updating TL;DRs (*ora tldr), doc reviews (*ora review), archiving chat (*ora archive), and sprint chat reports (*ora report)."
+description: "Documentation & Knowledge Architecture role skill (owned by Oracle). Use for grooming docs/mirrors (*ora groom), source-backed queries (*ora ask), recording decisions/lessons (*ora record), distilling specs (*ora distill), updating TL;DRs (*ora tldr), doc reviews (*ora review), and the sprint-close chat archive (*ora report)."
 compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp or pip install bobp).
 ---
 
 # DOC — Documentation & Knowledge Architecture Role Skill
 
-Detailed execution procedures for all `*ora` commands.
+Detailed execution procedures for all `*ora` commands. Uses the [bob-protocol](../bob-protocol/SKILL.md), [make](../make/SKILL.md), and [test-runner](../test-runner/SKILL.md) skills.
 
 ## Owning Persona & Specialization
 - **Owner:** **Oracle** (Knowledge Officer & Documentation Architect).
@@ -17,32 +17,40 @@ Detailed execution procedures for all `*ora` commands.
 
 | Command | Purpose | Primary Output / Handoff |
 |---|---|---|
-| `*ora groom [SCOPE]` | Audit doc freshness, onboarding paths, rubrics, and packaged mirrors | Fresh docs + synced mirrors + Grooming Gate report |
+| `*ora groom [SCOPE]` | Audit every project doc against what the sprint changed (drift checks, onboarding paths, rubrics, mirrors) | Fresh docs + groom report with per-doc verdicts + Grooming Gate |
 | `*ora ask <QUERY>` | Answer project knowledge questions with exact source citations | Source-backed answer (never guesses) |
 | `*ora record <TYPE>` | Record a durable Decision (`DECISIONS.md`) or Lesson (`LESSONS.md`) | Rubric-checked entry in `docs/DECISIONS.md` or `docs/LESSONS.md` |
 | `*ora distill <TOPIC>` | Distill complex notes/chats into an atomic spec in `docs/specs/` | Atomic doc with TL;DR + ToC |
 | `*ora tldr [SCOPE]` | Refresh file TL;DR headers and verify them with `bobp tldr` | Verified TL;DRs + green `bobp make test` |
 | `*ora review <TARGET>` | Review docs/templates for accuracy, consistency, and rubric compliance | Actionable review with exact `file:line` citations |
-| `*ora archive` | Archive top 75% of `agents/CHAT.md` when >50–100 msgs + diagram | `agents/chat_archive/CHAT-ARCHIVE-YYYYMMDD.md` + updated `CHAT.md` |
-| `*ora report <MONIKER>` | Generate sprint chat report (`CHAT_<MONIKER>.md`) via `bobp chat-report` | `agents/chat_archive/CHAT_<MONIKER>.md` (and optional `--combine`) |
+| `*ora report <MONIKER>` | Archive the sprint's chat at sprint close via `bobp chat-report` (the only chat archive; never mid-sprint) | `agents/chat_archive/CHAT_<MONIKER>.md` (and optional `--combine`) |
 
 ## Pre-Flight Checklist (Every `*ora` Command)
 1. **Source provenance first:** Never invent facts or summarize from memory. Verify every claim directly against files, git state, or tests.
 2. **Section-scoped navigation:** Find the heading you need first, then read only that section instead of a whole long document.
 3. **Rubric hygiene invariant:** `<!-- RUBRIC-START` / `<!-- RUBRIC-END -->` blocks belong **only** inside `agents/templates/` — never leave a rubric check block inside a live artifact under `docs/`, `task.md` or `agents/tasks/`.
 
+## Mandatory Output Contract
+- **Groom report:** Save `agents/oracle/groom-<sprint-or-date>.md` from `agents/templates/_template_GROOM.md`: one row per doc (`Doc | Subject | Last changed | Verdict | Evidence or action`), the drift-check outputs it rests on, and every hand-off with its recipient and task ID. Check it against the `GROOM` rubric, then strip the `<!-- RUBRIC-START ... RUBRIC-END -->` block before saving.
+- **Mandatory final line (every groom, however small):**
+  `Grooming Gate: ACCURACY=<PASS|FAIL> USABILITY=<PASS|FAIL> CONSISTENCY=<PASS|FAIL> SYNC=<PASS|N/A|FAIL> | Stale left: <n> (<task IDs or none>) | Docs checked: <n of n>`
+- **Other commands:** `*ora record`, `*ora distill` and `*ora review` end with the file written or the `APPROVE`/`CHANGES REQUESTED` verdict and its `file:line` citations.
+
 ## Command Procedures
 
 ### `*ora groom [SCOPE]`
-- **Inputs / Preconditions:** Target doc scope or end-of-sprint closeout.
-- **Steps:**
-  1. **Content freshness (not just file organization):** Verify README, `docs/MINDMAP.md`, `agents/docs/`, and `docs/SDLC.md` match current code, CLI flags, skill counts, and file paths.
-  2. **Walk onboarding paths:** Follow links from `README.md` → `AGENTS.md` → skills/templates to confirm zero dead links or stale pointers.
-  3. **Sync packaged mirrors:** Verify live files and their mirrors under `bobp/templates/` match (e.g., `bobp diff .` clean; `HELP.md`, `agents/docs/`, `_template_*.md`, `ARTIFACTS.md`).
-  4. **Check rubric hygiene:** Confirm `<!-- RUBRIC-START` appears only in `agents/templates/` (and its packaged template mirror), never in generated docs.
-  5. **Sprint-close rubric audit:** At sprint close, apply the `SDLC` rubric to `docs/SDLC.md` (and `FINDING`/`DECISION` rubrics to any new findings/decisions) and score the Grooming Gate: **ACCURACY**, **USABILITY**, **CONSISTENCY**, **SYNC**.
-- **Output & Handoff:** Update stale docs/mirrors, save `agents/oracle/state.md`, post Grooming Gate verdict in `CHAT.md`.
-- **When Preconditions Are Missing / Recovery:** Source of truth conflicts (e.g., code vs. PRD vs. SDLC) → preserve the conflict explicitly and ask the owning persona (`@Morpheus`, `@Cypher`, or `@Tank`) to resolve before rewriting.
+- **Inputs / Preconditions:** A sprint closeout, or a named doc scope. Any task text that lists edits (for example "update USER_GUIDE, fix two typos") is the minimum to deliver, never the boundary of the groom.
+- **Steps:** When you start a groom, read [groom audit](references/groom-audit.md) first; it holds the commands and the gate definition.
+  1. **Change map:** From the sprint's task files, `git log --stat` since the last groom or sprint start, and outcome posts in `CHAT.md`, list the terms the work added, renamed or removed (features, commands, flags, settings, limits, platforms, file paths, product names, ADR IDs).
+  2. **Inventory from the repo, not from the task:** List every project doc (`README.md`, everything under `docs/`, `agents/PROJECT.md`, sprint docs). Mark each with its subject and last-changed date. A doc the sprint never touched can still be stale.
+  3. **Drift checks:** For each doc run the old-term, missing-term, dead-path, number/version and link checks, and keep the output as evidence.
+  4. **Verdict per doc:** `FRESH`, `UPDATED`, `HISTORICAL` (dated banner naming what superseded it) or `STALE`. Fix each `STALE` doc now when the facts are verified and it is yours; otherwise hand it to its owner with the doc path, evidence and proposed text, and have Mouse register a task (`*sm add`). "Noted" or "optional" is not a verdict.
+  5. **Missing owned docs:** If `docs/MINDMAP.md`, `DECISIONS.md` or `LESSONS.md` does not exist, create it from its template or report it as a gap.
+  6. **Mirrors and hygiene:** If the repo ships templates under `bobp/templates/`, verify live files match (`bobp diff .` clean). Otherwise record `SYNC: N/A` with that evidence. Confirm `<!-- RUBRIC-START` appears only in `agents/templates/`.
+  7. **Sprint-close rubric audit:** At sprint close, apply the `SDLC` rubric to `docs/SDLC.md` and the `FINDING`/`DECISION` rubrics to new findings and decisions.
+  8. **Grooming Gate:** Score it from the evidence table exactly as the reference defines. No table, no gate.
+- **Output & Handoff:** Save the groom report (see Mandatory Output Contract), update `agents/oracle/state.md`, post the gate line in `CHAT.md`, and hand off each `STALE` doc to its owner or to `@Mouse *sm add`.
+- **When Preconditions Are Missing / Recovery:** Source of truth conflicts (code vs. PRD vs. SDLC) → preserve the conflict explicitly and ask the owning persona (`@Morpheus`, `@Cypher`, or `@Tank`) to resolve before rewriting. No task files or git history to build the change map from → ask the caller for the change summary rather than grooming only the files named.
 
 ### `*ora ask <QUERY>`
 - **Inputs / Preconditions:** Question about architecture, past decisions, lessons, or repo conventions.
@@ -87,19 +95,21 @@ Detailed execution procedures for all `*ora` commands.
 - **Output & Handoff:** Return `APPROVE` or `CHANGES REQUESTED` with exact citations in `CHAT.md`.
 - **When Preconditions Are Missing / Recovery:** Target file missing or ambiguous → request exact path from caller.
 
-### `*ora archive`
-- **Inputs / Preconditions:** `agents/CHAT.md` has grown past ~50–100 messages.
-- **Steps:**
-  1. Move the oldest **~75%** of messages from `agents/CHAT.md` into `agents/chat_archive/CHAT-ARCHIVE-YYYYMMDD.md`, preserving chronological order, and replace them with a concise summary.
-  2. Add a markdown link to the archive file at the top of `agents/CHAT.md` while keeping the newest ~25% of messages live for immediate context.
-  3. Run `bobp chat-diagram` (the diagram does not refresh itself after manual edits).
-- **Output & Handoff:** Confirm archived message count and link in `agents/oracle/state.md` and `CHAT.md`.
-- **When Preconditions Are Missing / Recovery:** `CHAT.md` is short (<50 messages) → skip archiving and note current length.
-
 ### `*ora report <MONIKER>`
-- **Inputs / Preconditions:** Sprint launch or milestone completion (run **after** Cypher's `*pm launch <MONIKER>` so the launch post is included in the report).
+- **Inputs / Preconditions:** Run once at sprint close, after Cypher posts `*pm launch <MONIKER>` so the archive includes the launch verdict.
 - **Steps:**
   1. Run `bobp chat-report --moniker <MONIKER> --summary "<concise sprint summary>"` (add `--combine` when updating the combined `CHAT_FULL` history).
   2. Inspect the generated `agents/chat_archive/CHAT_<MONIKER>.md` (the command resets `CHAT.md`; never hand-edit these files) to verify it captured the sprint phases, gates, and launch verdict.
 - **Output & Handoff:** Link `agents/chat_archive/CHAT_<MONIKER>.md` in `agents/oracle/state.md` and post confirmation in `CHAT.md`.
 - **When Preconditions Are Missing / Recovery:** Launch post not yet written → defer `*ora report` until right after Cypher posts `*pm launch`.
+
+## Gotchas
+
+- **The task's edit list is a floor, not a ceiling:** A task that names four edits (as SaySo's Sprint 9 `S9-C.2` did) does not excuse the README, PRD, user stories, test strategy or `agents/PROJECT.md` from the inventory. Build the inventory from the repo.
+- **Untouched does not mean fresh:** The most stale doc is often the one the sprint never opened (SaySo's `docs/PRD.md` still described the removed `nerd-dictation` tray controller). Compare each doc's subject with the change map, not its git history.
+- **"Noted" or "optional" is not a verdict:** A stale doc is fixed now, handed to its owner with evidence and a task ID, or banner-marked `HISTORICAL`. Leaving it silently is a FAIL on the gate.
+- **Old documents are marked, not deleted:** Decisions, user stories and release notes that describe a past state get a dated banner naming what superseded them.
+- **A self-scored gate proves nothing:** The Grooming Gate needs the per-doc table and drift-check output. Without them report `Incomplete`, never all-`PASS`.
+- **Archive the chat once, at sprint close:** `*ora report` resets `CHAT.md`, so running it mid-sprint drops the context the team is working from. There is no other archive command.
+- **Do not groom what `bobp update` owns:** Root `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, skills and persona files are regenerated. Project facts belong in `agents/PROJECT.md`, which is in scope; a copy still holding the template stub is a gap.
+- **Mirror sync is repo-specific:** `bobp/templates/` exists only in the bobp source repository. Elsewhere record `SYNC: N/A` with the evidence instead of skipping silently.

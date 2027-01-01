@@ -39,7 +39,7 @@ Record exact prerequisites and future commands without weakening sandbox policy.
 > **Tags:** #Security #CLI #Switch #Neo
 
 ### Context
-Sprint 2 added a per-project version stamp, `agents/.bobp-version`, that every `bobp` subcommand reads before it runs. The design promised the check would never read stdin or block. All feature tests and the first UAT passed.
+Sprint 2 added a per-project version stamp, `agents/.bobp-version`, which commands read before running. Today the version lives in `agents/.bobp-inventory`. The design promised the check would never read stdin or block. All feature tests and the first UAT passed.
 
 ### Observation and Cause
 Switch's phase security review found that a repository can ship the stamp as a symlink to `/dev/stdin`, or as a FIFO, and a plain `open().read()` then hangs every bobp command in that repo (reproduced: exit 124). Git stores symlinks, so a clone is enough. The happy-path tests could not see this because they only wrote regular files. Confirmed cause: the read trusted that the path was a regular file.
@@ -162,14 +162,14 @@ When a project uses optional extras and `Makefile` targets share a base `install
 > **Tags:** #Dependencies #Evaluation #Python315 #Tank #Morpheus
 
 ### Context
-Sprint `INSPECT_EVAL` introduced unpinned optional `evals = ["inspect-ai"]` on Python `>=3.15,<4` and built 11 deterministic offline scenarios using `inspect-ai`'s `mockllm/model`.
+The retired implementation, documented in the [Sprint INSPECT_EVAL architecture](sprints/ARCH_INSPECT_EVAL.md), introduced unpinned optional `evals = ["inspect-ai"]` on Python `>=3.15,<4` and built 11 deterministic offline scenarios using `inspect-ai`'s `mockllm/model`.
 
 ### Observation and Cause
-Two runtime checks proved critical: (1) on Python 3.15, Tank verified `uv lock` resolved `inspect-ai==0.3.298` across 89 packages with **0 sdist-only** entries (100% binary wheels); (2) in `inspect-ai 0.3.298`, `mockllm/model` still populates token counts even when `custom_outputs` returns `ModelOutput(..., usage=None)`. Consequently, `missing-usage` short-circuits `total_tokens = None` via `meta["missing_usage"]` (`bobp/eval/workflow.py:191,269`, `bobp/eval/report.py:132-134`) rather than exercising a genuinely absent `model_usage` dict from `mockllm`.
+Two runtime checks proved critical: (1) on Python 3.15, Tank verified `uv lock` resolved `inspect-ai==0.3.298` across 89 packages with **0 sdist-only** entries (100% binary wheels); (2) in `inspect-ai 0.3.298`, `mockllm/model` still populates token counts even when `custom_outputs` returns `ModelOutput(..., usage=None)`. Consequently, `missing-usage` short-circuits `total_tokens = None` via `meta["missing_usage"]` in that implementation rather than exercising a genuinely absent `model_usage` dict from `mockllm`.
 
 ### Rule
 Before committing to a new optional dependency on a bleeding-edge Python version (such as 3.15), run `uv lock` and verify wheel availability (0 unexpected sdist-only builds). When testing telemetry-absence paths against a library's built-in mock (`mockllm/model`), inspect what the mock actually emits and add a focused unit test exercising the real empty/missing input (e.g., `_tokens_from_usage({})` / `read_eval_report()`) instead of relying solely on a scenario metadata flag.
 
 ### Evidence and Scope
-- **References:** `docs/SDLC.md` §4 & footer, `agents/tank/state.md` (`IEVAL-0.1`), `bobp/eval/workflow.py:191,269`, `bobp/eval/report.py:132-134`, `agents/morpheus/IEVAL-2.1-review.md` (`M1`)
+- **References:** `docs/SDLC.md` §4 & footer, `agents/tank/state.md` (`IEVAL-0.1`), `agents/morpheus/IEVAL-2.1-review.md` (`M1`)
 - **Applies when:** adding unpinned optional packages on new Python minor releases or building offline test doubles around third-party evaluation libraries (`inspect-ai`).

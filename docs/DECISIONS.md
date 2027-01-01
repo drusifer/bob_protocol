@@ -330,14 +330,14 @@ Developers run `bobp` through authenticated personal CLI subscriptions (`claude`
 ## 2. Decision Drivers
 
 * Invoke real headless CLI harnesses using existing local subscription logins.
-* Never read, forward, store, or log API keys, tokens, or auth files.
+* Delegate authentication to the local CLI. Bobp has no separate credential-management interface.
 * Guarantee safe process execution (`shell=False`, list argv, prompt via stdin to avoid OS argv length limits) and deterministic offline testability.
 
 ## 3. Considered Options
 
 | Option | Benefits | Costs / risks | Reason selected or rejected |
 |---|---|---|---|
-| **Direct headless CLI invocation (`--harness claude|codex|gemini`) plus `--cmd JSON_ARGV` and `--dry-run`** | Works with personal subscription logins; zero credential handling; full offline testing via `--dry-run` and `--cmd` stubs | CLI JSON output schemas may evolve across upstream releases | **Selected** — matches user workflow and stays offline-testable |
+| **Direct headless CLI invocation (`--harness claude|codex|gemini`) plus `--cmd JSON_ARGV` and `--dry-run`** | Works with personal subscription logins; CLI-managed authentication; full offline testing via `--dry-run` and `--cmd` stubs | CLI JSON output schemas may evolve across upstream releases | **Selected** — matches user workflow and stays offline-testable |
 | API-key SDK wrappers | Structured token/usage response objects | Incompatible with personal CLI subscriptions; forces credential management and billing guards | Rejected — wrong auth/billing model |
 
 ## 4. Decision Outcome & Justification
@@ -346,8 +346,8 @@ Developers run `bobp` through authenticated personal CLI subscriptions (`claude`
 * **Justification:** `bobp eval run --workspace PATH` invokes `claude`, `codex`, or `gemini` (or an explicit `--cmd JSON_ARGV` override for offline stubs) with `shell=False`, `cwd=workspace`, and prompt delivered over stdin (avoiding Windows command-line length limits). Permission/sandbox/approval modes (`--permission-mode`, `--sandbox`, `--approval-mode`) and `--model` / `--timeout` (default `600 s`) are explicit flags. Outputs are written to `eval_logs/{stdout.log,stderr.log,run_meta.json}` (`schema_version: 1`) even on timeout or non-zero exit.
 
 ### Consequences
-- **Expected benefit:** Zero API-key surface, authentic agent behavior, and fast offline tests using `--dry-run` and `--cmd` stub scripts.
-- **Costs or risks:** Upstream CLI flags/JSON outputs can drift; mitigated by isolating `build_harness_argv()` in `bobp/eval/workspace.py` and treating unparseable tokens as `None`/`N/A`. Harnesses run with normal user trust inside `build/eval/<run>/` (no container sandbox around the CLI itself).
+- **Expected benefit:** Use the authenticated local CLI, observe its behavior, and fast offline tests using `--dry-run` and `--cmd` stub scripts.
+- **Costs or risks:** Upstream CLI flags/JSON outputs can drift; mitigated by isolating `build_harness_argv()` in `bobp/eval/workspace.py` and treating unparseable tokens as `None`/`N/A`. Harnesses run with normal user trust inside `build/eval/<run>/`. They inherit exported credentials, and the runner records the prompt, command arguments, and raw stdout/stderr.
 
 ---
 

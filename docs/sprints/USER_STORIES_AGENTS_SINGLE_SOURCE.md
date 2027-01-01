@@ -1,5 +1,7 @@
 # Tier 2 Story + Architecture: AGENTS.md Single Source of Operating Rules
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 *   **Tier**: Tier 2 (maintenance) fast-track — combined story (Cypher) + architecture (Morpheus) document
 *   **Sprint**: unassigned (Mouse assigns at planning)
 *   **Branch**: none (`docs/SDLC.md` §6 — work lands on `main`; commit only when the owner directs)

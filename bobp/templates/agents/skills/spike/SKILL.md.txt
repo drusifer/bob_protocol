@@ -95,6 +95,15 @@ If a spike fails to prove feasibility within its timebox:
 
 ---
 
+## Gotchas
+
+- **Prototype code never ships:** It lives in `scratch/` or a throwaway branch; a spike commit to production modules fails `DISPOS`.
+- **No dependency residue:** Remove any package the prototype added to a manifest or lockfile.
+- **Measure, do not read:** A recommendation from documentation or intuition without executed code fails `EMPIR`.
+- **"It depends" is not a finding:** End with proceed, pivot or abandon, plus the constraints for the next loop.
+- **Infeasible is a valid result:** At the timebox, record "Infeasible" or "High Risk" and escalate to story or epic planning; do not extend.
+- **Save the finding outside chat:** A result that lives only in `CHAT.md` is lost; write `FINDING` or `DECISION` under `docs/` or `agents/oracle/`.
+
 ## Loop Effectiveness Rubric (`LOOP_SPIKE`)
 
 Reviewed by Morpheus or Oracle (at Step 3/4 Findings Synthesis) or during `*judge spike`.  

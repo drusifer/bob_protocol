@@ -168,6 +168,32 @@ class UpdateTests(unittest.TestCase):
             )
 
 
+class LeftoverDocsFolderTests(unittest.TestCase):
+    """`<name>.docs/` folders beside an existing `agents/<name>/` are removed by an update."""
+
+    def test_old_folder_is_removed_when_the_new_one_exists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            _install(target)
+            agents_dir = target / "agents"
+            (agents_dir / "neo" / "state.md").write_text("current work\n", encoding="utf-8", newline="\n")
+            (agents_dir / "neo.docs").mkdir()
+            (agents_dir / "neo.docs" / "state.md").write_text("old work\n", encoding="utf-8", newline="\n")
+            (agents_dir / "neo.docs" / "SKILL.md").write_text("stale\n", encoding="utf-8", newline="\n")
+            (agents_dir / "cypher.docs").mkdir()
+            (agents_dir / "cypher.docs" / "state.md").write_text("# Agent State Template\n", encoding="utf-8", newline="\n")
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                _bob_manage.update(target)
+
+            self.assertFalse(list(agents_dir.glob("*.docs")))
+            self.assertEqual((agents_dir / "neo" / "state.md").read_text(encoding="utf-8"), "current work\n")
+            self.assertFalse((agents_dir / "neo" / "SKILL.md").exists())
+            self.assertFalse((agents_dir / "neo" / "legacy-docs").exists())
+            self.assertIn("Removed agents/neo.docs/", out.getvalue())
+
+
 class PullTests(unittest.TestCase):
     def test_pull_copies_only_files_already_present_at_destination(self):
         with tempfile.TemporaryDirectory() as src_tmp, tempfile.TemporaryDirectory() as dst_tmp:

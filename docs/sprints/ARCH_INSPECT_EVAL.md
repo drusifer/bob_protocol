@@ -1,4 +1,4 @@
-> **Superseded (2026-12-20):** This architecture (`inspect-ai` / `bobp[evals]` / 22-file `snapshot.py` / synthetic 15-stage `workflow.py`) has been superseded by [**ARCH_EVAL_CLI.md**](file:///home/drusifer/Projects/bob_protocol/docs/sprints/ARCH_EVAL_CLI.md), which drops `inspect-ai` in favor of real `build/eval/<run>/` installed workspaces (`bobp install .`) and real subscription CLI harnesses (`claude`, `codex`, `gemini`). The document below is retained unchanged strictly as historical context.
+> **Superseded (2026-12-20):** This architecture (`inspect-ai` / `bobp[evals]` / 22-file `snapshot.py` / synthetic 15-stage `workflow.py`) has been superseded by [**ARCH_EVAL_CLI.md**](ARCH_EVAL_CLI.md), which drops `inspect-ai` in favor of real `build/eval/<run>/` installed workspaces (`bobp install .`) and real subscription CLI harnesses (`claude`, `codex`, `gemini`). The document below is retained unchanged strictly as historical context.
 
 # Architecture Document: `bobp/eval/` Powered by `inspect-ai`
 
@@ -6,7 +6,7 @@
 *   **Author**: Morpheus (Tech Lead / Architect)
 *   **Last Updated**: 2026-12-20
 *   **Scope**: Sprint `inspect_eval` Architecture (`STORY-IEVAL-1`..`6`)
-*   **Inputs**: [USER_STORIES_INSPECT_EVAL.md](file:///home/drusifer/Projects/bob_protocol/docs/sprints/USER_STORIES_INSPECT_EVAL.md), [INSPECT_EVAL-gate1-review.md](file:///home/drusifer/Projects/bob_protocol/agents/smith/INSPECT_EVAL-gate1-review.md), [eval-architecture-audit.md](file:///home/drusifer/Projects/bob_protocol/agents/morpheus/eval-architecture-audit.md)
+*   **Inputs**: [USER_STORIES_INSPECT_EVAL.md](USER_STORIES_INSPECT_EVAL.md), [INSPECT_EVAL-gate1-review.md](../../agents/smith/INSPECT_EVAL-gate1-review.md), [eval-architecture-audit.md](../../agents/morpheus/eval-architecture-audit.md)
 
 ---
 

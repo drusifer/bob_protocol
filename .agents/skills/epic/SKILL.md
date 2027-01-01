@@ -92,6 +92,14 @@ flowchart TD
 
 ---
 
+## Gotchas
+
+- **Appetite and no-gos are part of the frame:** An epic with no sprint budget or explicit no-gos is unbounded; Smith rejects it at Gate 1.
+- **A rabbit hole gets a spike, not a guess:** Unknown technical risk goes to `*spike` before shaping continues, then returns to Step 2.
+- **Gate 2 rejection restarts at framing:** It returns to Cypher's Step 1, not Tank's feasibility review.
+- **Epics are not stories:** Stop at domain model, boundaries and feasibility; decomposition belongs to `*plan story`.
+- **Tank checks fit, not just possibility:** Confirm the design fits existing hosting, budget and pipelines.
+
 ## Loop Effectiveness Rubric (`LOOP_EPIC`)
 
 Reviewed by Smith (at Gate 1 & Gate 2) or Morpheus or during `*judge epic`.  

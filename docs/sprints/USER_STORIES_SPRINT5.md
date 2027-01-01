@@ -1,5 +1,7 @@
 # Sprint 5 User Stories: Harness-Native Subagent Definitions & Evaluation
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 *   **Branch**: none — the SDLC (§6) has no sprint branch; work lands on `main` and is committed only when the user directs
 *   **Source**: the owner, 2026-11-28 ("I want harness-native subagent defs"; "I need to work across Claude, Codex, and Gemini and switch between them when i run out of tokens"; Option A compiled body with a single shared `state.md`; `.claude` gitignore was only for the old symlink issue; "yes lets do it and evaluate if it is better or wores")
 *   **Status**: Approved — Gate 1 (Smith), Gate 2 (Smith), Gate 2b (Switch) passed (2026-11-28)

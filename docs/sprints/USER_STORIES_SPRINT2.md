@@ -1,5 +1,7 @@
 # Sprint 2 User Stories: Version-Aware bobp
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 *   **Planning Size** (optional): omit
 *   **Branch**: none — the SDLC (§6) has no sprint branch; work lands on `main` and is committed only when the user directs
 *   **Source**: the owner, in the `/sprint` request of 2026-11-01 ("make bobp version aware…"), plus two answers given the same day (see Assumptions)

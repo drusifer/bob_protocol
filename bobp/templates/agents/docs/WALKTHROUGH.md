@@ -89,8 +89,7 @@ uv run bobp install .
 ```
 
 `bobp install` places real skill directories in `.agents/skills/`, writes root
-`AGENTS.md`, and creates the `agents/` workspace with seeded state files (no
-symlinks are created). It also creates `agents/PROJECT.md`; fill in your project's facts there. `uv add`
+`AGENTS.md`, and creates the `agents/` workspace with seeded state files. Shipped skills also appear in `.claude/skills/` as relative links or copies. It also creates `agents/PROJECT.md`; fill in your project's facts there. `uv add`
 creates `uv.lock`; commit it to make the environment reproducible. Run Bobp CLI
 tools with `uv run bobp ...` unless the project's environment is activated.
 

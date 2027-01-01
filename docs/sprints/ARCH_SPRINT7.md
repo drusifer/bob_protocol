@@ -1,5 +1,7 @@
 # Architecture Document: Sprint 7 — Multi-Harness Compact Blocking & `/prep-clear` → `/clear` → `/resume`
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 *   **Status**: Draft — awaiting Smith Gate 2 and Switch Gate 2b
 *   **Author**: Morpheus
 *   **Last Updated**: 2026-12-16

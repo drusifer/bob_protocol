@@ -90,3 +90,12 @@ Read `.agents/skills/judge/SKILL.md` when running full prompt/skill evaluations.
   2. Verify environment setup, read recent `agents/CHAT.md` and the `task.md` index, and post session readiness.
 - **Output & Handoff:** Ready status posted in `CHAT.md` and `agents/bob/state.md`.
 - **When Preconditions Are Missing / Recovery:** Setup incomplete (e.g., missing `.agents/skills/` or subagents) → run `bobp install .` or `bobp update .`.
+
+## Gotchas
+
+- **Edit the packaged source, not the live copy:** `bobp update .` overwrites `.agents/skills/` and the persona files; an edit made only there is lost. Verify with `bobp diff .` (both copies byte-identical).
+- **Persona stays WHO:** Procedures creeping into `PERSONA.md` bust the 120-line / 1,200-token budget; move them to the role skill.
+- **Strip the rubric block:** `<!-- RUBRIC-START ... RUBRIC-END -->` from a template must not ship in a saved persona or skill.
+- **Bulk goes to `references/`:** A `SKILL.md` near 500 lines / 4,500 tokens moves detail into `references/*.md`; every link line needs "when" or "if" and each reference needs `name` + "Use when" frontmatter.
+- **A rule the rubric cannot see is not enforced:** When adding a gate or output line, make it one observable final line so a reviewer or eval can check it.
+- **Prompt vs. code:** If the defect comes from Python (CLI, layout, eval runner), hand it to `@Neo *swe fix`; do not paper over it in prompt text.

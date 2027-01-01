@@ -102,3 +102,12 @@ Read `.agents/skills/deploy/SKILL.md` when running the delivery work-loop.
   2. For `review`: inspect infra/CI diff for config drift, hard-coded secrets, non-declarative steps, unpinned GitHub Actions, or divergence from `docs/SDLC.md`.
 - **Output & Handoff:** Post verdict with file:line citations; route security concerns to `@Switch *sec audit`.
 - **When Preconditions Are Missing / Recovery:** Missing target or unreadable logs → name exact target/log source required.
+
+## Gotchas
+
+- **Mechanism and `docs/SDLC.md` move together:** A Makefile/Taskfile/CI change without the SDLC update (or the reverse) is drift the sprint-close check will reject.
+- **Export before migrate:** Capture remote config and env state before applying any infra change; a blueprint apply can overwrite values you never saved.
+- **Never scan with `--no-git`:** Secret scanning is git-aware `gitleaks detect --source .`; `.env` is never allowlisted.
+- **Keys only in `.env.example`:** Never commit secret values, and never store CLI credentials in repo files.
+- **Don't weaken a gate to deploy:** A failing Trin or Switch gate stops `*devops deploy`; report the blocker, do not bypass it.
+- **Workflow changes need Switch:** Pin Actions to commit SHAs, default `permissions:` read-only, and request `@Switch *sec audit` before merging release or deploy workflows.

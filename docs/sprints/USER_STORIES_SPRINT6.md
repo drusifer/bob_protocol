@@ -1,5 +1,7 @@
 # Sprint 6 User Stories: Specialized Personas (WHO) & Role Skills (HOW)
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 *   **Branch**: none — the SDLC (§6) has no sprint branch; work lands on `main` and is committed only when the user directs
 *   **Source**: the owner, 2026-11-28 ("I want to think of the personas as sub agents who specialize in skills for that role... Today the Command interface does [not] give a lot of guidance [on] how the command should work and I want to fix that. but the personas are already too bloated."; chose role-based specialization `{swe, devops, qa, sec, lead, pm, sm, doc, user, prompt}` — updated `ora` → `doc` per owner `/nit` — and Option A: personas as lean subagents only, `.agents/skills/` holds only skills; `/sprint go`)
 *   **Status**: Approved — Gate 1 (Smith), Gate 2 (Smith), Gate 2b (Switch) passed (2026-11-28)

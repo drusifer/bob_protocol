@@ -1,9 +1,9 @@
 # Architecture Document: `bobp/eval/` — Real Workspaces & Subscription CLI Harnesses
 
-*   **Status**: Draft — awaiting Smith Gate 2 and Switch Gate 2b
+*   **Status**: Implemented. The [verification report](../../agents/trin/ECLI-3.1-uat.md) and [security review](../../agents/switch/reviews/2026-12-20-eval-cli.md) record the December 2026 results.
 *   **Author**: Morpheus (Tech Lead / Architect)
 *   **Last Updated**: 2026-12-20
-*   **Scope**: Sprint `EVAL_CLI` Architecture (supersedes [ARCH_INSPECT_EVAL.md](file:///home/drusifer/Projects/bob_protocol/docs/sprints/ARCH_INSPECT_EVAL.md))
+*   **Scope**: Sprint `EVAL_CLI` Architecture (supersedes [ARCH_INSPECT_EVAL.md](ARCH_INSPECT_EVAL.md))
 *   **Owner Decisions (2026-12-20)**:
     *   Drop `inspect-ai` and the optional `bobp[evals]` extra completely.
     *   *"KISS — create a `build/eval` folder, pip install bobp there, run `bobp install .` so all the bobp files are installed. Then use LLM to run a `/sprint` cycle in the eval folder."*
@@ -16,7 +16,7 @@
 Replace the `inspect-ai` runner (`workflow.py`) and 22-file prompt-only snapshotter (`snapshot.py`) with a minimal, zero-extra-dependency **`bobp/eval/`** harness (4 Python modules + 1 JSON task file) that:
 
 1. Creates a real isolated workspace under `build/eval/<run>/` with its own `.venv`, installs `bobp` (from a local checkout or Git revision), and runs `bobp install .` so the agent operates on the full installed protocol — hooks, skills, personas, templates, and rules.
-2. Runs a real headless CLI harness (`claude`, `codex`, or `gemini`) inside that workspace using the user's existing subscription login (no API keys read or injected).
+2. Runs a real headless CLI harness (`claude`, `codex`, or `gemini`) inside that workspace using the user's existing subscription login (the CLI selects its own authentication).
 3. Scores the resulting workspace deterministically using the unchanged `bobp/eval/checks.py` (`merge_intervals` isolated `-I -S` subprocess check + 4-rule AST scan) plus real on-disk protocol artifacts (`agents/CHAT.md`, `task.md` / `agents/tasks/`, `run_meta.json`).
 4. Aggregates `score.json` files into a clean CLI table and optional JSON report.
 
@@ -53,7 +53,7 @@ flowchart LR
 ```
 
 ### Trust & Security Boundaries
-1. **CLI harness execution (user's own OS/subscription trust):** `claude`, `codex`, and `gemini` run as subprocesses (`shell=False`, `cwd=workspace`) under the user's normal OS user and existing interactive subscription login, matching normal interactive use inside `build/eval/<run>/`. `bobp eval` **never** reads, forwards, logs, or stores API keys, tokens, or harness auth files.
+1. **CLI harness execution (user's own OS/subscription trust):** `claude`, `codex`, and `gemini` run as subprocesses (`shell=False`, `cwd=workspace`) under the user's normal OS user and existing interactive subscription login, matching normal interactive use inside `build/eval/<run>/`. The subprocess inherits exported variables, including any credentials they contain. Bobp captures the child’s stdout and stderr directly.
 2. **Candidate scoring boundary (hardened, unchanged):** `bobp/eval/checks.py` continues to score generated `solution.py` inside a fresh `python -I -S` subprocess with stripped env (`SYSTEMROOT`/`WINDIR` only on Windows; empty on POSIX), `dir=tmp_dir` scratch containment under `build/`, 64 KiB stdout/stderr cap, configurable timeout (default 5 s), and process-group `SIGKILL` on POSIX / `.kill()` on Windows. It remains a **local benchmark harness**, not a hostile-code sandbox.
 3. **Path & log hygiene:** `bobp/tools/_common.py` (`check_dir_chain`, `write_text_safely`, `printable`, `SafeIOError`) plus `validate_path_chain` guard user-supplied workspace/output/report paths against `..`, symlinks, Windows junctions, and control-character injection in terminal output.
 4. **Git revision source:** When `--rev <ref>` is supplied to `prepare`, `bobp` exports source files using `find_tool("git")` and `git archive` (isolated Git config env, `shell=False`) into a temp directory under `build/eval/` — never switching branches or touching the caller's checkout.
@@ -136,7 +136,7 @@ flowchart TD
      - **`gemini`:** `gemini -p <prompt> -o json --skip-trust` (+ `--approval-mode <mode>` if specified, `--model <m>` if specified).
      - **`--cmd`:** explicit argv list (for deterministic offline stub tests; `shell=False`, no shell expansion).
    - With `--dry-run`, print the exact argv and `cwd` without executing and exit `0`.
-   - Execute with `shell=False`, `cwd=workspace`, inheriting the user's existing environment so subscription login works naturally — **without** reading, injecting, or logging API keys. Enforce `--timeout` (default e.g. `600 s`) with process-group `SIGKILL` on POSIX / `.kill()` on Windows.
+   - Execute with `shell=False`, `cwd=workspace`, inheriting the caller’s environment so the CLI can use its configured authentication. Enforce `--timeout` (default e.g. `600 s`) with process-group `SIGKILL` on POSIX / `.kill()` on Windows.
    - Capture raw `stdout.log`, `stderr.log`, any harness transcript/last-message output, and write `eval_logs/run_meta.json` (`schema_version: 1`, `harness`, `argv_redacted` — prompt omitted or hashed/truncated if huge, `exit_code`, `timed_out`, `elapsed_seconds`, `started_at`, `completed_at`, `tokens` parsed only if clearly present in JSON output else `None`).
 4. **`bobp eval score` (`report.py`):**
    - Locate produced `solution.py` (default `<workspace>/solution.py` or `--solution <path>`, validated inside workspace or safe path).
@@ -209,7 +209,7 @@ flowchart TD
 | Empty/corrupt `--dir` on `report` | Missing dir, no `score.json`, bad `schema_version` | Fail closed | Clear path/schema diagnostic; exit `1` | No JSON report written |
 
 ### Security & Privacy
-- **No credential handling:** Zero reading, injection, redaction-dependent forwarding, or storage of API keys or OAuth/subscription files.
+- **Authentication and logs:** The CLI manages authentication. The caller controls the inherited environment. Raw child output and recorded arguments can contain sensitive values.
 - **Process execution:** All subprocesses use `shell=False` and list argv.
 - **Scoring isolation:** `checks.py` preserves `-I -S`, stripped env, `dir=tmp_dir` scratch containment, 64 KiB output cap, and process-group kill.
 - **Path & output hygiene:** Reuses `bobp/tools/_common.py` (`check_dir_chain`, `write_text_safely`, `printable`, `SafeIOError`) and `validate_path_chain`.

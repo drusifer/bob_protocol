@@ -159,10 +159,11 @@ def _bobp_written_files(target: Path, tmpl: Path) -> "list[str]":
 
 
 def _rename_docs_folders(agents_dir: Path) -> None:
-    """Rename very old agents/<name>.docs/ folders to agents/<name>/ so state.md is kept.
+    """Retire very old agents/<name>.docs/ folders.
 
-    Nothing is overwritten: files that already exist in agents/<name>/ stay in the old
-    folder, which is then left in place.
+    With no agents/<name>/ yet, the folder is renamed to it so its state.md is kept. If
+    agents/<name>/ already exists it is current and the old folder is removed with its files.
+    A symlink, or a name taken by a file, is left alone.
     """
     for old in sorted(agents_dir.glob("*.docs")):
         name = old.name.removesuffix(".docs")
@@ -172,16 +173,9 @@ def _rename_docs_folders(agents_dir: Path) -> None:
         if not target.exists():
             old.rename(target)
             print(f"  Renamed agents/{old.name}/ to agents/{name}/")
-            continue
-        if not target.is_dir():
-            continue
-        for item in sorted(old.rglob("*")):
-            dest = target / item.relative_to(old)
-            if item.is_file() and not os.path.lexists(dest):
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                item.rename(dest)
-        if not any(p.is_file() for p in old.rglob("*")):
+        elif target.is_dir():
             shutil.rmtree(old)
+            print(f"  Removed agents/{old.name}/ (agents/{name}/ already exists)")
 
 
 def _ensure_project_md(agents_dir: Path, template: Path, name: str) -> None:

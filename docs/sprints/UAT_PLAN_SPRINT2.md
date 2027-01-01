@@ -1,5 +1,7 @@
 # UAT Plan: Sprint 2 — Version-Aware bobp
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 - **Stories / criteria:** STORY-BOBP-1 to STORY-BOBP-4 in `docs/sprints/USER_STORIES_SPRINT2.md`
 - **Environment and build:** bobp 0.2.0 from the working tree on top of `ee7ce0e` (uncommitted Sprint 2 changes), run through the real CLI (`uv run bobp ...`) in throwaway projects under the session scratchpad; `CODEX_HOME` redirected so no global state is touched
 - **Date / tester:** 2026-11-01 / Smith (with Trin's phase UATs, recorded in `agents/CHAT.md`)

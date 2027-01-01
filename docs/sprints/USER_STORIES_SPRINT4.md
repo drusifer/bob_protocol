@@ -1,5 +1,7 @@
 # Sprint 4 User Stories: `bobp merge` for Timestamped Documents
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 *   **Branch**: none — `docs/SDLC.md` §6 has no sprint branch; work lands on `main` and is committed only when the owner directs
 *   **Source**: Owner request, 2026-11-27 (`$cypher nreq enhance chat merge tool to merge "time stamped documents"`), refined in Q&A: general timestamped Markdown logs (`CHAT.md`, lessons, decision logs, ADRs), Git conflict focus, both post-conflict cleanup and optional Git merge driver, renamed to `bobp merge` (no back-compat), Sprint 4, **KISS**
 *   **Status**: Approved (Gate 1, Gate 2, Gate 2b) — Ready for Execution

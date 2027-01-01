@@ -1,5 +1,7 @@
 # Sprint 7 User Stories: Multi-Harness Compact Blocking & `/prep-clear` → `/clear` → `/resume`
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 *   **Branch**: none — per `docs/SDLC.md` §6, work lands on `main` and is committed only when the owner directs
 *   **Source**: the owner, 2026-12-16 (`agents/CHAT.md`: "Stop harnesses from compacting (breaks skills/kills thread); instead run /prep-clear, /clear, and resume skill when context gets low." and "/sprint multi-harness compact blocking - use the hooks - keep it DRY")
 *   **Status**: Draft — awaiting Smith Gate 1

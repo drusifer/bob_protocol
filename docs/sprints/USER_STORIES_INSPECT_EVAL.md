@@ -1,5 +1,7 @@
 # Sprint User Stories: `bobp/eval/` Powered by `inspect-ai`
 
+> **Sprint record (2027-01-01).** For the current evaluation runner, see the [CLI guide](../../agents/docs/PERSONA_EVALUATION.md).
+
 *   **Branch**: `sprint-inspect-eval`
 *   **Source**: User request in session 2026-12-20 (`/sprint impl new eval arch`), following Morpheus's read-only audit (`agents/morpheus/eval-architecture-audit.md`) and user decisions on dropping Promptfoo, latest-by-default dependencies, no backward compatibility, and simplifying candidate correctness checks.
 *   **Tier**: Tier 1 (Major — replaces the evaluation subsystem, CLI surface, and optional dependency architecture)

@@ -6,11 +6,11 @@ Use `bobp eval` after changing packaged persona prompts, role skills, or shared 
 
 ## Requirements and setup
 
-- Python environment with `bobp` installed (core runtime dependency is `Jinja2>=3.1` only; zero optional extras and no runtime auto-installs).
-- `uv` is used to create the workspace `.venv` and install `bobp` when available; if missing, `bobp eval prepare` falls back to `python -m venv` and `python -m pip`.
+- Python environment with `bobp` installed (core runtime dependency is `Jinja2>=3.1` only; evaluation requires no additional Python extra).
+- `uv` is used to create the workspace `.venv` and install `bobp` when available. Installation can fetch build and runtime dependencies. If `uv` is missing, `bobp eval prepare` falls back to `python -m venv` and `python -m pip`.
 - `git` is only needed when passing `--rev <ref>` to `bobp eval prepare`.
-- Real CLI runs invoke your existing local `claude`, `codex`, or `gemini` personal subscription login. `bobp eval` inherits your environment so CLI auth works naturally and never reads, forwards, logs, or stores API keys or auth files.
-- Offline checks use `--dry-run` or `--cmd <JSON_ARGV>` stubs with zero LLM calls or network access.
+- Real CLI harnesses and `--cmd` processes inherit the caller’s environment, including exported credentials. The CLI handles its own authentication. Bobp writes the executed prompt, captures stdout and stderr as emitted, and records command arguments in run metadata. Keep sensitive values out of prompts and arguments, and inspect logs before sharing.
+- In a prepared workspace, `run --dry-run` previews the invocation without launching it. For an offline execution, supply a local `--cmd` program that performs no network I/O. The selected program controls its own network use.
 
 Check availability of `claude`, `codex`, `gemini`, `uv`, and `git` (read-only, no network):
 
@@ -115,7 +115,7 @@ Missing or unknown metrics are always preserved honestly as `N/A` in tables and 
 
 ## Data sent to providers
 
-- `--dry-run`, offline `--cmd` stubs, `score`, and `report` send no data to LLM providers.
-- Real `--harness {claude,codex,gemini}` runs send the prompt and workspace context to that provider using your existing local personal subscription login. Do not run live evaluations on material that should not be sent to that provider.
+- `run --dry-run` and `report` make no model calls. A custom `--cmd` runs the program you choose, and `score` executes the candidate locally. Their behavior depends on that code.
+- Real `--harness {claude,codex,gemini}` runs send the prompt and workspace context to that provider using the CLI’s configured authentication. Use a workspace and prompt suitable for that provider.
 
 For evaluation diagnosis and fix workflows, see the [Judge skill](../../.agents/skills/judge/SKILL.md). The implementation and project quality gate are documented in `docs/SDLC.md` in the Bob Protocol source checkout.

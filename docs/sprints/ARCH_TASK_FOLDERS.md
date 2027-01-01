@@ -1,6 +1,6 @@
 # Task folders: story and architecture (Tier 2)
 
-Status: proposed (Morpheus, 2026-12-19). Design only.
+Implemented. See the [current task board format](../../README.md#task-board) and the [board index](../../task.md).
 
 ## Story: STORY-TASK-1
 
@@ -115,7 +115,7 @@ Code: `_task_board.py` (new), `handoff.py`, `tasks.py` (new), `cli.py`, `templat
 Sources under `bobp/templates/`, synced with `uv run bobp update .`:
 
 - `agents/templates/`: `_template_task.md` becomes the index (keeps the PLAN rubric); new `_template_sprint.md`, `_template_phase.md`, `_template_task_item.md`; `ARTIFACTS.md`, `_template_PROJECT.md`, `_template_SDLC.md`.
-- `agents/skills/`: `sm` (main change), `sprint` and `references/loop-rubric.md`, `bloop`, `bob-protocol`, `chat`, `impl`, `lead`, `swe`, `qa`, `pm`, `doc`, `deploy`, `prompt`.
+- `.agents/skills/`: `sm` (main change), `sprint` and `references/loop-rubric.md`, `bloop`, `bob-protocol`, `chat`, `impl`, `lead`, `swe`, `qa`, `pm`, `doc`, `deploy`, `prompt`.
 - `root/AGENTS.md.txt` (principle 6 and delegation text, within the 24 KiB budget).
 - `agents/{mouse,cypher,smith}/PERSONA.md`, `agents/bob/HELP.md`, `agents/docs/{BOB_PROTOCOL,SHORTHAND_GUIDE,STARTUP,WALKTHROUGH}.md`.
 - Not packaged: `README.md`, `agents/PROJECT.md`.

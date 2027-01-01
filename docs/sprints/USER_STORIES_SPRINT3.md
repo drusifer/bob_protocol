@@ -1,5 +1,7 @@
 # Sprint 3 User Stories: Spec-Compliant Skills, No Links
 
+> **Sprint record (2027-01-01).** For current project behavior, see the [protocol guide](../../agents/docs/BOB_PROTOCOL.md) and [SDLC](../SDLC.md).
+
 ## Owner amendment — 2026-11-01
 
 The final skill directory is `.agents/skills/`, with real files and no discovery links. The earlier `.claude/skills/` requirements below describe the approved intermediate design; apply every layout acceptance criterion to `.agents/skills/` for final acceptance. Existing Bob Protocol copies in `.claude/skills/` are removed during update. Claude Code will not discover these skills, while Codex, Gemini CLI, Cursor, and Copilot can use the final directory. The owner also directed `.claude` to be ignored again. No commit or release is included in the sprint.

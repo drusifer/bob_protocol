@@ -100,6 +100,20 @@ def test_brief_holds_only_assigned_files_and_their_context(project):
         assert absent not in output
 
 
+def test_task_summaries_give_done_flag_and_first_line(project):
+    write(project, f'{CORE}/S9-1.1.md', task('S9-1.1', mark='x', note='MINE') + '\n## Result\nfull file\n')
+    found = _task_board.task_summaries(project)
+    assert found['S9-1.1'] == (True, 'Build S9-1.1 MINE', f'{CORE}/S9-1.1.md')
+    assert found['S9-1.2'] == (False, 'Build S9-1.2 SECOND', f'{CORE}/S9-1.2.md')
+    assert 'LATER-1' in found and 'S9-2.1' in found
+
+
+def test_task_summaries_of_a_legacy_board_is_empty(tmp_path):
+    write(tmp_path, 'task.md', '- [ ] **T-1:** legacy\n')
+    assert _task_board.task_summaries(tmp_path) == {}
+    assert _task_board.task_summaries(tmp_path / 'missing') == {}
+
+
 def test_shared_context_appears_once(project):
     output = brief(project, 'S9-1.1', 'S9-1.2', 'S9-1.1')
     assert output.count('CORE PHASE') == 1

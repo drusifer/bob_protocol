@@ -101,7 +101,13 @@ def _strip_diagram_header(diagram_text: str) -> str:
     return diagram_text[fence_at:] if fence_at != -1 else diagram_text
 
 
-def _diagram_date_label(mermaid_source: str, index: int) -> str:
+_DATE_HEADING_RE = re.compile(r"^#+ \U0001F4C5 (\d{4}-\d{2}-\d{2})\s*$", re.MULTILINE)
+
+
+def _diagram_date_label(mermaid_source: str, index: int, heading_date: str | None = None) -> str:
+    """Date label for a diagram: the heading above it, else a legacy in-diagram date Note."""
+    if heading_date:
+        return heading_date
     m = re.search(r"Note over [^:]+:\s*(?:\U0001F4C5\s*)?(\d{4}-\d{2}-\d{2})", mermaid_source)
     return m.group(1) if m else f"part-{index}"
 
@@ -116,15 +122,18 @@ def _replace_fences_with_svg(diagram_body: str, archive_dir: Path,
     seen_stems: dict[str, int] = {}
     out: list[str] = []
     pos = 0
+    heading_date = None
     for idx, m in enumerate(matches, start=1):
         out.append(diagram_body[pos:m.start()])
+        dates = _DATE_HEADING_RE.findall(diagram_body[pos:m.start()])
+        heading_date = dates[-1] if dates else heading_date
         pos = m.end()
         mermaid_source = m.group(1).strip("\n")
         if total == 1:
             stem = stem_prefix
             alt = f"{alt_prefix} diagram"
         else:
-            label = _diagram_date_label(mermaid_source, idx)
+            label = _diagram_date_label(mermaid_source, idx, heading_date)
             base_stem = f"{stem_prefix}.{label}"
             count = seen_stems.get(base_stem, 0) + 1
             seen_stems[base_stem] = count
@@ -179,10 +188,10 @@ def _slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "section"
 
 
-def _diagram_fence(blocks: list[str]) -> str:
+def _diagram_fence(blocks: list[str], tasks=None) -> str:
     """Render just these blocks to mermaid-fenced diagram markdown (no file header)."""
     entries = chat_diagram.parse_entries(BLOCK_SEP.join(blocks))
-    rendered_blocks = chat_diagram.build_blocks(entries, date_heading_level=3)
+    rendered_blocks = chat_diagram.build_blocks(entries, date_heading_level=3, tasks=tasks)
     parts = [
         f"```mermaid\n{body}\n```" if kind == "diagram" else body
         for kind, body in rendered_blocks
@@ -191,7 +200,7 @@ def _diagram_fence(blocks: list[str]) -> str:
 
 
 def render_phase_report(heading: str, sections: list[tuple[str, str, list[str]]],
-                        archive_dir: Path, moniker: str, svg: bool) -> str:
+                        archive_dir: Path, moniker: str, svg: bool, tasks=None) -> str:
     """Build the per-phase .diagram.md body: summary heading, then one section per phase."""
     parts = [heading]
     for title, description, blocks in sections:
@@ -201,7 +210,7 @@ def render_phase_report(heading: str, sections: list[tuple[str, str, list[str]]]
         if not blocks:
             parts.append("\n_No messages in this phase._\n")
             continue
-        body = _diagram_fence(blocks)
+        body = _diagram_fence(blocks, tasks)
         if svg:
             body = _replace_fences_with_svg(
                 body, archive_dir,
@@ -285,9 +294,9 @@ def archive(chat_file: Path, diagram_file: Path, archive_dir: Path,
 
     sections = split_phases(blocks)
     if sections is not None:
-        archive_diagram.write_text(render_phase_report(heading, sections, archive_dir, moniker, svg), encoding="utf-8", newline="\n")
+        archive_diagram.write_text(render_phase_report(heading, sections, archive_dir, moniker, svg, tasks=chat_diagram.load_tasks(chat_file, archive_dir)), encoding="utf-8", newline="\n")
     else:
-        diagram_text = chat_diagram.render(text)
+        diagram_text = chat_diagram.render(text, tasks=chat_diagram.load_tasks(chat_file, archive_dir))
         diagram_body = _strip_diagram_header(diagram_text)
 
         if svg:

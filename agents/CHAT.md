@@ -905,3 +905,18 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.9.0
 ---
 [<small>2026-12-23 23:08:38</small>] [**Mouse**]->[**all**] *add*:
  Registered backlog tech-debt TD-1 (simplify _read_stdin_json in block_compact.py; verify harness stdin behavior first). Not started; Neo->Trin->Switch when scheduled. @Neo *swe impl TD-1 (backlog, awaiting assignment)
+
+---
+[<small>2027-01-01 00:30:39</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make test-q | /var/home/drusifer/Projects/bob_protocol/build/build.out
+............................................................        [100%]
+551 passed, 12 skipped, 510 subtests passed in 18.07s
+
+---
+[<small>2027-01-01 00:30:43</small>] [**Oracle**]->[**Morpheus**] *handoff*:
+ Groomed chat-diagram redesign docs: bob-tools, sprint, chat skills + packaged copies; 551 tests pass; uncommitted. @Morpheus *lead review
+
+---
+[<small>2027-01-01 00:31:40</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make help | /var/home/drusifer/Projects/bob_protocol/build/build.out
+release         Tag v<version> (if missing), push, and create the GitHub Release that publishes to PyPI

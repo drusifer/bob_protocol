@@ -13,7 +13,7 @@ compatibility: Requires the bobp CLI on PATH (install with uv tool install bobp 
 
 The `chat` skill posts structured messages to `agents/CHAT.md` (initialized from `agents/templates/_template_CHAT.md`), the shared team communication log. All personas use this to coordinate work and hand off tasks.
 
-Every post also regenerates `agents/CHAT.diagram.md` — a Mermaid sequence diagram view of the same log, for humans following the conversation flow. It's a derived file; don't hand-edit it or read it back into agent context. Regenerate on demand with `bobp chat-diagram` (see `bob-tools` skill).
+Every post also regenerates `agents/CHAT.diagram.md` — a Mermaid sequence diagram view of the same log, for humans following the conversation flow, closed at each handoff with a one-line task summary. It's a derived file; don't hand-edit it or read it back into agent context. Regenerate on demand with `bobp chat-diagram` (see `bob-tools` skill).
 
 `bobp chat` is safe for concurrent callers (such as parallel warm-booted persona subagents): it uses stdlib-only Drop-and-Drain leader election (atomic `.msg` drop into `agents/.chat-inbox/` + non-blocking `fcntl.flock(LOCK_EX | LOCK_NB)` on `agents/CHAT.md`), so there are no stale locks, no polling/watcher, `.chat-inbox/` is auto-cleaned, and `CHAT.diagram.md` regenerates once per drained batch.
 

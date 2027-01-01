@@ -19,6 +19,7 @@ TLDR:
 
 import argparse
 import html
+import os
 import re
 import sys
 import textwrap
@@ -40,6 +41,7 @@ ENTRY_RE = re.compile(
     re.DOTALL,
 )
 
+SUMMARY_MAX_LEN = 600  # a `phase done` summary is read as prose, not a label
 MAX_MSG_LEN = 140  # hard safety cap on message length, applied before wrapping
 WRAP_WIDTH = 24  # characters per line once wrapped. Message text now renders
 # in a Note box (see build_diagram) rather than crammed against the arrow
@@ -143,7 +145,7 @@ def _first_line(body):
     return ""
 
 
-def _clean_message(text):
+def _clean_message(text, max_len=None):
     text = re.sub(r"\s+", " ", text).strip()
     # Mermaid's sequence-diagram lexer treats a bare `;` as a statement
     # terminator even inside a quoted message (verified against mermaid
@@ -154,8 +156,9 @@ def _clean_message(text):
     # (e.g. "...consistency); new US-14..."), so replace them outright
     # rather than relying on quoting to protect them.
     text = text.replace(";", ",")
-    if len(text) > MAX_MSG_LEN:
-        text = text[: MAX_MSG_LEN - 1].rstrip() + "…"
+    limit = max_len or MAX_MSG_LEN
+    if len(text) > limit:
+        text = text[: limit - 1].rstrip() + "…"
     return text
 
 
@@ -209,8 +212,14 @@ def _recap_details(entries, canonical_names=None):
     ]
 
 
-def _recap_section(title, entries, canonical_names=None):
+def _recap_section(title, entries, canonical_names=None, tasks=None):
     """A markdown section recapping `entries`, or None when there is nothing to say."""
+    ids = []
+    for e in entries or []:
+        # one task per handoff: the first ID named is the one just finished
+        ids += [i for i in _task_ids(e, tasks)[:1] if _is_handoff(e) and i not in ids]
+    if ids:
+        return "\n".join([f"## {title}", ""] + _task_lines(ids, tasks))
     details = _recap_details(entries, canonical_names=canonical_names) if entries else []
     if not details:
         return None
@@ -228,6 +237,41 @@ def _loop_close_kind(entry):
     if re.fullmatch(r"(?:epic\s+)?(?:close|complete|completed|approve|approved)", cmd):
         return "Epic"
     return None
+
+
+TASK_TITLE_LEN = 120
+
+
+def _task_ids(entry, tasks):
+    """Board task IDs named in an entry's message, in order, without repeats."""
+    if not tasks:
+        return []
+    ids = []
+    for token in re.findall(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?", entry.body):
+        if token in tasks and token not in ids:
+            ids.append(token)
+    return ids
+
+
+def _task_lines(ids, tasks):
+    """Markdown bullets for tasks: check mark, ID and the first line of the task."""
+    lines = []
+    for task_id in ids:
+        done, title, *rest = tasks[task_id]
+        mark = "\u2705" if done else "\u2610"
+        title = re.sub(r"[`*]", "", title)  # task text is Markdown-heavy; show it plain
+        title = _md_escape(_clean_message(title, max_len=TASK_TITLE_LEN))
+        label = f"**{_md_escape(task_id)}**"
+        if rest and rest[0]:
+            label = f"[{label}]({rest[0]})"  # link to the task file
+        lines.append(f"- {mark} {label}" + (f": {title}" if title else ""))
+    return lines
+
+
+def _is_handoff(entry):
+    """A `handoff` / `<persona> handoff` entry: it ends a unit of work and summarizes it."""
+    cmd = entry.cmd.strip().lower()
+    return cmd == "handoff" or cmd.endswith(" handoff")
 
 
 def _quote_label(label):
@@ -299,15 +343,8 @@ def _segment_diagram(entries, canonical_names=None):
         else:
             lines.append(f'    participant {pid} as "{display}"')
 
-    left = participant_ids[order[0]][0]
-    right = participant_ids[order[-1]][0]
-    last_date = None
+    # The date is a Markdown heading above the diagram (see build_blocks), not a Note inside it.
     for e in entries:
-        date = _entry_date(e)
-        if date and date != last_date:
-            lines.append(f"    Note over {left},{right}: \U0001F4C5 {date}")
-            last_date = date
-
         from_id = participant_ids[e.persona.strip().casefold()][0]
         cmd_label = _quote_label(e.cmd)
         note_text = _note_text_for(e)
@@ -330,12 +367,13 @@ def _segment_diagram(entries, canonical_names=None):
             # `Note right of` is anchored to the sender alone and sized from
             # the wrapped text, independent of how far the recipient is.
             lines.append(f"    {from_id}->>{to_id}: {cmd_label}")
-            if note_text:
+            if note_text and not _is_handoff(e):
+                # A handoff's message is printed as a summary under the diagram.
                 lines.append(f"    Note right of {from_id}: {_quote_label(note_text)}")
     return "\n".join(lines)
 
 
-def build_blocks(entries, include_builds=False, date_heading_level=None):
+def build_blocks(entries, include_builds=False, date_heading_level=None, tasks=None):
     """Split the log into ordered ("diagram", mermaid) and ("text", markdown) blocks.
 
     The diagram closes at each date change, phase boundary, sprint close, and
@@ -350,27 +388,22 @@ def build_blocks(entries, include_builds=False, date_heading_level=None):
     canonical_names = _resolve_canonical_names(filtered)
     blocks = []
     segment = []
-    segment_date = None
-    run_first_diagram_idx = None
-    run_has_date_heading = False
+    heading_date = None  # the date of the last date heading: one heading per date
 
     def flush():
-        nonlocal run_first_diagram_idx, segment_date
-        if segment:
-            if run_first_diagram_idx is None:
-                run_first_diagram_idx = len(blocks)
+        if segment and all(_is_handoff(x) for x in segment):
+            # Only handoffs: the summary line says it all, a one-arrow diagram adds nothing.
+            segment.clear()
+        elif segment:
             blocks.append(("diagram", _segment_diagram(segment, canonical_names=canonical_names)))
             segment.clear()
-            segment_date = None
 
     def text(markdown):
         if markdown:
             blocks.append(("text", markdown))
 
     def reset_run():
-        nonlocal run_first_diagram_idx, run_has_date_heading
-        run_first_diagram_idx = None
-        run_has_date_heading = False
+        pass  # kept as a hook: a run boundary no longer carries date state
 
     phase_entries = []
     phase_label = None
@@ -378,14 +411,14 @@ def build_blocks(entries, include_builds=False, date_heading_level=None):
     for e in filtered:
         if epic_entries is not None and re.match(r"^plan\s+story\b", e.cmd.strip(), re.IGNORECASE):
             flush()
-            text(_recap_section("Epic close-out", epic_entries, canonical_names=canonical_names))
+            text(_recap_section("Epic close-out", epic_entries, canonical_names=canonical_names, tasks=tasks))
             epic_entries = None
             reset_run()
 
         if _is_phase_marker(e):
             flush()
             if phase_entries and phase_label:
-                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries, canonical_names=canonical_names))
+                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries, canonical_names=canonical_names, tasks=tasks))
             phase_label = re.sub(r"^phase\s+", "", e.cmd, flags=re.IGNORECASE).strip()
             phase_entries = []
             start = [f"## Phase {_md_escape(phase_label)} starts"]
@@ -396,18 +429,28 @@ def build_blocks(entries, include_builds=False, date_heading_level=None):
             reset_run()
 
         entry_date = _entry_date(e)
-        if segment and entry_date and segment_date and entry_date != segment_date:
-            first_date = segment_date
+        if entry_date and entry_date != heading_date:
             level = date_heading_level if date_heading_level is not None else (3 if phase_label is not None else 2)
             flush()
-            if not run_has_date_heading:
-                blocks.insert(run_first_diagram_idx, ("text", _date_heading(first_date, level)))
-                run_has_date_heading = True
             text(_date_heading(entry_date, level))
+            heading_date = entry_date
 
         segment.append(e)
-        if not segment_date:
-            segment_date = entry_date
+        if _is_handoff(e):
+            # Break the diagram at every handoff; its message is the summary.
+            flush()
+            names = canonical_names
+            sender = _md_escape(names.get(e.persona.strip().casefold(), _display_name(e.persona)))
+            to = ", ".join(
+                _md_escape(names.get(r.strip().casefold(), _display_name(r)))
+                for r in e.to.split(",") if r.strip()
+            )
+            ids = _task_ids(e, tasks)[:1]
+            if ids:
+                text("\n".join([f"**{sender} → {to}**", ""] + _task_lines(ids, tasks)))
+            else:
+                msg = _md_escape(_clean_message(_first_line(e.body), max_len=SUMMARY_MAX_LEN))
+                text(f"**{sender} → {to}**: {msg}" if msg else f"**{sender} → {to}**")
         if not _is_phase_marker(e):
             phase_entries.append(e)
         close_kind = _loop_close_kind(e)
@@ -418,25 +461,46 @@ def build_blocks(entries, include_builds=False, date_heading_level=None):
         if close_kind:
             flush()
             if close_kind == "Sprint" and phase_entries and phase_label:
-                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries[:-1], canonical_names=canonical_names))
+                text(_recap_section(f"Phase {_md_escape(phase_label)} close-out", phase_entries[:-1], canonical_names=canonical_names, tasks=tasks))
                 phase_entries = []
                 phase_label = None
             summary_entries = (epic_entries or [e]) if close_kind == "Epic" else [e]
-            text(_recap_section(f"{close_kind} close-out", summary_entries, canonical_names=canonical_names))
+            text(_recap_section(f"{close_kind} close-out", summary_entries, canonical_names=canonical_names, tasks=tasks))
             if close_kind == "Epic":
                 epic_entries = None
             reset_run()
 
     flush()
     if phase_entries and phase_label:
-        text(_recap_section(f"Phase {_md_escape(phase_label)} so far", phase_entries, canonical_names=canonical_names))
+        text(_recap_section(f"Phase {_md_escape(phase_label)} so far", phase_entries, canonical_names=canonical_names, tasks=tasks))
     return blocks
 
 
-def render(chat_text, include_builds=False):
+def load_tasks(path, out_dir=None):
+    """Task board summaries {ID: (done, title, link)} for the project holding `path`, or {}.
+
+    `link` is the task file's path relative to `out_dir` (default: the directory
+    of `path`), so it works from the diagram file that will be written there.
+    """
+    try:
+        from ._task_board import task_summaries
+    except ImportError:
+        from _task_board import task_summaries
+    for parent in Path(path).resolve().parents:
+        if (parent / "agents").is_dir() and (parent / "task.md").is_file():
+            found = task_summaries(parent)
+            base = Path(out_dir).resolve() if out_dir is not None else Path(path).resolve().parent
+            return {
+                task_id: (done, title, Path(os.path.relpath(parent / rel, base)).as_posix())
+                for task_id, (done, title, rel) in found.items()
+            }
+    return {}
+
+
+def render(chat_text, include_builds=False, tasks=None):
     """Render a full CHAT.diagram.md file (header, fenced mermaid blocks, phase recap sections) from CHAT.md text."""
     parts = [FILE_HEADER]
-    for kind, body in build_blocks(parse_entries(chat_text), include_builds=include_builds):
+    for kind, body in build_blocks(parse_entries(chat_text), include_builds=include_builds, tasks=tasks):
         parts.append(f"```mermaid\n{body}\n```" if kind == "diagram" else body)
     return "\n\n".join(parts) + "\n"
 
@@ -451,7 +515,7 @@ def regenerate(chat_file, diagram_file, include_builds=False):
     """
     chat_file, diagram_file = Path(chat_file), Path(diagram_file)
     text = chat_file.read_text(encoding="utf-8")
-    write_text_safely(diagram_file, render(text, include_builds=include_builds))
+    write_text_safely(diagram_file, render(text, include_builds=include_builds, tasks=load_tasks(chat_file, diagram_file.parent)))
 
 
 def main():
@@ -479,7 +543,7 @@ def main():
         print(f"Error: Could not find {chat_path}")
         sys.exit(1)
 
-    output = render(chat_path.read_text(encoding="utf-8"), include_builds=args.include_builds)
+    output = render(chat_path.read_text(encoding="utf-8"), include_builds=args.include_builds, tasks=load_tasks(chat_path, Path(args.out).parent))
 
     if args.print_only:
         print(output)

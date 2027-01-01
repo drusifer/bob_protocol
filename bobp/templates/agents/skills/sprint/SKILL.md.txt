@@ -324,4 +324,4 @@ Read [loop rubric](references/loop-rubric.md) when evaluating the sprint process
 
 - **SDLC wins on source control:** Never assume a sprint branch or auto-commit; follow `docs/SDLC.md` §6 (some repos forbid committing or pushing without explicit owner authorization).
 - **Mandatory gates cannot be skipped:** Smith Gates 1 & 2, Switch Design Gate 2b, Switch Phase Gate 5a (even as a one-line quick pass), and Tank's SDLC bookends are non-negotiable.
-- **Per-phase chat diagrams require phase markers:** `bobp chat-report` only splits archived diagrams by phase when Mouse posts `--cmd "phase <N>"` markers at each phase start.
+- **Per-phase chat sections require phase markers:** `bobp chat-report` only splits archived diagrams into phase sections (with a close-out listing the tasks finished in the phase) when Mouse posts `--cmd "phase <N>"` markers at each phase start. Handoff breaks inside the diagram do not need markers.

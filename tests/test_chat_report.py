@@ -43,7 +43,7 @@ def _write_project(tmp: str) -> tuple[Path, Path, Path]:
 PHASED_LOG = """# Chat Message Template:
 
 ---
-[<small>2026-04-12 12:00:00</small>] [**Cypher**]->[**Smith**] *pm handoff*:
+[<small>2026-04-12 12:00:00</small>] [**Cypher**]->[**Smith**] *pm story*:
  Stories ready.
 
 ---
@@ -55,11 +55,11 @@ PHASED_LOG = """# Chat Message Template:
  Build the parser: tokenizer and its tests.
 
 ---
-[<small>2026-04-12 12:20:00</small>] [**Neo**]->[**Trin**] *swe handoff*:
+[<small>2026-04-12 12:20:00</small>] [**Neo**]->[**Trin**] *swe impl*:
  Parser done.
 
 ---
-[<small>2026-04-12 12:30:00</small>] [**Trin**]->[**Morpheus**] *qa handoff*:
+[<small>2026-04-12 12:30:00</small>] [**Trin**]->[**Morpheus**] *qa review*:
  UAT passed.
 
 ---
@@ -71,7 +71,7 @@ PHASED_LOG = """# Chat Message Template:
  Groom, user test, retro and launch.
 
 ---
-[<small>2026-04-12 13:00:00</small>] [**Oracle**]->[**Smith**] *ora handoff*:
+[<small>2026-04-12 13:00:00</small>] [**Oracle**]->[**Smith**] *ora groom*:
  Docs groomed.
 """
 
@@ -158,7 +158,7 @@ class PhaseReportTests(unittest.TestCase):
             live_diagram = diagram_file.read_text(encoding="utf-8")
             _, archive_diagram = chat_report.archive(chat_file, diagram_file, archive_dir, "OLD", "Summary.")
             expected = (chat_report._summary_heading("OLD", "Summary.") + "\n"
-                        + live_diagram[live_diagram.find("```mermaid"):])
+                        + chat_report._strip_diagram_header(live_diagram))
             self.assertEqual(archive_diagram.read_text(encoding="utf-8"), expected)
 
     def test_split_phases_returns_none_without_markers(self):
@@ -287,7 +287,7 @@ class MultiDateReportTests(unittest.TestCase):
     MULTI_DATE_PHASED = """# Chat Message Template:
 
 ---
-[<small>2026-04-12 10:00:00</small>] [**Cypher**]->[**Smith**] *pm handoff*:
+[<small>2026-04-12 10:00:00</small>] [**Cypher**]->[**Smith**] *pm story*:
  Day one planning.
 
 ---
@@ -299,7 +299,7 @@ class MultiDateReportTests(unittest.TestCase):
  Build phase 1.
 
 ---
-[<small>2026-04-14 10:00:00</small>] [**Neo**]->[**Trin**] *swe handoff*:
+[<small>2026-04-14 10:00:00</small>] [**Neo**]->[**Trin**] *swe impl*:
  Phase 1 done.
 """
 
@@ -346,7 +346,7 @@ class MultiDateReportTests(unittest.TestCase):
         self.assertEqual(planning.count("```mermaid"), 2)
         phase1 = text.split("\n## ")[3]
         self.assertEqual(phase1.count("```mermaid"), 1)
-        self.assertNotIn("### 📅", phase1)
+        self.assertEqual(phase1.count("### 📅"), 1)  # its own date, once
 
     def test_svg_renders_every_date_diagram_in_phased_and_unphased_archives(self):
         def fake_render_svg(src, out_svg):

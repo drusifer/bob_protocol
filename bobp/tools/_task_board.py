@@ -343,6 +343,35 @@ def parse_task(text: str, task_id: str) -> "tuple[str, list[str | None]]":
     return definitions[task_id][0], [body for info, body in fences if info == 'bobp-handoff']
 
 
+def task_title(definition: str) -> str:
+    """The first line of a task's description."""
+    description = TASK.sub('', definition.split('(*Owner:')[0], count=1).strip()
+    return description.splitlines()[0].strip() if description else ''
+
+
+def task_summaries(root: Path) -> "dict[str, tuple[bool, str, str]]":
+    """Map every task ID on the board to (done, title, project-relative path); {} for a legacy or unreadable board.
+
+    Read-only and best effort: a task file that cannot be read is left out.
+    """
+    try:
+        index = board_index(read_board_file(root, 'task.md'))
+        if index is None:
+            return {}
+        board = list_board(root, index['sprint'])
+    except (ValueError, SafeIOError, OSError):
+        return {}
+    found: "dict[str, tuple[bool, str, str]]" = {}
+    for folder in board.folders:
+        for task_id in folder.tasks:
+            try:
+                definition, _ = parse_task(read_board_file(root, f'{folder.rel}/{task_id}.md'), task_id)
+            except (ValueError, SafeIOError, OSError):
+                continue
+            found[task_id] = (definition[3] in 'xX', task_title(definition), f'{folder.rel}/{task_id}.md')
+    return found
+
+
 def find_task(board: Board, task_id: str) -> Folder:
     """Match a command-line ID against listed names; it is never joined into a path."""
     if TASK_ID.fullmatch(task_id) is None:

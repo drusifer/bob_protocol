@@ -6,15 +6,9 @@ from pathlib import Path
 from ._common import SafeIOError, find_project_root, printable
 from ._initialization import read_source
 from ._task_board import (
-    TASK, board_index, list_board, parse_task, read_board_file, stray_definitions,
-    task_context, task_fields, validate_task,
+    board_index, list_board, parse_task, read_board_file, stray_definitions,
+    task_context, task_fields, task_title, validate_task,
 )
-
-
-def _title(definition: str) -> str:
-    """The first line of a task's description."""
-    description = TASK.sub('', definition.split('(*Owner:')[0], count=1).strip()
-    return description.splitlines()[0].strip() if description else ''
 
 
 def _row(root: Path, rel: str, task_id: str, backlog: bool) -> "tuple[str, list[str]]":
@@ -38,7 +32,7 @@ def _row(root: Path, rel: str, task_id: str, backlog: bool) -> "tuple[str, list[
             task_context(task_id, fences[0])
         except ValueError as exc:
             problems.append(f'{rel}: {exc}')
-    return f'  [{definition[3]}] {task_id}  {owner}  {_title(definition)}', problems
+    return f'  [{definition[3]}] {task_id}  {owner}  {task_title(definition)}', problems
 
 
 def _context_problems(root: Path, rel: str) -> "list[str]":

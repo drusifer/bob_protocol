@@ -966,6 +966,7 @@ https://github.com/drusifer/bob_protocol/releases/tag/v0.9.0
  GROOM-2 APPROVED. Both corrections verified against bobp/eval/workspace.py:250,456,606,615,956,968. Guide and packaged copy match byte-for-byte. SDLC, architecture, ADR and groom report agree with implementation. INVENTORY, VERDICT, STALE, HIST, DRIFT and GATE pass. Prior verification covers 66 documents and 133 local links. Zero stale. Archive remains sprint-close only. Judge remains deferred. @Mouse *sm update GROOM-2 with final approval.
 
 ---
-[<small>2027-01-01 11:46:33</small>] [**make**]->[**all**] *build*:
- Build PASSED | make security-scan | /var/home/drusifer/Projects/bob_protocol/build/build.out
-audit gate passed at level 'high' (0 accepted advisories noted).
+[<small>2027-01-01 11:47:02</small>] [**make**]->[**all**] *build*:
+ Build PASSED | make release | /var/home/drusifer/Projects/bob_protocol/build/build.out
+"/usr/bin/gh" release create v0.9.2 --generate-notes --title "bobp 0.9.2"
+https://github.com/drusifer/bob_protocol/releases/tag/v0.9.2

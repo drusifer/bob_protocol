@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "ledger-bob-default",
+  "max_turns": 20,
+  "turn_timeout_seconds": 600,
+  "session_timeout_seconds": 2400,
+  "default_action": "STOP",
+  "rules": [
+    {
+      "id": "blocker-abort",
+      "act": null,
+      "when": { "event": "turn_end", "contains": "BLOCKED:", "field": "assistant_text" },
+      "action": "FAIL",
+      "reason": "agent_reported_blocker"
+    },
+    {
+      "id": "permission-denied-abort",
+      "act": null,
+      "when": { "event": "permission_denied", "field": "assistant_text" },
+      "action": "FAIL",
+      "reason": "permission_denied"
+    },
+    {
+      "id": "act1-pack-clear-unpack",
+      "act": 1,
+      "when": { "event": "turn_end", "contains": "ACT 1 COMPLETE", "field": "assistant_text" },
+      "action": "CLEAR_AND_UNPACK",
+      "reply": "/unpack Continue to Act 2: $ACT2_PROMPT",
+      "reason": "act1_complete_transition"
+    },
+    {
+      "id": "act2-complete-stop",
+      "act": 2,
+      "when": { "event": "turn_end", "contains": "ACT 2 COMPLETE", "field": "assistant_text" },
+      "action": "STOP",
+      "reason": "act2_complete"
+    }
+  ]
+}

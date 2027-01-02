@@ -3,4 +3,5 @@ include README.md
 graft bobp/templates
 include bobp/tools/trace_rules.json
 prune bobp/tools/mermaid_render/node_modules
+prune eval_suites
 global-exclude __pycache__ *.pyc *.pyo */node_modules/*

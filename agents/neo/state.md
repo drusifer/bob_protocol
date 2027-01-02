@@ -1,49 +1,28 @@
 # Neo — Agent State
 
 ## Context
-- Skills fix (2026-12-22): Claude Code reads only .claude/skills/, so bobp/tools/_claude_skills.py gives each shipped skill a relative link there (copy if symlinks fail). Inventory: `.claude/skills/<n>` = link, `.claude/skills/<n>/SKILL.md` = copy.
-- _bob_manage._update order: place and expose first, removals last. _skill_layout stages all skills, then swaps by rename (scratch in .agents/.bobp-tmp, .claude/.bobp-tmp).
-- .gitignore un-ignore for .claude/skills: done by the conductor in bobp/tools/_subagent_layout.py, with three test expectations updated (not done or verified by Neo).
-- User decision: NO SessionStart hook.
-- User requirement: `bobp update` must leave skills in a working state.
-- Earlier: folder task boards (_task_board.py, tasks.py); Python floor >=3.15; SEC-027 fixed. Backlog: some is_symlink-only guards follow junctions.
-- Trap: `bobp make test-q ARGS` needs double quotes on Windows.
-
-- Fixed the 3 findings from the first live `make eval` run in `bobp/eval/workspace.py` (while leaving CLI argv flags/permission modes, `checks.py`, `report.py`, `__init__.py`, `Makefile`, `bobp/templates/`, `docs/SDLC.md`, `agents/tasks/`, `task.md`, and `build/eval/run/` untouched).
-- Finding 1: `prepare_workspace()` now calls `_seed_workspace_docs(target_dir)` right after `bobp install .` succeeds to seed `docs/SDLC.md` (only if absent via `os.path.lexists`) and overwrite the blank `agents/PROJECT.md` with clean, placeholder-free Python stdlib workspace facts.
-- Finding 2: `run_harness()` now saves the exact `prompt_text` sent via stdin into `eval_logs/run_prompt.txt` (`RUN_PROMPT_FILE`) on non-`dry_run` executions (before `_run_captured`, so it is preserved even on timeout or non-zero exit). `dry_run=True` does not write `run_prompt.txt`.
-- Finding 3: `default_prompt()` now prepends `_DEFAULT_PROMPT_HEADER` (autonomous non-interactive headless evaluation framing, no human available to answer questions/approve gates, proceed straight to a tested `solution.py`) before the full `checks.load_task()['prompt']` `merge_intervals` spec.
+- Sprint `evals-evolve` complete (23/23 `[x]`, `LAUNCH-READY` for offline deterministic scope; `EE-8.1` retro posted).
+- **`MAKE-1` (`*swe impl MAKE-1`) COMPLETE offline:**
+  - `bobp/tools/make.py`: dropped `CHAT_MAX`/`build_chat_message()`/`post_chat()` completely (`bobp make` never touches `agents/CHAT.md` or `agents/CHAT.diagram.md`). Added strict `-p/--persona` validation (`\A[a-z][a-z0-9_-]{0,63}\Z`, rejecting Windows reserved device names) routing logs to `agents/<persona>/build.out` (fallback `build/build.out`; `clean`/`distclean` strictly memory-only leaving existing persona logs intact). Implemented SEC-005/006 safe I/O (`check_dir_chain`, `open_nofollow`, `S_ISREG` before `os.ftruncate(fd, 0)`, no `O_TRUNC`, `O_NONBLOCK`, `ELOOP`/`EISDIR`/`ENXIO` -> `SafeIOError`, bounded `2 MiB` tail / `10 MiB` grep reads). Added standalone inspect flags (`--tail [N]` `1..500`, `--grep PATTERN` with `-i`, `-F`, `-C`/`--context` `0..10`, `--max-matches` `1..200`, `--grep --tail N`), ReDoS-safe `re._parser` validation (`MAX_PATTERN_LEN=256`, `MAX_SCAN_LINE_LEN=4096`), ANSI+control sanitization keeping `\t`, `32_768`-char stdout cap, 0-match exit `0`, and wrapper-flag stop at first non-wrapper token. Updated TLDR and `_print_help()`. Zero imports from `bobp.eval`.
+  - `bobp/tools/chat.py`: removed `is_make_build()`, `entry_is_make_build()`, `last_entry_is_make_build()`, `allow_replace_make_build`, and `overwrite_last_make_build`; `_apply_entry_locked(fd, entry_text)` always appends; `write_message(chat_file, formatted_line, *, regenerate_diagram=True)`.
+  - `.gitignore`: appended `agents/*/build.out`; created tracked root `.ignore` with `!agents/*/build.out`.
+  - Templates & trace rules updated and synced via `uv run bobp update .` (`0 added, 4 changed, 0 destroyed`): `bobp/templates/agents/skills/{make,bob-tools,make-discover}/SKILL.md.txt`, `bobp/tools/trace_rules.json`, `bobp/tools/trace_annotate.py` `BUILTIN_RULES`.
+  - Tests updated: `tests/test_make_capture.py`, `tests/test_chat_leader_election.py`, `tests/test_windows_portability.py`.
+- **`MAKE-1` `Note-M1` / `Note-M2` polish COMPLETE offline:**
+  - `Note-M1` (`bobp/tools/make.py`): added `in_multi_repeat: bool = False` to `_validate_regex_seq` (set `in_multi_repeat or hi > 1` on repeats, threaded through `SUBPATTERN`/`BRANCH`/`ASSERT`/`ASSERT_NOT`, passed `False` from `_compile_grep_regex`) rejecting `BRANCH` with `len(av[1]) >= 2` when `in_multi_repeat` (blocks `(a|aa)+$`, `(a|ab)*!`, `(?:foo|foobar){2,10}`, `((a|aa)?)+` with exit `2`; keeps top-level `error|fail` and single-optional `(foo|bar)?` allowed).
+  - `Note-M2` (`bobp/tools/make.py`): sanitized end-of-run summary tail via `tail_lines = [_sanitize_output(line) for line in tail_buf]` (strips ANSI and control chars, keeps `\t`).
+  - `tests/test_make_capture.py`: added 4 alternation-in-repeat rejection cases, `test_grep_allows_top_level_and_single_optional_alternation`, and `test_run_summary_tail_sanitizes_ansi_and_controls_preserving_tab`.
+- Zero commits, pushes, tags, version bumps, or edits to `bobp/tools/_hook_layout.py`, `bobp/tools/_bob_manage.py`, `bobp/tools/_subagent_layout.py`, `bobp/tools/chat_diagram.py`, `docs/SDLC.md`, `bobp/__init__.py`, or `.git/refs/t3/*`.
 
 ## Current Task
-- Status: **COMPLETE** (100% — ready for next live eval run / review).
-- Files changed:
-  - `bobp/eval/workspace.py`:
-    - Added `RUN_PROMPT_FILE = "run_prompt.txt"`, `_DEFAULT_PROMPT_HEADER`, `_SEEDED_SDLC_MD`, `_SEEDED_PROJECT_MD`, and `_seed_workspace_docs()`.
-    - Updated `default_prompt()` to prepend `_DEFAULT_PROMPT_HEADER` to `checks.load_task()["prompt"]`.
-    - Called `_seed_workspace_docs(target_dir)` right after `bobp install .` succeeds in `prepare_workspace()`.
-    - Saved `prompt_text` to `logs_dir / RUN_PROMPT_FILE` via `write_text_safely()` in `run_harness()` before `_run_captured()` (non-`dry_run` only).
-  - `tests/test_eval_workspace.py`:
-    - Verified `prepare_workspace()` creates placeholder-free `docs/SDLC.md` and `agents/PROJECT.md`, and default `eval_logs/prompt.txt` includes both non-interactive autonomous directive and full `merge_intervals` spec.
-    - Added `test_seed_workspace_docs_preserves_existing_sdlc_and_overwrites_project_md`.
-    - Verified `dry_run=True` does not write `run_prompt.txt`, and non-`dry_run` writes exact stdin sent to `eval_logs/run_prompt.txt` for both default and `--prompt` override.
-  - `tests/test_eval_cli.py`:
-    - Verified `dry_run` omits `eval_logs/run_prompt.txt`, normal run records `eval_logs/prompt.txt` contents, and `--prompt` override records the exact override text.
+- **`MAKE-1` `Note-M1` / `Note-M2`:** COMPLETE (100% — reported to conductor and Trin).
 - Verification:
-  - `uv run bobp make test-q ARGS="-k 'eval_workspace or eval_cli or eval_checks'"` → **25 passed, 516 deselected, 37 subtests passed in 1.78s** (exit 0, `build/build.out`).
-  - Offline smoke (`build/neo-eval-seed-smoke`, removed after check): `prepare` (uv, bobp 0.7.1) created `docs/SDLC.md`, `agents/PROJECT.md`, and framed `eval_logs/prompt.txt` (1515 bytes); `run --harness claude --dry-run` exited 0 without creating `run_prompt.txt` or modifying `build/eval/run/`.
-- Untouched: `claude`/`codex`/`gemini` argv flags & permission modes, `bobp/eval/checks.py`, `bobp/eval/report.py`, `bobp/eval/__init__.py`, `Makefile`, `bobp/templates/`, `docs/SDLC.md`, `agents/tasks/`, `task.md`, `build/eval/run/`. No commit/push.
+  - `uv run bobp make -p neo test-q ARGS="-k '(make or chat or cli_help or windows_portability) and not test_on_path_enforces_posix_x_ok_and_skips_relative_and_cwd_entries' -rs"` → **`206 passed, 6 skipped, 483 deselected, 43 subtests passed in 21.06s`** (exit `0`, logged to `agents/neo/build.out`).
+  - `git check-ignore -v agents/neo/build.out` → `.gitignore:36:agents/*/build.out	agents/neo/build.out` (exit `0`).
+  - `/usr/bin/rg -n "210 passed" agents` → found `agents/neo/build.out:15` (exit `0`, root `.ignore` overrides `.gitignore`).
+  - `uv run bobp make -p neo --tail 5` & `--grep "210 passed" -F` → exit `0`.
 
 ## Next Steps
-1. Ready for conductor to run the next live `make eval` check (watching for any `permission_denials` under `acceptEdits`).
-2. Follow-up review/QA if requested.
-
-## Previous Task: skills fix 0.8.1 (from origin/main)
-- Status: stopped and packed. Skills fix shipped in 0.8.1: committed (16c7ce6, 3526ac0), pushed, tagged, GitHub release created; PyPI publish awaits the user's environment approval (as reported by the conductor).
-- Neo's last full run (before the conductor's .gitignore change): 760 passed, 37 skipped, 467 subtests (Linux).
-- NOT done (user narrowed scope): repair of links checked out as plain files; post-update check that warns when a shipped skill is not loadable from .claude/skills (skipped entries can still be followed by "No changes"); end-to-end test across upgrade layouts.
-- Other gaps: `bobp pull` and the persona-eval baseline ignore copy-fallback entries; Windows and live Claude Code discovery unverified.
-
-### Next Steps (then)
-1. Read agents/CHAT.md tail. Await a new assignment; do not resume the unfinished items unless the user asks.
-2. If asked: add a test in tests/test_claude_skills.py, change bobp, targeted run, `uv run bobp update .`, full suite. Never hand-edit installed files.
-3. No commit, release or version bump without the user's direction.
+1. Tank updates `docs/SDLC.md` (`*devops sdlc`) for per-persona `agents/<persona>/build.out`, root `.ignore`, `--tail`/`--grep`, and dropped `CHAT.md` build posting.
+2. Trin QA & Switch security review (`MAKE-1`: safe I/O, persona slug validation, ReDoS validator).
+3. Retained `evals-evolve` smoke dirs under `build/eval/`: `smoke-bob`, `smoke-control`, `neo-ee-6.1-fix`, `neo-ee-6.1-d3`.

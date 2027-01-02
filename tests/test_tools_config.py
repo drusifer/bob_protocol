@@ -306,6 +306,35 @@ class ResolveTests(unittest.TestCase):
             all_dirs = _tools._candidate_dirs()
         self.assertIn(Path("/home/linuxbrew/.linuxbrew/bin"), all_dirs)
 
+    def test_uvx_in_known_tools_and_ignores_cwd(self):
+        self.assertEqual(_tools.KNOWN_TOOLS.get("uvx"), ("uvx",))
+        work_dir = self.dir / "repo"
+        real_bin = self.dir / "real_bin"
+        work_dir.mkdir()
+        real_bin.mkdir()
+        _exe(work_dir, "uvx")
+        real_uvx = _exe(real_bin, "uvx")
+
+        old_cwd = Path.cwd()
+        old_path = os.environ.get("PATH")
+        old_env = os.environ.pop("BOBP_UVX", None)
+        try:
+            os.chdir(work_dir)
+            os.environ["PATH"] = os.pathsep.join(["", ".", str(work_dir)])
+            self.assertIsNone(_tools.find_tool("uvx"))
+            os.environ["PATH"] = os.pathsep.join([str(work_dir), str(real_bin)])
+            found = _tools.find_tool("uvx")
+            self.assertEqual(Path(found).resolve(), Path(real_uvx).resolve())
+            self.assertNotEqual(Path(found).parent.resolve(), work_dir.resolve())
+        finally:
+            os.chdir(old_cwd)
+            if old_path is None:
+                os.environ.pop("PATH", None)
+            else:
+                os.environ["PATH"] = old_path
+            if old_env is not None:
+                os.environ["BOBP_UVX"] = old_env
+
 
 if __name__ == "__main__":
     unittest.main()

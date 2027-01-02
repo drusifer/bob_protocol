@@ -49,7 +49,8 @@ bobp = [
     "tools/*.json",
     "tools/mermaid_render/*.json",
     "tools/mermaid_render/*.mjs",
-    "eval/tasks/*.json",
+    # OQ-6 Option B: keep repo-only eval_suites/ledger/hidden/ out of wheel/sdist.
+    "eval/tasks/**/*",
 ]
 
 [tool.setuptools.exclude-package-data]

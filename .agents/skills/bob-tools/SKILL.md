@@ -10,7 +10,7 @@ TLDR:
     Use `bobp chat "..." --persona X --cmd Y --to Z` for team log messages — it also regenerates `agents/CHAT.diagram.md` (a Mermaid sequence diagram of the log) automatically.
     Use `bobp chat-diagram` to regenerate the diagram on demand without posting a message.
     Use `bobp merge [PATH]` to resolve Git conflicts and chronologically order timestamped Markdown logs (`CHAT.md`, `LESSONS.md`, `DECISIONS.md`, ADRs), or `--git-driver %O %A %B` as an opt-in Git custom merge driver.
-    Use `bobp make <target>` to run this project's own `make <target>` — it captures output to `build/build.out` and posts build status. bobp does not install, own, or modify the project's Makefile.
+    Use `bobp make [-p PERSONA] <target>` to run this project's own `make <target>` — it captures output to `agents/<persona>/build.out` (or `build/build.out` when omitted) without touching `agents/CHAT.md`, and supports bounded `--tail`/`--grep` inspection. bobp does not install, own, or modify the project's Makefile.
     Use `bobp tldr` to read the TL;DR summaries of the project's files before opening them.
     `bobp update` is declarative, like `terraform apply`: it makes bobp-shipped files match the package and keeps project memory.
 
@@ -27,7 +27,7 @@ TLDR:
 | `bobp chat "<msg>" --persona X --cmd Y --to Z` | Append short structured messages to `agents/CHAT.md` | `agents/CHAT.md`, `agents/CHAT.diagram.md` |
 | `bobp chat-diagram [--include-builds]` | Render `agents/CHAT.md` as a Mermaid sequence diagram, for humans following the conversation flow | `agents/CHAT.diagram.md` |
 | `bobp merge [PATH] [--dry-run] [--order auto\|asc\|desc] [--backup]` | Resolve Git conflict markers and order timestamped Markdown docs (`CHAT.md`, `LESSONS.md`, `DECISIONS.md`, ADRs); also supports opt-in `--git-driver BASE OURS THEIRS` | Target file (or `OURS` in driver mode; optional `<path>.bak` with `--backup`) |
-| `bobp make [-v/-vv/-vvv] <target>` | Run this project's own `make <target>`, capturing build/test output and posting build status | `build/build.out`, `agents/CHAT.md` |
+| `bobp make [-v/-vv/-vvv] [-p PERSONA] <target>` / `--tail [N]` / `--grep PAT` | Run this project's own `make <target>` with per-persona capture, or inspect the last captured log (never touches `CHAT.md`) | `agents/<persona>/build.out` or `build/build.out` |
 | `bobp update [--dry-run] <target>` | Make everything bobp ships match the installed version (`+` add, `~` change, `-` destroy); `--dry-run` is the plan. Overwrites local edits to shipped files | `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `agents/templates/`, `agents/docs/`, `agents/bob/HELP.md`, trace rules, `agents/.bobp-inventory`; creates missing memory files and `agents/PROJECT.md` |
 | `bobp pull [--dry-run] <src>` | Pull owned skill, subagent, root `AGENTS.md`, and template updates from a peer project into this one | Existing owned files under `.agents/skills/`, `.claude/agents/`, `.codex/agents/`, `.gemini/agents/`, root `AGENTS.md`, and `agents/templates/` |
 | `bobp clean [--dry-run] --yes` | Reset persona state files and `CHAT.md` (requires `--yes`; exits `2` without it; leaves skills and subagents intact) | `agents/*/state.md`, `agents/CHAT.md`, `agents/CHAT.diagram.md` |
@@ -37,10 +37,10 @@ TLDR:
 ## General Rules
 
 - Always go through the `bobp` subcommand. Never call `python -m bobp.tools.<module>` or reach into the package internals directly — the subcommand is the stable interface.
-- Do not pipe or redirect `bobp make` output into the conversation. It exists to keep full logs in `build/build.out`.
-- Inspect `build/build.out` only when the tail or exit code is not enough.
+- Do not pipe or redirect `bobp make` output into the conversation. It exists to keep full logs in `agents/<persona>/build.out` (with `-p/--persona`) or `build/build.out`.
+- Inspect captured logs with `bobp make [-p PERSONA] --tail [N]` or `--grep PATTERN` when the 10-line tail or exit code is not enough.
 - Keep chat messages under 256 characters. For longer status, write a Markdown summary file and chat the path plus a short summary.
-- Consecutive `bobp make` build-status messages replace the previous build entry instead of appending, so routine build/test runs do not fill `agents/CHAT.md`.
+- `bobp make` never posts to `agents/CHAT.md` or `agents/CHAT.diagram.md`; `agents/*/build.out` is ignored by Git (`.gitignore`) and un-ignored for `rg`/`fd`-backed search tools (root `.ignore`).
 - `bobp update` never changes `state.md`, `CHAT.md`, chat archives, lessons, memory, `PROJECT.md`, or skills and subagents with names bobp does not ship.
 
 ## bobp chat
@@ -52,7 +52,7 @@ bobp chat "Fixed parser bug" --persona Neo --cmd "swe fix" --to Trin
 Notes:
 - `--cmd` is auto-prefixed with `*` when missing.
 - `--to` defaults to `all`; pass it multiple times for multiple recipients.
-- When `--persona make` and `--cmd build`, `bobp chat` overwrites the final chat entry if that entry is also a build message (this is what `bobp make` relies on to avoid flooding CHAT.md with routine build noise).
+- All chat entries append cleanly; `bobp make` no longer posts or replaces build-status entries in `agents/CHAT.md`.
 - Every successful post regenerates `agents/CHAT.diagram.md` as a best-effort side effect (a rendering failure prints a warning but never blocks the chat post).
 - Concurrent callers coordinate via stdlib-only Drop-and-Drain leader election: each caller drops an atomic timestamped `.msg` file into `agents/.chat-inbox/` and attempts a non-blocking `fcntl.flock(LOCK_EX | LOCK_NB)` on `agents/CHAT.md`. Losers exit `0` immediately; the single elected leader drains all pending `.msg` files in timestamp order, regenerates `agents/CHAT.diagram.md` once for the batch, removes the empty `.chat-inbox/` directory, and re-checks after unlock (zero stale locks, zero polling/watcher).
 
@@ -90,19 +90,20 @@ See the `make` skill for the full contract. Short version: this project owns its
 `make <target>` in it, captured:
 
 ```bash
-bobp make test
-bobp make -vv test
+bobp make -p neo test
+bobp make -p neo -vv test
 bobp make -vvv tldr
 ```
 
-Verbosity (the flag comes *before* the target):
-- *(none)*: quiet, full log in `build/build.out`
+Verbosity (wrapper flags come *before* the target):
+- *(none)*: quiet, full log in `agents/<persona>/build.out` (or `build/build.out` when `-p/--persona` is omitted)
 - `-v`: stderr
 - `-vv`: stderr plus filtered failure lines
 - `-vvv`: full stdout and stderr
 
-After a run, use:
+After a run, inspect without re-running `make`:
 
 ```bash
-tail -20 build/build.out
+bobp make -p neo --tail 30
+bobp make -p neo --grep "error|fail" -i -C 2
 ```

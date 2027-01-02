@@ -1,6 +1,8 @@
 # Agent State
 
 ## Context
+- EE-7.2 (`*ora groom`, 2027-01-02): recorded `ADR-EE-1`..`7` in `docs/DECISIONS.md` (updated `ADR-ECLI-1`..`4` statuses; added non-ADR ref to 2027-01-01 `security-scan-secrets` Mechanism); rewrote `bobp/templates/agents/docs/PERSONA_EVALUATION.md` for `evals-evolve` (exact flags, fixed Gemini default `default`, rule-table schema, `uvx` pinning/offline, exit `0`/`1`/`2`, `schema_version: 2`, `OQ-6` Option B `--suite-dir`, live preflight checks incl. `Note-1` & Codex/Gemini limits, honest `permissions.deny` defense-in-depth note); synced via `uv run bobp update .` + `uv run bobp diff .` exit `0`; updated `agents/PROJECT.md`, `docs/sprints/ARCH_EVALS_EVOLVE.md` (`Report --> Trace` DAG edge, `N3`, `OQ-6` Option B, `OQ-1`..`6` confirmed, `D3`, Gemini default), and `docs/sprints/USER_STORIES_EVALS_EVOLVE.md` (`G2-P8` + `:103` `N3`). Verified: 0 `RUBRIC-` blocks, `CR=0`, `bobp make lint` `96/96 PASS` (`agents/*.diagram.md`), direct `validate.mjs` on `ARCH_EVALS_EVOLVE.md` `2/2 PASS`, `rubric DECISION: WHY=PASS OPTS=PASS CONS=PASS STATE=PASS`, `rubric SDLC: TRUE=PASS WHOLE=PASS CLEAN=PASS CLASS=PASS CHECK=PASS GAPS=PASS`. Report: `agents/oracle/EE-7.2-groom.md`.
+- EE-6.1 D3 Anti-Loop `*ora ask` consult (2027-01-02, read-only): no prior Bandit `-x` or `bobp make` 10-line truncation incident in `docs/LESSONS.md`/`agents/oracle/*` (nearest: `SEC-005` `O_NOFOLLOW | O_NONBLOCK` safe reads, `SEC-019` tool lookup, `make.py` memory tail note). Verified `bandit==1.9.2` `manager.py:216-221,381-385,407-413` turns bare `.venv` into `.venv/*`, failing against `os.walk(".")`'s `./` (POSIX) / `.\` (Win). Verified `bobp/tools/make.py:249-266` appends a repeated 10-line tail even with `-vvv`, breaking `_extract_json_dict_loose` (`scoring.py:766-778`). Recommended `./` (POSIX:44) & `.\` (Win:38) `-x` prefixes in `workspace_Makefile.in` plus optional `BANDIT_OUT` `-o` file (pre-unlinked, read via `read_regular_strict`, stdout fallback only when absent); Option 2 (`read_regular_strict` on `build/build.out` in `bob` mode) as `scoring.py`-only fallback; reject `-vvv`.
 - chat-diagram redesign grooming (`*ora groom`, 2027-01-01): updated skills `bob-tools` (stale date-Note wording -> Markdown date headings; recorded limits: active board only, backlog-ID mention becomes summary), `sprint` (line ~327: phase markers only needed for phase sections), `chat` (handoff-closed diagram), each with its packaged `.txt` copy. README, BOB_PROTOCOL, WALKTHROUGH, SHORTHAND_GUIDE, doc skill, docs/ needed no change. `bobp make test-q`: 551 passed. Not committed.
 - ECLI-2.2 (`*ora record` / project facts, 2026-12-20): aligned `agents/PROJECT.md` and `docs/DECISIONS.md` with the zero-extra CLI harness runner (`bobp/eval/`, `docs/sprints/ARCH_EVAL_CLI.md`). Did not touch `bobp/templates/`, `bobp/eval/`, `tests/`, `docs/SDLC.md`, `agents/tasks/`, or `task.md`; no tests, commits, or pushes.
   - Verified live `uv run bobp eval {setup,prepare,run,score,report} --help`, `pyproject.toml`, `Makefile`, `uv.lock` (11 packages), `bobp/eval/checks.py` relocated helpers (`EvalError`, `sha256_text`, `canonical_json`, `load_json_strict`, `validate_path_chain`), and `bobp/eval/workspace.py` (`build_harness_argv()`, stdin prompts).
@@ -38,11 +40,12 @@
 - Mirrors: live files must match `bobp/templates/` (skills are `SKILL.md.txt`; root rules live in `bobp/templates/root/`). `docs/SDLC.md` is owned by Tank.
 
 ## Current Task
-GROOM-1 complete on 2027-01-01. The documentation inventory, evidence, corrections and gate are in [the groom report](groom-2027-01-01.md). Checked 66 documents. Tank completed the SDLC correction in GROOM-3. The live chat remains active.
+EE-7.2 complete (2027-01-02). Groom report saved at [EE-7.2-groom.md](EE-7.2-groom.md); handed off to Smith (`*user test EE-7.3`).
 
 ## Next Steps
-1. Morpheus reviews GROOM-2 independently. Apply any documented corrections to the report or its sources.
-2. Mouse reconciles the task board following review.
+1. Smith runs `EE-7.3` (`*user test`) end-to-end offline UX verification across `setup`/`prepare`/`run`/`score`/`report`/error paths.
+2. If authorized at sprint close, defer `*ora report` until after Cypher posts `*pm launch`.
+3. Optional Tank note: `docs/SDLC.md:226` `Last verified` may note `bobp make lint` (`96/96 PASS`).
 
 ---
-*Last updated: 2027-01-01*
+*Last updated: 2027-01-02*

@@ -1,6 +1,29 @@
 # Agent State
 
 ## Context
+- 2027-01-02 (`*devops sdlc` — `MAKE-1` `docs/SDLC.md` §§3, 7, 9 sync, `bobp 0.9.2`, uncommitted — **COMPLETE**): Docs-only sync (did NOT touch `Makefile`, `bobp/`, `tests/`, `.gitignore`, `.ignore`, `bobp/__init__.py`, or `.git/refs/t3/*`; zero commits/pushes/version bumps).
+  - Updated `docs/SDLC.md`: §3 (`MAKE-1` per-agent `agents/<persona>/build.out` with fallback `build/build.out`, memory-only `clean`/`distclean` preserving persona logs, bounded safe-I/O `--tail`/`--grep` inspection, dropped `[make]->[all] *build*` posts & `is_make_build`, `.gitignore` + root `.ignore` policy), §7 (synced `bobp chat`/`bobp make` notes), §9 (`bobp/tools/make.py` `clean`/`distclean` paragraph updated), and added `MAKE-1` Mechanism-update footer note (`Last verified` left as `EE-7.1`).
+  - Verified: `git diff --check -- docs/SDLC.md` (exit `0`), LF-only (`CR=0`).
+  - ROOT MAKE SLOT RELEASED; no Tank processes running.
+- 2027-01-02 (`EE-7.1`, Phase 7 Stage 3 Closeout Sprint `evals-evolve`, `*devops sdlc-check`, `bobp 0.9.2`, uncommitted — **PASS**): Report at `agents/tank/EE-7.1-sdlc-check.md`. No `bobp make clean` on primary checkout, no stale `dist/` deletions, no host `mise` edits, no commits/pushes/tags/version bumps, no `.git/refs/t3/*` touches.
+  - Tidied `Makefile:181` stale `(EE-1.1 adds ...)` → `(incl. --scenario/--control/--rules/--repeat/--transcript-dir/--tes-file/--skip-linters/--json-out)` (`Makefile EE-1.1: 0`).
+  - Updated `docs/SDLC.md` `Last verified` line for `EE-7.1` (retaining prior `2026-12-18` `0.7.0` line as `*Prior verified:*`).
+  - All checks exit `0`: `help`, `eval-setup` (all 8 tools available), offline `test-q` excluding pre-existing host `mise` shim test (`632 passed, 12 skipped, 1 deselected, 610 subtests passed in 67.48s`), `security-scan` (`gitleaks git` `HEAD` 138/0 leaks, unstaged 1/0 leaks, staged 0/0 leaks, `--ignore-gitleaks-allow`; `pip-audit` high PASS, 0 accepted advisories), `build` (wheel 161 entries: `eval/tasks/**/*` incl. `ledger/*`, 0 `eval_suites/`/`hidden/`/`tests/`/`node_modules`, `METADATA` `Jinja2>=3.1` + `dev` `pytest`/`build`; sdist 270 entries: 0 `eval_suites/`/`hidden/`/`node_modules`, pre-existing 40 `tests/` entries; `trace_rules.json` byte-parity), `bobp diff .` clean, `pyproject.toml`/`uv.lock` (11 pkgs, zero `evals` extra), `.gitignore` (`build/` scratch only), protected files (`bobp/__init__.py`, `_hook_layout.py`, `make.py`, `release.yml`) untouched.
+  - Documented gaps/flags: `Python`/`Makefile`/`JS` SAST GAP, untracked-file staging caveat for `gitleaks git --pre-commit`, stale `dist/bobp-0.7.{0,1}*` archives flagged before release, legacy `.gitignore:31` `!bobp/tools/persona_eval_assets/package-lock.json`, and `clean`/`lint` not run.
+  - ROOT MAKE SLOT RELEASED; no Tank processes running.
+- 2027-01-02 (`*devops sdlc` — owner-approved `security-scan-secrets` Mechanism update + `docs/SDLC.md` wording/`N3`/`D3` sync, `bobp 0.9.2`, uncommitted — **COMPLETE**): Zero `.gitleaksignore`, zero `gitleaks:allow`, zero `--no-git` in repo `Makefile`, `.git/refs/t3/*` untouched, zero commits/pushes/version bumps.
+  - `Makefile`: updated `eval-setup` help description (`claude/codex/gemini/uv/uvx/git/make/gitleaks; offline-safe, no eval extra`) and replaced `security-scan-secrets` with 3 git-aware `gitleaks git` invocations (`--log-opts=HEAD`, `--pre-commit`, `--pre-commit --staged`, all `--redact --no-banner --ignore-gitleaks-allow .`). Note: `eval:` line 181 still has `"EE-1.1 adds ..."` text (left untouched per explicit change list; tidy in `EE-7.1`).
+  - `.githooks/pre-commit`: added `--ignore-gitleaks-allow` to `exec gitleaks git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow` (executable bit preserved).
+  - `docs/SDLC.md`: synced `security-scan-secrets` scope (`HEAD` + unstaged + staged via `gitleaks git --redact --no-banner --ignore-gitleaks-allow .`, excludes unrelated branches/tags/remotes and local `refs/t3/*` checkpoints, untracked new files caught on staging/pre-commit; zero `--no-git`/`.gitleaksignore`/`gitleaks:allow`), added 2027-01-01 §6 Mechanism approval record and Mechanism-update footer (`Last verified` left for `EE-7.1`), cleaned stale `EE-1.1` pre-implementation qualifiers, updated `6 PyPI packages / 7 logical checks / 8 invocations` (`N3`), and documented `workspace_Makefile.in` `./` / `.\` Bandit `-x` prefixes + optional `BANDIT_OUT` (`D3`).
+  - Verification (all exit `0`): `uv run bobp make -vv security-scan` (`HEAD`: 138 commits / 9.41 MB / 0 leaks; unstaged: 1 commit / 281 KB / 0 leaks; staged: 0 commits / 0 leaks; `pip-audit` high PASS, 0 accepted advisories); `uv run bobp make -vv -n OS=Windows_NT LOCALAPPDATA=C:/Users/test/AppData/Local security-scan-secrets` (clean Windows `cmd.exe` dry-run); `uv run bobp make -vv help`; `test -x .githooks/pre-commit`; `git diff --check`; LF-only (`CR=0`) on all 3 files; `Makefile` `--no-git` count = `0`.
+  - ROOT MAKE SLOT RELEASED; no Tank processes running.
+- 2027-01-02 (`EE-0.1`, Phase 0 Sprint `evals-evolve`, `*devops sdlc`, `bobp 0.9.2`, uncommitted — **COMPLETE**): Owner approved Stage 1 defaults (`OQ-1`..`OQ-6`) and `docs/SDLC.md` §6 Mechanism sign-off (`"go ahead"`). Updated build/SDLC/manifest files only (zero Python edits, zero commits/pushes/version bumps, zero board checkbox edits):
+  - `docs/SDLC.md` (§§1–7, 10 + Phase 0 footer): documented `uvx` linter Mechanism (7 tools / 8 invocations, `OQ-1` pinned evaluator config + `--offline` + resolved `--version` in `cohort_id`, `unavailable`/`null` degradation, zero new deps in `pyproject.toml`/`uv.lock`, `"uvx"` in `bobp/tools/_tools.py::KNOWN_TOOLS` pending `EE-1.1`), `score.json` `schema_version: 2`, P4 `workspace_Makefile.in` `security-scan` (`gitleaks --no-git` strictly scoped to ephemeral git-less eval workspaces; repo `Makefile` stays git-aware; independent sub-targets), `OQ-5` `permissions.deny` defense-in-depth (core `bobp/tools/_hook_layout.py` unchanged; explicit not-an-OS-sandbox caveat + `0o700`/`0o600` caveat), `OQ-6` Option B packaging (`eval_suites/ledger/hidden/` repo-only outside wheel/sdist; fail closed without `--suite-dir`), `trace_rules.json` sync rule (`bobp/tools/trace_rules.json` -> `uv run bobp update .` -> `uv run bobp diff .`, citing `bobp/tools/_skill_layout.py:557`), offline `bobp make test` invariant, and 2027-01-01 §6 Mechanism approval record.
+  - `Makefile`: updated `eval-setup` and `eval` `##` help descriptions to note `uvx`/`make`/`gitleaks` (added in `EE-1.1`), offline-safe/no eval extra, and new `bobp eval` flags (`--scenario`/`--control`/`--rules`/`--repeat`/`--transcript-dir`/`--tes-file`/`--skip-linters`/`--json-out`). Left `security-scan-secrets` untouched and strictly git-aware (zero `--no-git`).
+  - `pyproject.toml`: expanded `[tool.setuptools.package-data]` `"eval/tasks/*.json"` -> `"eval/tasks/**/*"` with `OQ-6` Option B comment; kept `dependencies = ["Jinja2>=3.1"]` and `dev = ["pytest", "build"]` unchanged (no eval extra).
+  - `MANIFEST.in`: added `prune eval_suites`.
+  - Verification (all exit 0): `uv run bobp make -vv help` (both updated lines verified in `build/build.out`; editable `bobp` rebuilt cleanly); `uv run bobp make -vv eval-setup` (`claude`, `codex`, `gemini`, `uv`, `git` available); `git diff --check -- docs/SDLC.md Makefile pyproject.toml MANIFEST.in`; LF-only (`CR=0`) on all 4 files; `glob.glob('bobp/eval/tasks/**/*', recursive=True)` matches `bobp/eval/tasks/interval_merge.json`; `security-scan-secrets` has zero `--no-git`; `pyproject.toml` has `Jinja2>=3.1` and zero `evals =`.
+  - ROOT MAKE SLOT RELEASED; no Tank processes running.
 - 2027-01-01 GROOM-3. Verified the sole declared extra in `pyproject.toml:23` and legacy directory migration in `bobp/tools/_bob_manage.py:161` and its actual-run branch at line 262.
 - LATEST 2026-12-20 (`*devops sdlc` — drop `inspect-ai` / `bobp[evals]`, `bobp 0.7.1`, uncommitted — **COMPLETE**): User explicitly decided to drop `inspect-ai` and move `bobp eval` to a plain-Python CLI harness runner (`setup|prepare|run|score|report`) using existing local `claude`/`codex`/`gemini` CLI subscriptions inside `build/eval/<run>/`.
   - `pyproject.toml`: removed `evals = ["inspect-ai"]` from `[project.optional-dependencies]`. Core remains `Jinja2>=3.1` only; dev remains `["pytest", "build"]` only; `eval/tasks/*.json` kept in `[tool.setuptools.package-data]`.
@@ -143,6 +166,34 @@
 - Toolchain & gates: uv + Python 3.15 dev (`pyproject.toml` `>=3.10,<4`, `uv.lock`); `Makefile` targets (`install`, `install-evals`, `system-install`, `test`, `test-q`, `lint`, `lint-mermaid`, `build`, `clean`, `distclean`, `help`, `deploy-forgejo`, `install-hooks`, `security-scan*`, `release`). Only `.github/workflows/release.yml` runs on GitHub Releases (OIDC trusted publishing to PyPI `pypi` env, actions pinned to commit SHAs).
 
 ## Current Task
+**`*devops sdlc` `MAKE-1` `docs/SDLC.md` sync COMPLETE (100%)** on `bobp 0.9.2` (uncommitted). Root Make slot RELEASED; no active Tank processes.
+- [x] Synced `docs/SDLC.md` §§3, 7, 9 + footer note for `MAKE-1`
+- [x] Verified `git diff --check -- docs/SDLC.md` (exit `0`) and LF-only (`CR=0`)
+- [ ] Next gate: `@Trin *qa verify MAKE-1` via conductor
+
+Older entries below are history.
+**`EE-7.1` PASS (100%)** on `bobp 0.9.2` (uncommitted Sprint `evals-evolve`, Phase 7 Stage 3 Closeout). Root Make slot RELEASED; no active Tank processes.
+- [x] Tidied `Makefile:181` stale `(EE-1.1 adds ...)` help text
+- [x] Verified full repo conformance (`pyproject.toml`/`uv.lock`, `Makefile` vs §3, `help`, `eval-setup`, offline `test-q`, `security-scan`, `build` + `OQ-6` Option B wheel/sdist audit, `bobp diff .`, `trace_rules.json` byte-parity, `.gitignore`/scratch, protected files)
+- [x] Wrote `agents/tank/EE-7.1-sdlc-check.md` and updated `docs/SDLC.md` `Last verified` line
+- [ ] Next gate: `EE-7.2` (`@Oracle *ora groom EE-7.2`) via conductor
+
+Older entries below are history.
+**`*devops sdlc` `security-scan-secrets` Mechanism update COMPLETE (100%)** on `bobp 0.9.2` (uncommitted). Root Make slot RELEASED; no active Tank processes.
+- [x] `Makefile` (`eval-setup` help + `security-scan-secrets` 3x `gitleaks git --redact --no-banner --ignore-gitleaks-allow .`)
+- [x] `.githooks/pre-commit` (`--ignore-gitleaks-allow`, executable bit preserved)
+- [x] `docs/SDLC.md` (`security-scan-secrets` scope, §6 record, `EE-1.1` wording cleanup, `N3` 6 pkgs/7 checks/8 invocations, `D3` `workspace_Makefile.in` `./`/`.\\` + `BANDIT_OUT`; `Last verified` left for `EE-7.1`)
+- [x] Verified: `security-scan` (exit `0`), Windows `make -n` (exit `0`), `help` (exit `0`), `test -x .githooks/pre-commit` (exit `0`), `CR=0`, `diff --check` clean
+
+Older entries below are history.
+**`EE-0.1` COMPLETE (100%)** on `bobp 0.9.2` (uncommitted Sprint `evals-evolve`, Phase 0). Root Make slot RELEASED; no active Tank processes.
+- [x] Updated `docs/SDLC.md` (§§1–7, 10 + Phase 0 footer) covering all 5 `ARCH_EVALS_EVOLVE.md` §7 items, Switch Check #10, and `OQ-1`/`OQ-5`/`OQ-6`
+- [x] Updated `Makefile` (`eval-setup` and `eval` help lines; `security-scan-secrets` untouched with zero `--no-git`)
+- [x] Updated `pyproject.toml` (`package-data` `"eval/tasks/**/*"`; `Jinja2>=3.1` + `pytest`/`build` only) and `MANIFEST.in` (`prune eval_suites`)
+- [x] Verified `uv run bobp make -vv help`, `uv run bobp make -vv eval-setup`, `git diff --check`, LF-only (`CR=0`), and invariants
+- [ ] Next gate: `EE-1.1` (`@Neo *swe impl EE-1.1`) via conductor
+
+Older entries below are history.
 GROOM-3 complete. Updated SDLC sections 1, 4, 5 and 9. Checked documentation changes with `git diff --check -- docs/SDLC.md`.
 Status: **`*devops sdlc` drop `inspect-ai` / `bobp[evals]` COMPLETE (100%)** on `bobp 0.7.1` (uncommitted). Root Make slot RELEASED; no active Tank processes.
 - [x] Removed `evals = ["inspect-ai"]` from `pyproject.toml` (retained `Jinja2>=3.1`, dev `pytest`/`build`, `eval/tasks/*.json`)
@@ -193,6 +244,24 @@ EVAL-L capability investigation complete (100%); genuine checker validation bloc
 **Status:** `*devops deploy` `v0.7.0` released on GitHub from `32e893f` (`https://github.com/drusifer/bob_protocol/releases/tag/v0.7.0`). Actions run `50398511890` (`https://github.com/drusifer/bob_protocol/actions/runs/50398511890`): `build` **success**, `publish` **waiting** for owner approval in the GitHub `pypi` environment.
 
 ## Next Steps
+LATEST (`MAKE-1` `docs/SDLC.md` sync complete; handing off to Trin via conductor):
+1. Trin runs `*qa verify MAKE-1`.
+2. After `MAKE-1` passes QA/security/review, wait for owner direction on any commit/push/release or stale `dist/bobp-0.7.{0,1}*` / `.gitignore:31` housekeeping.
+
+LATEST (`EE-7.1` PASS; handing off to `EE-7.2` Oracle via conductor):
+1. Oracle runs `EE-7.2` (`*ora groom`, applying `SDLC` rubric to updated `docs/SDLC.md`, recording `ADR-EE-1`..`7`, grooming docs).
+2. Flagged for release housekeeping (do not delete without owner instruction): stale `dist/bobp-0.7.{0,1}*` archives and harmless legacy `.gitignore:31` `!bobp/tools/persona_eval_assets/package-lock.json`.
+3. No commit, push, version bump, tag, or release without explicit owner authorization.
+
+LATEST (`security-scan-secrets` Mechanism update complete; awaiting `EE-7.1` sprint-close `sdlc-check` after Phase 6):
+1. On `EE-7.1`, run sprint-close conformance check, update `Last verified` footer in `docs/SDLC.md`, and optionally tidy `"EE-1.1 adds ..."` on `Makefile` line 181 (`eval:` help line).
+2. No commit, push, version bump, tag, or release without explicit owner authorization.
+
+LATEST (`EE-0.1` complete; handing off to `EE-1.1` Neo via conductor):
+1. Neo executes `EE-1.1` (Python edits including `bobp/tools/_tools.py::KNOWN_TOOLS` `"uvx"`, `eval-setup` probes for `uvx`/`make`/`gitleaks`, `bobp/eval/` modules, `workspace_Makefile.in`, `eval_suites/ledger/hidden/`, and `bobp/tools/trace_rules.json` + `uv run bobp update .` + `uv run bobp diff .`).
+2. At Phase 1/closeout (`sdlc-check`), verify `bobp make build` wheel/sdist contain `eval/tasks/**/*` (incl. `interval_merge.json` + `ledger/*`) and zero `eval_suites/` or `hidden/` entries (`OQ-6` Option B), run `bobp make test` (offline) + `bobp make security-scan`, and tighten the `"in EE-1.1"` wording in `Makefile`/`docs/SDLC.md` once landed.
+3. No commit, push, version bump, tag, or release without explicit owner authorization.
+
 2027-01-01: Oracle incorporates GROOM-3 in GROOM-1, then Morpheus reviews GROOM-2. No Tank action pending for this groom.
 LATEST (drop `inspect-ai` complete; handing back to conductor for Neo's plain-Python `bobp/eval/` replacement):
 1. Neo replaces `bobp/eval/` and its tests with the plain-Python CLI harness runner (`setup|prepare|run|score|report`).

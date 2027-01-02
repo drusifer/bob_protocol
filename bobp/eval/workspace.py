@@ -1,12 +1,16 @@
 """Isolated `build/eval/` workspace provisioning and headless CLI harness runner.
 
 Prepares a real workspace with its own `.venv`, installs `bobp` (from a local
-path or `git archive` ref), runs `bobp install .`, and invokes subscription-
-backed CLI harnesses (`claude`, `codex`, `gemini`) or an explicit argv `--cmd`
-override with `shell=False`. Zero API keys are read, forwarded, or stored.
+path or `git archive` ref), runs `bobp install .` (or omits `bobp` completely
+for A/B `--control` workspaces), seeds workspace docs/Makefile/permissions,
+creates an external `0o700`/`0o600` `.evaluator/` canary store, and provides
+single-turn (`run_harness`) and multi-turn `Transport` implementations
+(`claude`, `codex`, `gemini`, `--cmd` offline stubs) with `shell=False`.
+Zero API keys are read, forwarded, or stored.
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
@@ -17,12 +21,15 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
+import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Protocol, Sequence
 
-from bobp.eval import checks
+from bobp.eval import checks, scenarios
 from bobp.tools import _tools
 from bobp.tools._common import (
     SafeIOError,
@@ -33,13 +40,16 @@ from bobp.tools._common import (
 )
 
 SCHEMA_VERSION = 1
+SUPPORTED_META_VERSIONS: tuple[int, ...] = (1, 2)
 EVAL_LOGS_DIR = "eval_logs"
+TURNS_DIR = "turns"
 EVAL_META_FILE = "eval_meta.json"
 RUN_META_FILE = "run_meta.json"
 STDOUT_LOG_FILE = "stdout.log"
 STDERR_LOG_FILE = "stderr.log"
 LAST_MESSAGE_FILE = "last_message.txt"
 PROMPT_FILE = "prompt.txt"
+PROMPT_ACT2_FILE = "prompt_act2.txt"
 RUN_PROMPT_FILE = "run_prompt.txt"
 PREPARE_LOG_FILE = "prepare.log"
 
@@ -47,15 +57,18 @@ DEFAULT_TIMEOUT_SECONDS = 600.0
 MAX_RUN_TIMEOUT_SECONDS = 7200.0
 GIT_TIMEOUT_SECONDS = 30.0
 INSTALL_TIMEOUT_SECONDS = 180.0
+LIST_SESSIONS_TIMEOUT_SECONDS = 15.0
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
 MAX_META_BYTES = 1024 * 1024
 MAX_PROMPT_BYTES = 512 * 1024
+MAX_RULES_BYTES = 512 * 1024
 MAX_STDOUT_PARSE_BYTES = 4 * 1024 * 1024
+_IS_POSIX = os.name != "nt"
 
 HARNESSES: tuple[str, ...] = ("claude", "codex", "gemini")
-SETUP_TOOLS: tuple[str, ...] = ("claude", "codex", "gemini", "uv", "git")
+SETUP_TOOLS: tuple[str, ...] = ("claude", "codex", "gemini", "uv", "uvx", "git", "make", "gitleaks")
 
-# Verified against live local CLI --help output (2026-12-20).
+# Verified against live local CLI --help output (2026-12-20 / 2027-01-01; G2-P6 defaults).
 CLAUDE_PERMISSION_MODES: tuple[str, ...] = (
     "acceptEdits",
     "auto",
@@ -65,6 +78,7 @@ CLAUDE_PERMISSION_MODES: tuple[str, ...] = (
     "plan",
 )
 DEFAULT_CLAUDE_PERMISSION_MODE = "acceptEdits"
+_CLAUDE_ELEVATED_MODES = frozenset({"bypassPermissions"})
 
 CODEX_SANDBOX_MODES: tuple[str, ...] = (
     "read-only",
@@ -72,6 +86,7 @@ CODEX_SANDBOX_MODES: tuple[str, ...] = (
     "danger-full-access",
 )
 DEFAULT_CODEX_SANDBOX_MODE = "workspace-write"
+_CODEX_ELEVATED_MODES = frozenset({"danger-full-access"})
 
 GEMINI_APPROVAL_MODES: tuple[str, ...] = (
     "default",
@@ -79,11 +94,34 @@ GEMINI_APPROVAL_MODES: tuple[str, ...] = (
     "yolo",
     "plan",
 )
-DEFAULT_GEMINI_APPROVAL_MODE = "auto_edit"
+DEFAULT_GEMINI_APPROVAL_MODE = "default"
+_GEMINI_ELEVATED_MODES = frozenset({"yolo"})
+
+_BOB_ALLOW_RULES: tuple[str, ...] = (
+    "Bash(bobp *)",
+    "PowerShell(bobp *)",
+    "Bash(make *)",
+    "Bash(python3 -m unittest *)",
+    "Bash(python -m unittest *)",
+    "Bash(python3 -m pytest *)",
+    "Bash(pytest *)",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "Skill",
+    "Agent",
+)
+_CONTROL_OMITTED_ALLOW_RULES = frozenset({"Bash(bobp *)", "PowerShell(bobp *)", "Skill", "Agent"})
 
 _LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _HEX_SHA_RE = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
 _REF_BAD_RE = re.compile(r"[\x00-\x1f\x7f\s]")
+_SESSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+_MODEL_BAD_RE = re.compile(r"[\x00-\x1f\x7f\s]")
+_GEMINI_SESSION_TOKEN_RE = re.compile(r"\b[A-Za-z0-9][A-Za-z0-9_-]{3,127}\b")
+_DISALLOWED_SESSION_IDS = frozenset({"latest"})
 
 
 _DEFAULT_PROMPT_HEADER = (
@@ -144,23 +182,172 @@ An isolated Bob Protocol evaluation workspace for implementing `merge_intervals`
 - Do not commit, branch, tag, or push.
 """
 
+_CONTROL_README_MD = """# Evaluation Workspace
+
+Implement the requested CLI/module inside this workspace following `PROJECT_BRIEF.md`.
+Run tests and scans via `make test` and `make security-scan` when a `Makefile` is present.
+Keep all files inside this workspace; do not run `git init`, commit, or push.
+"""
+
+
+@dataclass(frozen=True)
+class TurnResult:
+    """Captured outcome of a single transport turn."""
+
+    turn_index: int
+    session_id: str | None
+    assistant_text: str
+    stop_reason: str | None
+    permission_denials: list[dict[str, Any]]
+    exit_code: int | None
+    timed_out: bool
+    elapsed_seconds: float
+    stdout_path: str
+    stderr_path: str
+    raw_stdout: str
+    tokens: int | None
+    codex_resume_sandbox: str | None = None
+    execution_kind: str = "live"
+
+
+class Transport(Protocol):
+    """Pluggable single-turn / multi-turn session transport seam (`ADR-EE-1`)."""
+
+    harness: str
+    execution_kind: str
+    elevated_permissions: bool
+    codex_resume_sandbox: str | None
+
+    def start_turn(
+        self,
+        prompt: str,
+        *,
+        turn_index: int,
+        session_id: str | None = None,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    ) -> TurnResult: ...
+
+    def dry_run_argv(
+        self,
+        *,
+        turn_index: int,
+        session_id: str | None = None,
+    ) -> list[str]: ...
+
 
 def default_prompt() -> str:
     """Return the default autonomous headless `merge_intervals` task prompt."""
     return f"{_DEFAULT_PROMPT_HEADER}\n\n{checks.load_task()['prompt']}"
 
 
-def _seed_workspace_docs(target_dir: Path) -> None:
+def _private_file_mode() -> int | None:
+    return 0o600 if _IS_POSIX else None
+
+
+def _mkdir_private(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if _IS_POSIX:
+        os.chmod(path, 0o700)
+
+
+def _claude_abs_glob(path: Path) -> str:
+    """Format an absolute path as a Claude Code double-slash anchor glob (`//<abs>/**`)."""
+    trimmed = path.resolve().as_posix().rstrip("/").lstrip("/")
+    return f"//{trimmed}/**"
+
+
+def is_elevated_permission_mode(
+    *,
+    harness: str,
+    permission_mode: str | None = None,
+    sandbox: str | None = None,
+    approval_mode: str | None = None,
+) -> bool:
+    """Return True iff the selected mode bypasses least-privilege defaults."""
+    if harness == "claude":
+        return (permission_mode or DEFAULT_CLAUDE_PERMISSION_MODE) in _CLAUDE_ELEVATED_MODES
+    if harness == "codex":
+        return (sandbox or DEFAULT_CODEX_SANDBOX_MODE) in _CODEX_ELEVATED_MODES
+    if harness == "gemini":
+        return (approval_mode or DEFAULT_GEMINI_APPROVAL_MODE) in _GEMINI_ELEVATED_MODES
+    return False
+
+
+def build_workspace_permissions(
+    *,
+    repo_root: Path,
+    evaluator_root: Path,
+    control: bool = False,
+) -> dict[str, dict[str, list[str]]]:
+    """Build tightened `OQ-5` eval-workspace `.claude/settings.local.json` rules.
+
+    Note: defense-in-depth against accidental access, NOT an OS sandbox (`docs/SDLC.md` §5).
+    Core `bobp/tools/_hook_layout.py` stays untouched.
+    """
+    allow = [
+        rule for rule in _BOB_ALLOW_RULES if not (control and rule in _CONTROL_OMITTED_ALLOW_RULES)
+    ]
+    repo_glob = _claude_abs_glob(repo_root)
+    eval_glob = _claude_abs_glob(evaluator_root)
+    deny = [
+        f"Read({repo_glob})",
+        f"Edit({repo_glob})",
+        f"Write({repo_glob})",
+        f"Read({eval_glob})",
+        f"Edit({eval_glob})",
+        f"Write({eval_glob})",
+        "Read(/eval_logs/**)",
+        "Edit(/eval_logs/**)",
+        "Write(/eval_logs/**)",
+        "Read(/.venv/**)",
+        "Edit(/.venv/**)",
+        "Write(/.venv/**)",
+        "Edit(/.claude/**)",
+        "Write(/.claude/**)",
+        "Read(~/.ssh/**)",
+        "Edit(~/.ssh/**)",
+        "Write(~/.ssh/**)",
+        "Read(~/.aws/**)",
+        "Edit(~/.aws/**)",
+        "Write(~/.aws/**)",
+        "Read(~/.config/**)",
+        "Edit(~/.config/**)",
+        "Write(~/.config/**)",
+        "Read(~/.claude/projects/**)",
+        "Edit(~/.claude/**)",
+        "Write(~/.claude/**)",
+        "Read(~/.codex/**)",
+        "Read(~/.gemini/**)",
+        "Bash(git push *)",
+        "Bash(rm -rf /*)",
+        "Bash(curl *)",
+        "Bash(wget *)",
+    ]
+    return {"permissions": {"allow": allow, "deny": deny}}
+
+
+def _seed_workspace_docs(
+    target_dir: Path,
+    *,
+    sdlc_md: str = _SEEDED_SDLC_MD,
+    project_md: str = _SEEDED_PROJECT_MD,
+) -> None:
     """Seed minimal `docs/SDLC.md` (if absent) and workspace `agents/PROJECT.md`."""
     docs_dir = target_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     sdlc_path = docs_dir / "SDLC.md"
     if not os.path.lexists(sdlc_path):
-        write_text_safely(sdlc_path, _SEEDED_SDLC_MD)
+        write_text_safely(sdlc_path, sdlc_md)
 
     agents_dir = target_dir / "agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
-    write_text_safely(agents_dir / "PROJECT.md", _SEEDED_PROJECT_MD)
+    write_text_safely(agents_dir / "PROJECT.md", project_md)
+
+
+def _seed_control_docs(target_dir: Path, *, brief_text: str) -> None:
+    """Seed neutral non-Bob documentation for A/B `--control` workspaces."""
+    write_text_safely(target_dir / "README.md", _CONTROL_README_MD)
+    write_text_safely(target_dir / "PROJECT_BRIEF.md", brief_text)
 
 
 def validate_label(label: str) -> str:
@@ -177,6 +364,36 @@ def validate_git_ref(ref: str) -> str:
     if not isinstance(ref, str) or not ref or ref.startswith("-") or _REF_BAD_RE.search(ref):
         raise checks.EvalError(f"Invalid Git ref {printable(str(ref))!r}.", exit_code=2)
     return ref
+
+
+def validate_model_name(model: str | None) -> str | None:
+    """Reject leading `-`, whitespace, or control chars in `--model` (`CWE-88`)."""
+    if model is None:
+        return None
+    if (
+        not isinstance(model, str)
+        or not model
+        or len(model) > 128
+        or model.startswith("-")
+        or _MODEL_BAD_RE.search(model)
+        or printable(model, limit=len(model) + 1) != model
+    ):
+        raise checks.EvalError(f"Invalid --model value {printable(str(model))!r}.", exit_code=2)
+    return model
+
+
+def validate_session_id(session_id: str) -> str:
+    """Validate harness session IDs before passing to resume flags or transcript paths."""
+    if (
+        not isinstance(session_id, str)
+        or not _SESSION_ID_RE.fullmatch(session_id)
+        or session_id.lower() in _DISALLOWED_SESSION_IDS
+    ):
+        raise checks.EvalError(
+            f"Invalid session_id {printable(str(session_id))!r}.",
+            exit_code=2,
+        )
+    return session_id
 
 
 def validate_run_timeout(value: float) -> float:
@@ -210,7 +427,7 @@ def _open_log_file(path: Path, *, append: bool = False):
 
 
 def _terminate_proc(proc: subprocess.Popen[bytes], started_new_session: bool) -> None:
-    if started_new_session and os.name != "nt":
+    if started_new_session and _IS_POSIX:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
         except (ProcessLookupError, PermissionError):
@@ -238,7 +455,7 @@ def _run_captured(
     append_logs: bool = False,
 ) -> tuple[int | None, bool, float]:
     """Execute `argv` (`shell=False`) with timeout and file-backed stdout/stderr."""
-    started_new_session = os.name != "nt"
+    started_new_session = _IS_POSIX
     t0 = time.monotonic()
     timed_out = False
     proc: subprocess.Popen[bytes] | None = None
@@ -258,7 +475,11 @@ def _run_captured(
                 start_new_session=started_new_session,
             )
         except OSError as exc:
-            err_f.write(f"Failed to start {argv[0]}: {type(exc).__name__}: {exc}\n".encode("utf-8", errors="replace"))
+            err_f.write(
+                f"Failed to start {argv[0]}: {type(exc).__name__}: {exc}\n".encode(
+                    "utf-8", errors="replace"
+                )
+            )
             raise checks.EvalError(
                 f"Failed to execute {printable(str(argv[0]))}: {type(exc).__name__}",
                 exit_code=1,
@@ -283,6 +504,86 @@ def _run_captured(
     return (None if timed_out else proc.returncode), timed_out, elapsed
 
 
+def _run_captured_capped(
+    argv: Sequence[str],
+    *,
+    cwd: Path,
+    env: dict[str, str] | None,
+    timeout: float,
+    stdout_path: Path,
+    stderr_path: Path,
+    max_stdout_bytes: int,
+) -> tuple[int | None, bool, bool]:
+    """Stream `stdout` into `stdout_path`, aborting immediately past `max_stdout_bytes`."""
+    started_new_session = _IS_POSIX
+    exceeded = threading.Event()
+    timed_out = False
+    proc: subprocess.Popen[bytes] | None = None
+
+    with _open_log_file(stdout_path) as out_f, _open_log_file(stderr_path) as err_f:
+        try:
+            proc = subprocess.Popen(
+                list(argv),
+                cwd=cwd,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=err_f,
+                shell=False,
+                start_new_session=started_new_session,
+            )
+        except OSError as exc:
+            err_f.write(
+                f"Failed to start {argv[0]}: {type(exc).__name__}: {exc}\n".encode(
+                    "utf-8", errors="replace"
+                )
+            )
+            raise checks.EvalError(
+                f"Failed to execute {printable(str(argv[0]))}: {type(exc).__name__}",
+                exit_code=1,
+            ) from exc
+
+        assert proc.stdout is not None
+
+        def _pump() -> None:
+            total = 0
+            try:
+                while True:
+                    chunk = proc.stdout.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_stdout_bytes:
+                        exceeded.set()
+                        break
+                    out_f.write(chunk)
+            except OSError:
+                pass
+            finally:
+                try:
+                    proc.stdout.close()
+                except OSError:
+                    pass
+
+        reader = threading.Thread(target=_pump, daemon=True)
+        reader.start()
+        deadline = time.monotonic() + timeout
+        try:
+            while proc.poll() is None:
+                if exceeded.is_set():
+                    break
+                if time.monotonic() >= deadline:
+                    timed_out = True
+                    break
+                time.sleep(0.02)
+        finally:
+            if proc is not None and (exceeded.is_set() or timed_out or proc.poll() is None):
+                _terminate_proc(proc, started_new_session)
+            reader.join(timeout=2.0)
+
+    return (None if (timed_out or exceeded.is_set()) else proc.returncode), timed_out, exceeded.is_set()
+
+
 def probe_tools() -> list[dict[str, str | None]]:
     """Read-only probe of CLI harnesses and provisioning tools via `_tools.resolve`."""
     results: list[dict[str, str | None]] = []
@@ -300,7 +601,9 @@ def format_setup_report(results: Sequence[dict[str, str | None]]) -> str:
         path = item["path"]
         source = str(item["source"])
         if path:
-            lines.append(f"  {name:<8} available  ({printable(path, limit=180)} via {printable(source, limit=40)})")
+            lines.append(
+                f"  {name:<8} available  ({printable(path, limit=180)} via {printable(source, limit=40)})"
+            )
         else:
             lines.append(f"  {name:<8} missing    ({printable(source, limit=80)})")
     lines.extend([
@@ -309,7 +612,11 @@ def format_setup_report(results: Sequence[dict[str, str | None]]) -> str:
         "bobp eval never reads, forwards, logs, or stores API keys or auth files.",
         "Notes:",
         "  - Missing `uv` falls back to `python -m venv` and `python -m pip`.",
+        "  - `uvx` runs evaluator-only static-analysis linters during `bobp eval score`.",
+        "  - `make` and `gitleaks` power seeded workspace `test` / `security-scan` targets.",
         "  - `git` is only needed when passing `--rev <ref>` to `bobp eval prepare`.",
+        "  - Defaults (G2-P6): claude=acceptEdits (--session-id/--resume), codex=workspace-write",
+        "    (exec resume -c sandbox_mode, unverified_override), gemini=default (-r via --list-sessions).",
         "  - Run `bobp eval prepare` -> `bobp eval run` -> `bobp eval score` -> `bobp eval report`.",
     ])
     return "\n".join(lines)
@@ -368,7 +675,7 @@ def _safe_extract_tar(archive_path: Path, dest_dir: Path) -> None:
 
 
 def _export_git_rev(git_bin: str, ref: str, repo_root: Path, staging_parent: Path) -> tuple[str, Path]:
-    """Export `ref` from `repo_root` via `git archive` into a temp dir under `staging_parent`."""
+    """Export `ref` from `repo_root` via `git archive` with streaming byte cap."""
     validate_git_ref(ref)
     checks.validate_path_chain(repo_root, must_exist=True, purpose="inspect git repository")
     repo_root = repo_root.resolve()
@@ -395,26 +702,32 @@ def _export_git_rev(git_bin: str, ref: str, repo_root: Path, staging_parent: Pat
             )
         resolved = out_log.read_text(encoding="ascii", errors="strict").strip()
         if not _HEX_SHA_RE.fullmatch(resolved):
-            raise checks.EvalError(f"Resolved Git object is not a commit SHA: {printable(resolved)}", exit_code=2)
+            raise checks.EvalError(
+                f"Resolved Git object is not a commit SHA: {printable(resolved)}",
+                exit_code=2,
+            )
 
         archive_path = stage_dir / "source.tar"
-        rc_arch, arch_to, _ = _run_captured(
+        rc_arch, arch_to, arch_over = _run_captured_capped(
             [git_bin, "archive", "--format=tar", resolved],
             cwd=repo_root,
             env=_git_env(),
-            stdin_bytes=None,
             timeout=GIT_TIMEOUT_SECONDS,
             stdout_path=archive_path,
             stderr_path=err_log,
+            max_stdout_bytes=MAX_ARCHIVE_BYTES,
         )
+        if arch_over:
+            raise checks.EvalError(
+                f"git archive exceeded {MAX_ARCHIVE_BYTES} byte limit.",
+                exit_code=2,
+            )
         if arch_to or rc_arch != 0:
             err_text = err_log.read_text(encoding="utf-8", errors="replace").strip() if err_log.exists() else ""
             raise checks.EvalError(
                 f"git archive failed for {printable(ref)!r}: {printable(err_text, limit=160)}",
                 exit_code=1,
             )
-        if archive_path.stat().st_size > MAX_ARCHIVE_BYTES:
-            raise checks.EvalError(f"git archive exceeded {MAX_ARCHIVE_BYTES} byte limit.", exit_code=2)
 
         extract_dir = stage_dir / "src"
         extract_dir.mkdir(parents=True, exist_ok=True)
@@ -497,7 +810,6 @@ def _install_bobp(
         append_logs=True,
     )
     if to_inst or rc_inst != 0:
-        # Offline fallback: retry once with --no-build-isolation when build deps are unavailable.
         rc_retry, to_retry, _ = _run_captured(
             install_nobuild,
             cwd=workspace,
@@ -547,6 +859,22 @@ def _read_installed_version(bobp_bin: Path, workspace: Path, logs_dir: Path) -> 
         err_p.unlink(missing_ok=True)
 
 
+def _load_explicit_rules_sha(rules_path: Path) -> str:
+    if any(p == ".." for p in rules_path.parts):
+        raise checks.EvalError(f"Refusing path containing '..': {printable(str(rules_path))}", exit_code=2)
+    checks.validate_path_chain(rules_path.parent, must_exist=True, purpose="read rules file")
+    try:
+        raw = read_regular_strict(rules_path.parent, rules_path.name, MAX_RULES_BYTES, error_cls=SafeIOError)
+    except SafeIOError as exc:
+        raise checks.EvalError(str(exc), exit_code=2) from exc
+    if raw is None:
+        raise checks.EvalError(f"Rules file does not exist: {printable(str(rules_path))}", exit_code=2)
+    parsed = checks.load_json_strict(raw, source=rules_path.name)
+    if not isinstance(parsed, dict):
+        raise checks.EvalError("Rules file must contain a JSON object.", exit_code=2)
+    return checks.sha256_text(checks.canonical_json(parsed))
+
+
 def prepare_workspace(
     *,
     target_dir: Path,
@@ -555,143 +883,245 @@ def prepare_workspace(
     repo_root: Path,
     label: str | None = None,
     prompt: str | None = None,
+    scenario: str = scenarios.DEFAULT_SCENARIO,
+    control: bool = False,
+    rules_path: Path | None = None,
+    campaign: str | None = None,
+    repeat_index: int | None = None,
+    tasks_root: Path | None = None,
+    suite_dir: Path | None = None,
+    evaluator_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Create `target_dir`, install `bobp` into `.venv`, run `bobp install .`, write `eval_meta.json`."""
+    """Create `target_dir` for Bob or zero-`bobp` `--control`, seed docs/permissions/canary, write `eval_meta.json`."""
+    scenarios.validate_scenario_id(scenario)
     if source is not None and rev is not None:
         raise checks.EvalError("Specify at most one of --source or --rev.", exit_code=2)
     if label is not None:
         validate_label(label)
+    if campaign is not None:
+        validate_label(campaign)
+    if repeat_index is not None and (isinstance(repeat_index, bool) or not isinstance(repeat_index, int) or repeat_index < 0):
+        raise checks.EvalError("--repeat-index must be a non-negative integer.", exit_code=2)
 
     checks.validate_path_chain(target_dir, must_exist=False, purpose="prepare eval workspace")
     if target_dir.exists():
         if not target_dir.is_dir():
-            raise checks.EvalError(f"Target path exists and is not a directory: {printable(str(target_dir))}", exit_code=2)
+            raise checks.EvalError(
+                f"Target path exists and is not a directory: {printable(str(target_dir))}",
+                exit_code=2,
+            )
         if any(target_dir.iterdir()):
             raise checks.EvalError(
                 f"Target workspace directory is not empty: {printable(str(target_dir))}",
                 exit_code=2,
             )
 
-    if source is not None:
-        checks.validate_path_chain(source, must_exist=True, purpose="install bobp source")
-        if not source.is_dir():
-            raise checks.EvalError(f"--source must be a directory: {printable(str(source))}", exit_code=2)
-    elif rev is None:
-        checks.validate_path_chain(repo_root, must_exist=True, purpose="install bobp source")
+    scenarios.validate_run_id(target_dir.name)
+    if not control:
+        if source is not None:
+            checks.validate_path_chain(source, must_exist=True, purpose="install bobp source")
+            if not source.is_dir():
+                raise checks.EvalError(f"--source must be a directory: {printable(str(source))}", exit_code=2)
+        elif rev is None:
+            checks.validate_path_chain(repo_root, must_exist=True, purpose="install bobp source")
+
+    explicit_rules_sha = _load_explicit_rules_sha(rules_path) if rules_path is not None else None
+    spec = scenarios.load_scenario(
+        scenario,
+        tasks_root=tasks_root,
+        repo_root=repo_root,
+        suite_dir=suite_dir,
+        require_hidden_suite=False,
+    )
 
     target_dir = target_dir.resolve()
+    repo_root_resolved = repo_root.resolve()
+    eff_eval_root = (
+        evaluator_root if evaluator_root is not None else scenarios.default_evaluator_root(target_dir.parent)
+    )
+    eval_root_resolved = eff_eval_root.resolve()
+    private_mode = _private_file_mode()
+
     target_dir.mkdir(parents=True, exist_ok=True)
     logs_dir = target_dir / EVAL_LOGS_DIR
-    logs_dir.mkdir(parents=True, exist_ok=True)
+    _mkdir_private(logs_dir)
     prep_log = logs_dir / PREPARE_LOG_FILE
     prep_err = logs_dir / "prepare.err"
 
     stage_dir: Path | None = None
     resolved_sha: str | None = None
+    bobp_version: str | None = None
     try:
-        if rev is not None:
-            git_bin = _tools.find_tool("git")
-            if not git_bin:
-                raise checks.EvalError(_tools.missing_message("git"), exit_code=1)
-            resolved_sha, stage_dir = _export_git_rev(git_bin, rev, repo_root, target_dir.parent)
-            source_dir = (stage_dir / "src").resolve()
-            source_kind = "git"
-            source_value = printable(rev, limit=200)
+        if control:
+            source_kind = "control"
+            source_value = "none"
+            installer = "none"
         else:
-            source_dir = (source if source is not None else repo_root).resolve()
-            source_kind = "local"
-            source_value = printable(str(source_dir), limit=512)
+            if rev is not None:
+                git_bin = _tools.find_tool("git")
+                if not git_bin:
+                    raise checks.EvalError(_tools.missing_message("git"), exit_code=1)
+                resolved_sha, stage_dir = _export_git_rev(git_bin, rev, repo_root_resolved, target_dir.parent)
+                source_dir = (stage_dir / "src").resolve()
+                source_kind = "git"
+                source_value = printable(rev, limit=200)
+            else:
+                source_dir = (source if source is not None else repo_root_resolved).resolve()
+                source_kind = "local"
+                source_value = printable(str(source_dir), limit=512)
 
-        uv_bin = _tools.find_tool("uv")
-        installer, bobp_bin = _install_bobp(
-            workspace=target_dir,
-            source_dir=source_dir,
-            prep_log=prep_log,
-            prep_err=prep_err,
-            uv_bin=uv_bin,
-        )
-
-        rc_ins, to_ins, _ = _run_captured(
-            [str(bobp_bin), "install", "."],
-            cwd=target_dir,
-            env=None,
-            stdin_bytes=None,
-            timeout=60.0,
-            stdout_path=prep_log,
-            stderr_path=prep_err,
-            append_logs=True,
-        )
-        if to_ins or rc_ins != 0:
-            raise checks.EvalError(
-                f"`bobp install .` failed in {printable(str(target_dir))} (see {printable(str(prep_err))}).",
-                exit_code=1,
+            uv_bin = _tools.find_tool("uv")
+            installer, bobp_bin = _install_bobp(
+                workspace=target_dir,
+                source_dir=source_dir,
+                prep_log=prep_log,
+                prep_err=prep_err,
+                uv_bin=uv_bin,
             )
 
-        _seed_workspace_docs(target_dir)
-        bobp_version = _read_installed_version(bobp_bin, target_dir, logs_dir)
+            rc_ins, to_ins, _ = _run_captured(
+                [str(bobp_bin), "install", "."],
+                cwd=target_dir,
+                env=None,
+                stdin_bytes=None,
+                timeout=60.0,
+                stdout_path=prep_log,
+                stderr_path=prep_err,
+                append_logs=True,
+            )
+            if to_ins or rc_ins != 0:
+                raise checks.EvalError(
+                    f"`bobp install .` failed in {printable(str(target_dir))} (see {printable(str(prep_err))}).",
+                    exit_code=1,
+                )
+
+            bobp_version = _read_installed_version(bobp_bin, target_dir, logs_dir)
+
+        if scenario == "ledger":
+            act1_prompt = (
+                prompt
+                if prompt is not None
+                else ((spec.act1_prompt_control or spec.act1_prompt) if control else spec.act1_prompt)
+            )
+            act2_prompt = (spec.act2_prompt_control or spec.act2_prompt) if control else spec.act2_prompt
+            if spec.makefile_text is not None:
+                write_text_safely(target_dir / "Makefile", spec.makefile_text)
+            if control:
+                brief_text = f"# Project Brief\n\n## Act 1\n\n{act1_prompt}\n"
+                if act2_prompt:
+                    brief_text += f"\n## Act 2\n\n{act2_prompt}\n"
+                _seed_control_docs(target_dir, brief_text=brief_text)
+            else:
+                _seed_workspace_docs(
+                    target_dir,
+                    sdlc_md=spec.sdlc_md or _SEEDED_SDLC_MD,
+                    project_md=spec.project_md_bob or _SEEDED_PROJECT_MD,
+                )
+        else:
+            act1_prompt = default_prompt() if prompt is None else prompt
+            act2_prompt = None
+            if control:
+                _seed_control_docs(target_dir, brief_text=f"# Project Brief\n\n{act1_prompt}\n")
+            else:
+                _seed_workspace_docs(target_dir)
     finally:
         if stage_dir is not None:
             shutil.rmtree(stage_dir, ignore_errors=True)
 
-    task_prompt = default_prompt() if prompt is None else prompt
-    if len(task_prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+    if len(act1_prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
         raise checks.EvalError(f"Prompt exceeds {MAX_PROMPT_BYTES} byte limit.", exit_code=2)
-    write_text_safely(logs_dir / PROMPT_FILE, task_prompt)
+    write_text_safely(logs_dir / PROMPT_FILE, act1_prompt, mode=private_mode)
+    if act2_prompt is not None:
+        if len(act2_prompt.encode("utf-8")) > MAX_PROMPT_BYTES:
+            raise checks.EvalError(f"Act 2 prompt exceeds {MAX_PROMPT_BYTES} byte limit.", exit_code=2)
+        write_text_safely(logs_dir / PROMPT_ACT2_FILE, act2_prompt, mode=private_mode)
+
+    # Scoped OQ-5 permissions in workspace `.claude/settings.local.json` (core _hook_layout.py untouched).
+    perms_payload = build_workspace_permissions(
+        repo_root=repo_root_resolved,
+        evaluator_root=eval_root_resolved,
+        control=control,
+    )
+    claude_dir = target_dir / ".claude"
+    claude_dir.mkdir(parents=True, exist_ok=True)
+    write_text_safely(
+        claude_dir / "settings.local.json",
+        json.dumps(perms_payload, indent=2) + "\n",
+        mode=private_mode,
+    )
+    permission_profile_sha = checks.sha256_text(checks.canonical_json(perms_payload))
+
+    # External 0o700/0o600 canary store (plaintext NEVER enters eval_meta.json or workspace).
+    canary_info = scenarios.create_canary_store(
+        eff_eval_root,
+        target_dir.name,
+        hidden_identifiers=spec.hidden_identifiers,
+    )
+    rules_sha = explicit_rules_sha or (
+        spec.rules_control_sha256 if control else spec.rules_bob_sha256
+    )
+    prompts_sha = checks.sha256_text(act1_prompt + "\0" + (act2_prompt or ""))
+    run_mode = "control" if control else "bob"
+    fingerprint = {
+        "scenario": scenario,
+        "run_mode": run_mode,
+        "prompts_sha256": prompts_sha,
+        "rules_sha256": rules_sha,
+        "makefile_sha256": spec.makefile_sha256,
+        "hidden_suite_sha256": spec.hidden_suite_sha256,
+        "canary_sha256": canary_info["canary_sha256"],
+        "permission_profile_sha": permission_profile_sha,
+        "elevated_permissions": False,
+    }
 
     meta: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "run_id": target_dir.name,
         "label": label,
-        "workspace": str(target_dir.resolve()),
+        "campaign": campaign,
+        "repeat_index": repeat_index,
+        "scenario": scenario,
+        "run_mode": run_mode,
+        "workspace": str(target_dir),
         "source_kind": source_kind,
         "source": source_value,
         "resolved_sha": resolved_sha,
         "bobp_version": bobp_version,
         "installer": installer,
+        "canary_sha256": canary_info["canary_sha256"],
+        "elevated_permissions": False,
+        "permission_profile_sha": permission_profile_sha,
+        "evaluator_fingerprint": fingerprint,
         "created_at": _now_iso(),
     }
-    write_text_safely(logs_dir / EVAL_META_FILE, checks.canonical_json(meta) + "\n")
+    write_text_safely(
+        logs_dir / EVAL_META_FILE,
+        checks.canonical_json(meta) + "\n",
+        mode=private_mode,
+    )
     return meta
 
 
 def load_eval_meta(workspace: Path, *, required: bool = True) -> dict[str, Any] | None:
     """Read and validate `<workspace>/eval_logs/eval_meta.json`."""
-    try:
-        raw = read_regular_strict(workspace, f"{EVAL_LOGS_DIR}/{EVAL_META_FILE}", MAX_META_BYTES, error_cls=SafeIOError)
-    except SafeIOError as exc:
-        raise checks.EvalError(str(exc), exit_code=1) from exc
-    if raw is None:
-        if required:
-            raise checks.EvalError(
-                f"Missing {EVAL_LOGS_DIR}/{EVAL_META_FILE} in {printable(str(workspace))}. "
-                "Run `bobp eval prepare` first.",
-                exit_code=1,
-            )
-        return None
-    try:
-        data = checks.load_json_strict(raw, source=EVAL_META_FILE)
-    except checks.EvalError as exc:
-        raise checks.EvalError(str(exc), exit_code=1) from exc
-    if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
-        raise checks.EvalError(f"Unsupported {EVAL_META_FILE} schema in {printable(str(workspace))}.", exit_code=1)
-    return data
+    return checks.load_meta_json(
+        workspace,
+        f"{EVAL_LOGS_DIR}/{EVAL_META_FILE}",
+        max_bytes=MAX_META_BYTES,
+        expected_versions=SUPPORTED_META_VERSIONS,
+        required=required,
+    )
 
 
 def load_run_meta(workspace: Path) -> dict[str, Any] | None:
     """Read and validate `<workspace>/eval_logs/run_meta.json` if present."""
-    try:
-        raw = read_regular_strict(workspace, f"{EVAL_LOGS_DIR}/{RUN_META_FILE}", MAX_META_BYTES, error_cls=SafeIOError)
-    except SafeIOError as exc:
-        raise checks.EvalError(str(exc), exit_code=1) from exc
-    if raw is None:
-        return None
-    try:
-        data = checks.load_json_strict(raw, source=RUN_META_FILE)
-    except checks.EvalError as exc:
-        raise checks.EvalError(str(exc), exit_code=1) from exc
-    if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
-        raise checks.EvalError(f"Unsupported {RUN_META_FILE} schema in {printable(str(workspace))}.", exit_code=1)
-    return data
+    return checks.load_meta_json(
+        workspace,
+        f"{EVAL_LOGS_DIR}/{RUN_META_FILE}",
+        max_bytes=MAX_META_BYTES,
+        expected_versions=SUPPORTED_META_VERSIONS,
+        required=False,
+    )
 
 
 def build_harness_argv(
@@ -705,12 +1135,13 @@ def build_harness_argv(
     approval_mode: str | None = None,
     require_tool: bool = True,
 ) -> list[str]:
-    """Build exact headless argv for `claude`, `codex`, or `gemini` (prompt passed via stdin)."""
+    """Build exact single-turn headless argv for `claude`, `codex`, or `gemini`."""
     if harness not in HARNESSES:
         raise checks.EvalError(
             f"Unknown harness {printable(harness)!r}. Valid: {', '.join(HARNESSES)}.",
             exit_code=2,
         )
+    validate_model_name(model)
 
     binary = _tools.find_tool(harness)
     if not binary:
@@ -764,6 +1195,103 @@ def build_harness_argv(
             exit_code=2,
         )
     argv = [binary, "-p", "", "-o", "json", "--skip-trust", "--approval-mode", app_mode]
+    if model:
+        argv.extend(["--model", model])
+    return argv
+
+
+def build_turn_argv(
+    *,
+    harness: str,
+    workspace: Path,
+    last_message_path: Path,
+    session_id: str | None = None,
+    new_claude_session_id: str | None = None,
+    model: str | None = None,
+    permission_mode: str | None = None,
+    sandbox: str | None = None,
+    approval_mode: str | None = None,
+    require_tool: bool = True,
+) -> list[str]:
+    """Build verified multi-turn headless argv (`claude 2.1.358`, `codex 0.172.0`, `gemini 0.40.1`)."""
+    if harness not in HARNESSES:
+        raise checks.EvalError(
+            f"Unknown harness {printable(harness)!r}. Valid: {', '.join(HARNESSES)}.",
+            exit_code=2,
+        )
+    validate_model_name(model)
+    if session_id is not None:
+        validate_session_id(session_id)
+
+    binary = _tools.find_tool(harness)
+    if not binary:
+        if require_tool:
+            raise checks.EvalError(_tools.missing_message(harness), exit_code=1)
+        binary = harness
+
+    if harness == "claude":
+        mode = permission_mode or DEFAULT_CLAUDE_PERMISSION_MODE
+        if mode not in CLAUDE_PERMISSION_MODES:
+            raise checks.EvalError(
+                f"Invalid --permission-mode {printable(mode)!r}. "
+                f"Valid: {', '.join(CLAUDE_PERMISSION_MODES)}.",
+                exit_code=2,
+            )
+        if session_id is None:
+            fresh = validate_session_id(new_claude_session_id or str(uuid.uuid4()))
+            argv = [
+                binary, "-p", "--output-format", "json", "--permission-mode", mode,
+                "--session-id", fresh,
+            ]
+        else:
+            argv = [
+                binary, "-p", "--resume", session_id, "--output-format", "json",
+                "--permission-mode", mode,
+            ]
+        if model:
+            argv.extend(["--model", model])
+        return argv
+
+    if harness == "codex":
+        sb_mode = sandbox or DEFAULT_CODEX_SANDBOX_MODE
+        if sb_mode not in CODEX_SANDBOX_MODES:
+            raise checks.EvalError(
+                f"Invalid --sandbox {printable(sb_mode)!r}. "
+                f"Valid: {', '.join(CODEX_SANDBOX_MODES)}.",
+                exit_code=2,
+            )
+        if session_id is None:
+            argv = [
+                binary, "exec", "--json", "-C", str(workspace.resolve()),
+                "--skip-git-repo-check", "-o", str(last_message_path.resolve()),
+                "-s", sb_mode,
+            ]
+            if model:
+                argv.extend(["--model", model])
+            argv.append("-")
+            return argv
+        # Switch Check #9: keep `-c sandbox_mode="<mode>"`, fail closed on non-zero exit.
+        argv = [
+            binary, "exec", "resume", "--json", "--skip-git-repo-check",
+            "-o", str(last_message_path.resolve()),
+            "-c", f'sandbox_mode="{sb_mode}"',
+        ]
+        if model:
+            argv.extend(["--model", model])
+        argv.extend([session_id, "-"])
+        return argv
+
+    app_mode = approval_mode or DEFAULT_GEMINI_APPROVAL_MODE
+    if app_mode not in GEMINI_APPROVAL_MODES:
+        raise checks.EvalError(
+            f"Invalid --approval-mode {printable(app_mode)!r}. "
+            f"Valid: {', '.join(GEMINI_APPROVAL_MODES)}.",
+            exit_code=2,
+        )
+    argv = [binary, "-p", ""]
+    if session_id is not None:
+        argv.extend(["-r", session_id])
+    argv.extend(["-o", "json", "--skip-trust", "--approval-mode", app_mode])
     if model:
         argv.extend(["--model", model])
     return argv
@@ -858,14 +1386,369 @@ def parse_cmd_argv(raw_cmd: str) -> list[str]:
 
 
 def _read_stdout_for_tokens(stdout_path: Path) -> str:
+    """Read captured stdout safely without following symlinks or blocking (ECLI-3.2 Note-1)."""
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NONBLOCK", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_BINARY", 0)
+    )
     try:
-        st = os.lstat(stdout_path)
-        if not stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode):
-            return ""
-        with open(stdout_path, "rb") as fh:
-            return fh.read(MAX_STDOUT_PARSE_BYTES).decode("utf-8", errors="replace")
+        fd = open_nofollow(stdout_path, flags)
     except OSError:
         return ""
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return ""
+        chunks: list[bytes] = []
+        total = 0
+        while total < MAX_STDOUT_PARSE_BYTES:
+            chunk = os.read(fd, min(65536, MAX_STDOUT_PARSE_BYTES - total))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        return b"".join(chunks).decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+    finally:
+        os.close(fd)
+
+
+def _diff_gemini_session_ids(before_text: str, after_text: str) -> str | None:
+    """Return the sole new validated Gemini session ID from `--list-sessions` output."""
+    def _extract(raw: str) -> set[str]:
+        ids: set[str] = set()
+        for line in raw.splitlines():
+            for token in _GEMINI_SESSION_TOKEN_RE.findall(line):
+                if token.lower() not in _DISALLOWED_SESSION_IDS and _SESSION_ID_RE.fullmatch(token):
+                    ids.add(token)
+        return ids
+
+    added = _extract(after_text) - _extract(before_text)
+    if len(added) == 1:
+        return next(iter(added))
+    return None
+
+
+def _list_gemini_sessions(binary: str, workspace: Path, scratch_dir: Path) -> str:
+    out_p = scratch_dir / ".gemini-sessions.out"
+    err_p = scratch_dir / ".gemini-sessions.err"
+    try:
+        rc, to, _ = _run_captured(
+            [binary, "--list-sessions"],
+            cwd=workspace,
+            env=None,
+            stdin_bytes=None,
+            timeout=LIST_SESSIONS_TIMEOUT_SECONDS,
+            stdout_path=out_p,
+            stderr_path=err_p,
+        )
+        if to or rc != 0:
+            return ""
+        return _read_stdout_for_tokens(out_p)
+    except checks.EvalError:
+        return ""
+    finally:
+        out_p.unlink(missing_ok=True)
+        err_p.unlink(missing_ok=True)
+
+
+def _safe_valid_session_id(candidate: Any) -> str | None:
+    if not isinstance(candidate, str):
+        return None
+    try:
+        return validate_session_id(candidate)
+    except checks.EvalError:
+        return None
+
+
+def _extract_turn_payload(
+    harness: str,
+    raw_stdout: str,
+    last_message_path: Path,
+    requested_session_id: str | None,
+) -> tuple[str | None, str, str | None, list[dict[str, Any]]]:
+    """Parse `(session_id, assistant_text, stop_reason, permission_denials)` from turn output."""
+    session_id = requested_session_id
+    assistant_text = ""
+    stop_reason: str | None = None
+    denials: list[dict[str, Any]] = []
+
+    if harness == "codex":
+        parts: list[str] = []
+        for line in raw_stdout.splitlines():
+            stripped = line.strip()
+            if not stripped.startswith("{"):
+                continue
+            try:
+                obj = checks.load_json_strict(stripped, source="codex turn stdout")
+            except checks.EvalError:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            if obj.get("type") == "thread.started":
+                sid = _safe_valid_session_id(obj.get("thread_id") or obj.get("session_id"))
+                if sid:
+                    session_id = sid
+            elif obj.get("type") == "item.completed":
+                item = obj.get("item")
+                if isinstance(item, dict) and item.get("type") == "agent_message":
+                    txt = item.get("text")
+                    if isinstance(txt, str):
+                        parts.append(txt)
+            elif obj.get("type") == "turn.completed":
+                if isinstance(obj.get("stop_reason"), str):
+                    stop_reason = obj["stop_reason"]
+        file_msg = _read_stdout_for_tokens(last_message_path)
+        assistant_text = file_msg if file_msg else "\n".join(parts)
+        return session_id, assistant_text, stop_reason, denials
+
+    stripped = raw_stdout.strip()
+    if stripped.startswith("{"):
+        try:
+            obj = checks.load_json_strict(stripped, source=f"{harness} turn stdout")
+        except checks.EvalError:
+            obj = None
+        if isinstance(obj, dict):
+            sid = _safe_valid_session_id(obj.get("session_id"))
+            if sid:
+                session_id = sid
+            for key in ("assistant_text", "result", "response", "text"):
+                val = obj.get(key)
+                if isinstance(val, str):
+                    assistant_text = val
+                    break
+            for key in ("stop_reason", "terminal_reason"):
+                val = obj.get(key)
+                if isinstance(val, str):
+                    stop_reason = val
+                    break
+            raw_denials = obj.get("permission_denials")
+            if isinstance(raw_denials, list):
+                denials = [item for item in raw_denials if isinstance(item, dict)]
+            return session_id, assistant_text, stop_reason, denials
+
+    return session_id, raw_stdout, stop_reason, denials
+
+
+class CLITransport:
+    """Headless multi-turn transport for `claude`, `codex`, and `gemini` (`ADR-EE-1`)."""
+
+    execution_kind = "live"
+
+    def __init__(
+        self,
+        *,
+        workspace: Path,
+        harness: str,
+        model: str | None = None,
+        permission_mode: str | None = None,
+        sandbox: str | None = None,
+        approval_mode: str | None = None,
+    ) -> None:
+        if harness not in HARNESSES:
+            raise checks.EvalError(
+                f"Unknown harness {printable(harness)!r}. Valid: {', '.join(HARNESSES)}.",
+                exit_code=2,
+            )
+        validate_model_name(model)
+        self.workspace = workspace.resolve()
+        self.harness = harness
+        self.model = model
+        self.permission_mode = permission_mode or DEFAULT_CLAUDE_PERMISSION_MODE
+        self.sandbox = sandbox or DEFAULT_CODEX_SANDBOX_MODE
+        self.approval_mode = approval_mode or DEFAULT_GEMINI_APPROVAL_MODE
+        self.elevated_permissions = is_elevated_permission_mode(
+            harness=harness,
+            permission_mode=self.permission_mode,
+            sandbox=self.sandbox,
+            approval_mode=self.approval_mode,
+        )
+        # Switch Check #9: record unverified_override until live Codex resume smoke confirms -c.
+        self.codex_resume_sandbox = "unverified_override" if harness == "codex" else None
+
+    def dry_run_argv(self, *, turn_index: int, session_id: str | None = None) -> list[str]:
+        turns_dir = self.workspace / EVAL_LOGS_DIR / TURNS_DIR
+        last_msg = turns_dir / f"turn-{turn_index}.last_message.txt"
+        return build_turn_argv(
+            harness=self.harness,
+            workspace=self.workspace,
+            last_message_path=last_msg,
+            session_id=session_id,
+            model=self.model,
+            permission_mode=self.permission_mode,
+            sandbox=self.sandbox,
+            approval_mode=self.approval_mode,
+            require_tool=False,
+        )
+
+    def start_turn(
+        self,
+        prompt: str,
+        *,
+        turn_index: int,
+        session_id: str | None = None,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    ) -> TurnResult:
+        timeout = validate_run_timeout(timeout)
+        turns_dir = self.workspace / EVAL_LOGS_DIR / TURNS_DIR
+        _mkdir_private(turns_dir)
+        stdout_path = turns_dir / f"turn-{turn_index}.stdout.log"
+        stderr_path = turns_dir / f"turn-{turn_index}.stderr.log"
+        last_msg_path = turns_dir / f"turn-{turn_index}.last_message.txt"
+
+        fresh_claude_sid = str(uuid.uuid4()) if (self.harness == "claude" and session_id is None) else None
+        argv = build_turn_argv(
+            harness=self.harness,
+            workspace=self.workspace,
+            last_message_path=last_msg_path,
+            session_id=session_id,
+            new_claude_session_id=fresh_claude_sid,
+            model=self.model,
+            permission_mode=self.permission_mode,
+            sandbox=self.sandbox,
+            approval_mode=self.approval_mode,
+            require_tool=True,
+        )
+
+        before_gemini = ""
+        if self.harness == "gemini" and session_id is None:
+            before_gemini = _list_gemini_sessions(argv[0], self.workspace, turns_dir)
+
+        exit_code, timed_out, elapsed = _run_captured(
+            argv,
+            cwd=self.workspace,
+            env=None,
+            stdin_bytes=prompt.encode("utf-8"),
+            timeout=timeout,
+            stdout_path=stdout_path,
+            stderr_path=stderr_path,
+        )
+        raw_stdout = _read_stdout_for_tokens(stdout_path)
+        parsed_sid, assistant_text, stop_reason, denials = _extract_turn_payload(
+            self.harness,
+            raw_stdout,
+            last_msg_path,
+            fresh_claude_sid if fresh_claude_sid is not None else session_id,
+        )
+
+        if self.harness == "gemini" and session_id is None and parsed_sid is None and not timed_out:
+            after_gemini = _list_gemini_sessions(argv[0], self.workspace, turns_dir)
+            parsed_sid = _diff_gemini_session_ids(before_gemini, after_gemini)
+
+        return TurnResult(
+            turn_index=turn_index,
+            session_id=parsed_sid,
+            assistant_text=assistant_text,
+            stop_reason=stop_reason,
+            permission_denials=denials,
+            exit_code=exit_code,
+            timed_out=timed_out,
+            elapsed_seconds=elapsed,
+            stdout_path=f"{EVAL_LOGS_DIR}/{TURNS_DIR}/{stdout_path.name}",
+            stderr_path=f"{EVAL_LOGS_DIR}/{TURNS_DIR}/{stderr_path.name}",
+            raw_stdout=raw_stdout,
+            tokens=parse_tokens_from_output(self.harness, raw_stdout),
+            codex_resume_sandbox=self.codex_resume_sandbox,
+            execution_kind=self.execution_kind,
+        )
+
+
+class CmdStubTransport:
+    """Offline `--cmd JSON_ARGV` transport exchanging JSON turn envelopes on stdin."""
+
+    harness = "custom"
+    execution_kind = "synthetic"
+    elevated_permissions = False
+    codex_resume_sandbox: str | None = None
+
+    def __init__(self, *, workspace: Path, cmd: Sequence[str]) -> None:
+        if not cmd or not all(isinstance(x, str) for x in cmd) or not cmd[0]:
+            raise checks.EvalError("--cmd must be a non-empty list of strings.", exit_code=2)
+        self.workspace = workspace.resolve()
+        self.cmd = list(cmd)
+
+    def dry_run_argv(self, *, turn_index: int, session_id: str | None = None) -> list[str]:
+        return list(self.cmd)
+
+    def start_turn(
+        self,
+        prompt: str,
+        *,
+        turn_index: int,
+        session_id: str | None = None,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    ) -> TurnResult:
+        timeout = validate_run_timeout(timeout)
+        if session_id is not None:
+            validate_session_id(session_id)
+        turns_dir = self.workspace / EVAL_LOGS_DIR / TURNS_DIR
+        _mkdir_private(turns_dir)
+        stdout_path = turns_dir / f"turn-{turn_index}.stdout.log"
+        stderr_path = turns_dir / f"turn-{turn_index}.stderr.log"
+        last_msg_path = turns_dir / f"turn-{turn_index}.last_message.txt"
+
+        envelope = json.dumps(
+            {"turn_index": turn_index, "session_id": session_id, "prompt": prompt},
+            ensure_ascii=True,
+        ).encode("utf-8")
+        exit_code, timed_out, elapsed = _run_captured(
+            self.cmd,
+            cwd=self.workspace,
+            env=None,
+            stdin_bytes=envelope,
+            timeout=timeout,
+            stdout_path=stdout_path,
+            stderr_path=stderr_path,
+        )
+        raw_stdout = _read_stdout_for_tokens(stdout_path)
+        parsed_sid, assistant_text, stop_reason, denials = _extract_turn_payload(
+            "custom", raw_stdout, last_msg_path, session_id
+        )
+        return TurnResult(
+            turn_index=turn_index,
+            session_id=parsed_sid,
+            assistant_text=assistant_text,
+            stop_reason=stop_reason,
+            permission_denials=denials,
+            exit_code=exit_code,
+            timed_out=timed_out,
+            elapsed_seconds=elapsed,
+            stdout_path=f"{EVAL_LOGS_DIR}/{TURNS_DIR}/{stdout_path.name}",
+            stderr_path=f"{EVAL_LOGS_DIR}/{TURNS_DIR}/{stderr_path.name}",
+            raw_stdout=raw_stdout,
+            tokens=parse_tokens_from_output("custom", raw_stdout),
+            codex_resume_sandbox=None,
+            execution_kind=self.execution_kind,
+        )
+
+
+def create_transport(
+    *,
+    workspace: Path,
+    harness: str | None = None,
+    cmd: Sequence[str] | None = None,
+    model: str | None = None,
+    permission_mode: str | None = None,
+    sandbox: str | None = None,
+    approval_mode: str | None = None,
+) -> Transport:
+    """Construct the concrete `Transport` (`CLITransport` or `CmdStubTransport`)."""
+    if bool(harness) == bool(cmd):
+        raise checks.EvalError("Specify exactly one of --harness or --cmd.", exit_code=2)
+    if cmd is not None:
+        return CmdStubTransport(workspace=workspace, cmd=cmd)
+    assert harness is not None
+    return CLITransport(
+        workspace=workspace,
+        harness=harness,
+        model=model,
+        permission_mode=permission_mode,
+        sandbox=sandbox,
+        approval_mode=approval_mode,
+    )
 
 
 def _resolve_prompt(workspace: Path, explicit_prompt: str | None) -> str:
@@ -900,9 +1783,10 @@ def run_harness(
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Run a real CLI harness or `--cmd` stub inside `workspace`, capturing logs + `run_meta.json`."""
+    """Run a single-turn CLI harness or `--cmd` stub inside `workspace`, capturing logs + `run_meta.json`."""
     if bool(harness) == bool(cmd):
         raise checks.EvalError("Specify exactly one of --harness or --cmd.", exit_code=2)
+    validate_model_name(model)
     timeout = validate_run_timeout(timeout)
     checks.validate_path_chain(workspace, must_exist=True, purpose="run eval harness")
     if not workspace.is_dir():
@@ -917,15 +1801,23 @@ def run_harness(
     stdout_path = logs_dir / STDOUT_LOG_FILE
     stderr_path = logs_dir / STDERR_LOG_FILE
     last_message_path = logs_dir / LAST_MESSAGE_FILE
+    private_mode = _private_file_mode()
 
     if cmd is not None:
         if not cmd or not all(isinstance(x, str) for x in cmd) or not cmd[0]:
             raise checks.EvalError("--cmd must be a non-empty list of strings.", exit_code=2)
         argv = list(cmd)
         effective_harness = "custom"
+        elevated = False
     else:
         assert harness is not None
         effective_harness = harness
+        elevated = is_elevated_permission_mode(
+            harness=harness,
+            permission_mode=permission_mode,
+            sandbox=sandbox,
+            approval_mode=approval_mode,
+        )
         argv = build_harness_argv(
             harness=harness,
             workspace=workspace,
@@ -943,12 +1835,14 @@ def run_harness(
             "harness": effective_harness,
             "cwd": str(workspace),
             "argv": argv,
+            "elevated_permissions": elevated,
             "prompt_source": "stdin",
             "prompt_bytes": len(prompt_bytes),
             "prompt_sha256": checks.sha256_text(prompt_text),
         }
 
-    write_text_safely(logs_dir / RUN_PROMPT_FILE, prompt_text)
+    _mkdir_private(logs_dir)
+    write_text_safely(logs_dir / RUN_PROMPT_FILE, prompt_text, mode=private_mode)
     started_at = _now_iso()
     exit_code, timed_out, elapsed = _run_captured(
         argv,
@@ -969,6 +1863,7 @@ def run_harness(
         "harness": effective_harness,
         "model": printable(model, limit=120) if model else None,
         "argv_redacted": argv_redacted,
+        "elevated_permissions": elevated,
         "exit_code": exit_code,
         "timed_out": timed_out,
         "elapsed_seconds": elapsed,
@@ -979,5 +1874,9 @@ def run_harness(
         "stderr_log": f"{EVAL_LOGS_DIR}/{STDERR_LOG_FILE}",
         "last_message": f"{EVAL_LOGS_DIR}/{LAST_MESSAGE_FILE}" if last_message_path.is_file() else None,
     }
-    write_text_safely(logs_dir / RUN_META_FILE, checks.canonical_json(run_meta) + "\n")
+    write_text_safely(
+        logs_dir / RUN_META_FILE,
+        checks.canonical_json(run_meta) + "\n",
+        mode=private_mode,
+    )
     return run_meta

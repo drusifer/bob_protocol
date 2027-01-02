@@ -1,6 +1,17 @@
 # Agent State
 
 ## Context
+2027-01-01 backlog add (`*sm add MAKE-1`):
+- Registered owner-approved backlog task `agents/tasks/backlog/MAKE-1.md` (Owner: Neo, Level: L2, standalone `bobp-handoff` fence): per-agent `agents/<persona>/build.out` logging, `.gitignore` + root `.ignore`, bounded `bobp make --grep`/`--tail`, drop auto `[make]->[all] *build*` & `is_make_build` hack, doc sync note (`bob-tools`/`make` + Tank `docs/SDLC.md`).
+- Left `agents/tasks/evals-evolve/` untouched; `EE-6.1` D3 Option A fix is routed separately to Neo by conductor.
+
+2027-01-01 Sprint `evals-evolve` Stage 1 Step 3 planning (`*sm plan evals-evolve`):
+- Inputs cleared: `USER_STORIES_EVALS_EVOLVE.md` (Smith Gate 1 `APPROVE`), `ARCH_EVALS_EVOLVE.md` (Smith Gate 2 `APPROVE`, Switch Gate 2b `No blocking findings`), `evals-evolve-gate1-review.md`, `evals-evolve-gate2-review.md` (`G2-P1`..`G2-P8`), `2027-01-01-evals-evolve-design.md` (Checks #1–#10; `OQ-1`/`OQ-5`/`OQ-6` recommendations).
+- Archived completed `agents/tasks/eval-cli/` (all 7 `ECLI-*` `[x]`) intact via `mv` to `docs/sprints/eval-cli/`. Left `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched.
+- Created Tier-1 board `agents/tasks/evals-evolve/` (`"sprint": "evals-evolve"` in `task.md`, 9 phases of 1–3 tasks each, 23 tasks `EE-0.1`..`EE-8.2`, L1:2 L2:16 L3:5 L4:0). Separate 3-task gate phases (`phase-2`, `phase-4`, `phase-6`: Trin → Switch → Morpheus) follow each coding phase (`phase-1`, `phase-3`, `phase-5`) so every phase strictly satisfies `PLAN` rubric `SIZE` (1–3 tasks). Closeout splits across `phase-7-closeout-a` (`EE-7.1`..`7.3`) and `phase-8-closeout-b` (`EE-8.1`..`8.2`).
+- Open owner decisions (`OQ-1`..`6`) documented in `sprint.md`, defaulting to Switch recommendations (`OQ-6` Option B repo-only `eval_suites/`, `OQ-5` tightened `permissions.deny` with unchanged `_hook_layout.py`, `OQ-1` pinned `uvx` + `--offline` note).
+- Verified `uv run bobp tasks` (exit 0), zero `RUBRIC-`/`TODO[` markers, and `uv run bobp handoff` (23/23 exit 0). No tests, builds, commits, pushes, or nested agents run.
+
 2026-12-20 Sprint `EVAL_CLI` pivot planning (`*sm plan eval-cli`):
 - User dropped `inspect-ai` (`bobp[evals]`) in favor of KISS `build/eval` workspace (`pip install bobp`, `bobp install .`) + real subscription-backed CLI harnesses (`claude`, `codex`, `gemini` headless) and offline argv `--cmd` stub hook.
 - Archived completed `agents/tasks/inspect-eval/` (9/9 `[x]`) intact to `docs/sprints/inspect-eval/` (folder board holds one active sprint in `task.md`; skipped `bobp chat-report` during active mid-session pivot).
@@ -148,7 +159,78 @@ Older: Pack inventory 2026-12-19: shared workspace remains intentionally uncommi
 - Sprint 8 archived at docs/sprints/TASK_SPRINT8.md. Deferred EVAL-E2E and LIVE-V1 Gemini OAuth remain historical backlog; do not reopen without user direction.
 
 ## Current Task
-Sprint `EVAL_CLI` **COMPLETE (7/7 `[x]`)**, 2026-12-20:
+Sprint `evals-evolve` **COMPLETE (23/23 `[x]`)** & backlog item **`MAKE-1` COMPLETE (`[x]`)**, 2027-01-01:
+- `MAKE-1` (Neo/Tank/Trin/Switch/Morpheus) `[x]`: per-agent `agents/<persona>/build.out`, `.gitignore` + root `.ignore`, bounded `--tail`/`--grep`, `chat.py` `is_make_build` removed, templates/`trace_rules.json`/`docs/SDLC.md` synced. Trin `PASS` (`675p/12s/1d/610sub`, `agents/trin/MAKE-1-uat.md`), Switch `No blocking findings` (`security-scan` exit `0`, `CHAT.md` unchanged, `agents/switch/reviews/2027-01-01-make-1.md`), Morpheus `APPROVE` (`LOOP_IMPL` all `PASS`, `agents/morpheus/MAKE-1-review.md`). Non-blocking follow-ups: `Note-M1` Low (`BRANCH` ReDoS), `Note-M2`..`M6` Info.
+- `evals-evolve` 23/23 `[x]` (`LAUNCH-READY` offline scope); `task.md`, other backlog items (10 `[ ]` open, 1 `[x]` `MAKE-1`), and `agents/tasks/adhoc/` (3 `[x]`) untouched.
+
+Prior: Sprint `evals-evolve` **COMPLETE (23/23 `[x]`, `LAUNCH-READY` for offline deterministic scope)**, 2027-01-01:
+- `EE-8.1` (Mouse) `[x]`: retro synthesized across all 7 persona posts + Mouse coordination in `agents/mouse/sprint_log.md`.
+- `EE-8.2` (Cypher) `[x]`: `Product: launch-ready | Stories met: 6 of 6 | Gaps: none` (`agents/cypher/EE-8.2-launch.md`).
+- `uv run bobp tasks` verified 23/23 `[x]`; `task.md`, `agents/tasks/backlog/` (11 `[ ]` incl. `MAKE-1`), and `agents/tasks/adhoc/` (3 `[x]`) untouched.
+- Archive (`docs/sprints/evals-evolve/`), `*ora report evals-evolve`, commit/push/tag/version bump/release, stale `dist/` prune, and owner-triggered live smokes/`OQ-4` held for explicit owner direction.
+
+Prior: Sprint `evals-evolve` Stage 3 — **`EE-8.1` (`*sprint retro`) synthesized; handed off to Cypher (`EE-8.2`)**, 2027-01-01:
+- All 7 persona retro posts (`Neo`, `Trin`, `Morpheus`, `Switch`, `Oracle`, `Tank`, `Smith`) read verbatim from `agents/CHAT.md` (`23:30:41`–`23:30:43`); Mouse retro posted and `agents/mouse/sprint_log.md` updated with full tally (23 planned, 21 `[x]`, `8,136` LOC `bobp/eval/` / `9,402` incl. `trace_annotate.py` / `1,249` `scoring.py`), gate record, incidents (`D1`/`D2`, `D1`–`D3`, `EE-6.1` D3 Option A, `SEC-029`), retro highlights, and proposed backlog follow-ups.
+- `EE-8.1` checkbox intentionally left `[ ]` pending paired closeout with `EE-8.2` after Cypher completes `*pm launch evals-evolve`.
+- Handed off to `@Cypher *pm launch evals-evolve`. No backlog edits, archive, commit, push, tag, or version bump.
+
+Prior: Sprint `evals-evolve` Stage 3 — **Phase 8 Retro & Launch open (21/23 `[x]`: `EE-0.1`, `EE-1.1`..`7.3`)**, 2027-01-01:
+- `EE-7.1` (Tank) `[x]`: `PASS` (`632p/12s/1d/610sub`, `security-scan` exit `0`, `build` 161/270 clean, `diff` clean, `Makefile:181` tidied, `docs/SDLC.md` `Last verified` `2027-01-02`; `agents/tank/EE-7.1-sdlc-check.md`).
+- `EE-7.2` (Oracle) `[x]`: `PASS` (`ADR-EE-1`..`7`, CLI guide synced, `lint` 96/96 + `ARCH` 2/2, `DECISION`/`SDLC` rubrics PASS; `agents/oracle/EE-7.2-groom.md`).
+- `EE-7.3` (Smith) `[x]`: `APPROVE` (19/19 offline E2E UX probes PASS, `rubric UAT` & `LOOP_UAT` PASS, `UX-P1`..`UX-P8` polish; `agents/smith/EE-7.3-uat.md`).
+- Phase 8 marker posted (`@Mouse *sprint retro EE-8.1` → Cypher `EE-8.2`). Remaining: 2/23 tasks `[ ]`.
+
+Prior: Sprint `evals-evolve` Stage 3 — **Phase 7 Closeout open (18/23 `[x]`: `EE-0.1`, `EE-1.1`..`6.3`)**, 2027-01-01:
+- `EE-6.1` (Trin) `[x]`: `PASS` on owner-authorized attempt #3 (`D1`–`D3` Option A closed; `124p/521d/144sub`, `0.9.2` wheel/sdist & `OQ-6` clean; `agents/trin/EE-6.1-uat.md`).
+- `EE-6.2` (Switch) `[x]`: `security gate (phase 6): No blocking findings` (`SEC-029` closed + `docs/SDLC.md` §6 `security-scan-secrets` Mechanism update; Checks #1–#10 PASS; `agents/switch/reviews/2027-01-01-evals-evolve-phase6.md`).
+- `EE-6.3` (Morpheus) `[x]`: `APPROVE` (`LOOP_IMPL` all `PASS`; `agents/morpheus/EE-6.3-review.md`).
+- Backlog `MAKE-1` untouched (11 backlog items total). Phase 7 marker posted (`@Tank *devops sdlc-check EE-7.1`). Remaining: 5/23 tasks `[ ]` (`EE-7.1`..`7.3`, `EE-8.1`..`8.2`).
+
+Prior: Sprint `evals-evolve` Stage 2 — **Phase 6 open (15/23 `[x]`: `EE-0.1`, `EE-1.1`..`5.2`)**, 2027-01-01:
+- `EE-5.1` (Neo) `[x]`: `108 passed, 144 subtests` (`9.64s`), `smoke-bob`/`smoke-control` clean (0 leaks, `0o600` canary), `diff clean`.
+- `EE-5.2` (Neo) `[x]`: `122 passed, 144 subtests` (`27.54s`).
+- `MAKE-1` registered in `agents/tasks/backlog/MAKE-1.md` (not started; 11 backlog items total).
+- Phase 6 marker posted (`@Trin *qa uat EE-6.1` → Switch `EE-6.2` → Morpheus `EE-6.3`). Remaining: 8/23 tasks `[ ]`.
+
+Prior: Sprint `evals-evolve` Stage 2 — **Phase 4 COMPLETE (13/23 `[x]`: `EE-0.1`, `EE-1.1`..`4.3`)**, paused for conductor checkpoint before Phase 5 (Batch 3), 2027-01-01:
+- `EE-4.1` (Trin) `[x]`: `PASS` (`D1`–`D3` & `N1`–`N2` closed; `105 passed, 144 subtests` in `5.84s`, `bobp diff .` clean; `agents/trin/EE-4.1-uat.md`).
+- `EE-4.2` (Switch) `[x]`: `security gate (phase 4): No blocking findings` (`bobp make security-scan` exit `0`; `agents/switch/reviews/2027-01-01-evals-evolve-phase4.md`).
+- `EE-4.3` (Morpheus) `[x]`: `APPROVE` (`LOOP_IMPL` all `PASS`; `agents/morpheus/EE-4.3-review.md`).
+- Carry-forwards noted for Phase 5 runtime deltas: `N3`/`N4`, Switch Info/Low polish notes (`empty canary_sha256`, `lint-src fchmod`, stub backslash, repeat `is_junction`, clock sanitize), and Morpheus `Note-A`..`G`.
+- Phase 5 marker **NOT** posted yet (paused for scheduled checkpoint review before Batch 3). Remaining: 10/23 tasks `[ ]`.
+
+Prior: Sprint `evals-evolve` Stage 2 — **Phase 4 open (10/23 `[x]`: `EE-0.1`, `EE-1.1`..`1.3`, `EE-2.1`..`2.3`, `EE-3.1`..`3.3`)**, 2027-01-01:
+- `EE-3.1` (Neo) `[x]`: `25 passed, 47 subtests` (`0.52s`).
+- `EE-3.2` (Neo) `[x]`: `17 passed, 10 subtests` (`4.04s`).
+- `EE-3.3` (Neo) `[x]`: `101 passed, 144 subtests` (`5.71s`, `bobp diff .` clean).
+- Phase 4 marker posted (`@Trin *qa uat EE-4.1` → Switch `EE-4.2` → Morpheus `EE-4.3`). Remaining: 13/23 tasks `[ ]`.
+
+Prior: Sprint `evals-evolve` Stage 2 — **Phase 2 COMPLETE (7/23 `[x]`: `EE-0.1`, `EE-1.1`..`1.3`, `EE-2.1`..`2.3`)**, paused for conductor checkpoint before Phase 3, 2027-01-01:
+- `EE-2.1` (Trin) `[x]`: `PASS` (`D1`/`D2` closed; `73 passed, 133 subtests` in `2.44s`, `bobp diff .` clean; `agents/trin/EE-2.1-uat.md`).
+- `EE-2.2` (Switch) `[x]`: `security gate (phase 2): No blocking findings` (`bobp make security-scan` exit `0`; `agents/switch/reviews/2027-01-01-evals-evolve-phase2.md`).
+- `EE-2.3` (Morpheus) `[x]`: `APPROVE` (`LOOP_IMPL` all `PASS`; `agents/morpheus/EE-2.3-review.md`).
+- Carry-forwards noted for Phase 3 runtime deltas: `Note-3`/`D3`/`act1_completed` → `EE-3.3`, `Note-5` → `EE-3.1`, `Note-1` & `//repo_root` live-smoke check + Switch Low notes (`x[a-z]+\s+[a-z]+z`, `$(sed -i)/tee` gap) noted for live smoke / follow-up.
+- Phase 3 marker **NOT** posted yet (paused for scheduled checkpoint review). Remaining: 16/23 tasks `[ ]`.
+
+Prior: Sprint `evals-evolve` Stage 2 — **Phase 2 open (4/23 `[x]`: `EE-0.1`, `EE-1.1`..`1.3`)**, 2027-01-01:
+- `EE-1.1` (Neo) `[x]`: `31 passed, 39 subtests` (`0.41s`), `bobp diff .` clean.
+- `EE-1.2` (Neo) `[x]`: `35 passed, 53 subtests` (`2.10s`).
+- `EE-1.3` (Neo) `[x]`: `7 passed, 28 subtests` (`0.64s`).
+- Phase 2 marker posted (`@Trin *qa uat EE-2.1` → Switch `EE-2.2` → Morpheus `EE-2.3`). Remaining: 19/23 tasks `[ ]`.
+
+Prior: Sprint `evals-evolve` Stage 2 — **Phase 1 open (`EE-0.1` `[x]`, 1/23 complete)**, 2027-01-01:
+- Morpheus Step 3a approved sprint plan (`PLAN`: all `PASS`). Owner confirmed all `OQ-1`..`6` defaults and `docs/SDLC.md` §6 Mechanism sign-off (`"go ahead"`).
+- `EE-0.1` (Tank) `[x]`: `docs/SDLC.md`, `Makefile`, `pyproject.toml`, `MANIFEST.in` updated; `help`/`eval-setup` exit `0`, LF-only, `git diff --check` clean, zero dep/Python edits.
+- Phase 1 marker posted (`@Neo *swe impl EE-1.1`). Remaining: 22/23 tasks `[ ]` (`EE-1.1`..`1.3` next).
+
+Prior: Sprint `evals-evolve` Stage 1 Step 3 (`*sm plan evals-evolve`) **COMPLETE (100%)**, 2027-01-01:
+- Archived `agents/tasks/eval-cli/` → `docs/sprints/eval-cli/` (7/7 `[x]`).
+- Planned `agents/tasks/evals-evolve/` (9 phases, 23 tasks `[ ]`, L1:2 L2:16 L3:5 L4:0), updated `task.md` (`"sprint": "evals-evolve"`) and `agents/mouse/sprint_log.md`.
+- Self-checked `PLAN` rubric: `SIZE/GATE/VERIF/ALIGN/OWNER/LEVEL` all PASS.
+- `uv run bobp tasks` exit `0`; `uv run bobp handoff` 23/23 exit `0`.
+- Handed off to `@Morpheus *lead review sprint plan` (Step 3a).
+
+Prior: Sprint `EVAL_CLI` **COMPLETE (7/7 `[x]`)**, 2026-12-20:
 - `ECLI-3.2` (Switch) `[x]` — `security gate (phase 3): No blocking findings` (`0 Critical/High/Medium`; `gitleaks` 311 commits / 0 leaks; `pip-audit` high PASS across `--extra dev` only with 0 `evals`/`inspect-ai`; `gitleaks dir bobp/eval/` 0 leaks; `workspace.py` `shell=False` + raw-path `validate_path_chain` + zero API keys + `checks.py` intact; non-blocking Low/Info notes in `agents/switch/reviews/2026-12-20-eval-cli.md`).
 - All 7 tasks checked `[x]` (`L1:2, L2:4, L3:1, L4:0`); `agents/tasks/backlog/` (9 `[ ]`) untouched. No commit, push, or archive performed.
 
@@ -215,7 +297,64 @@ Status: Phase 1 gates active; EVAL-3 delivered, EVAL-4 dispatched Trin. EVAL-0/E
 - EVAL-0 active; no correction loops reported. No tests/commit/push performed by Mouse.
 
 ## Next Steps
-Latest (2026-12-20, `EVAL_CLI` 7/7 complete):
+Latest (2027-01-01, `evals-evolve` 23/23 `[x]` & `MAKE-1` `[x]` complete):
+1. Await explicit owner direction on: (a) Sprint Close archive (`agents/tasks/evals-evolve/` → `docs/sprints/evals-evolve/` + `task.md` `"sprint": null`), (b) Oracle `*ora report evals-evolve`, (c) commit/push/version bump/release, (d) owner-triggered live smokes (`OQ-4`, `Note-1`, Check #9, `gemini --list-sessions`, Windows `LOCALAPPDATA`/`.\\`, `UX-P6`), and (e) backlog scheduling (`Note-M1`/`M2`..`M6`, `UX-P1`..`P8`, `SAST GAP`, stale `dist/0.7.{0,1}*`, `.gitignore:31`, `mise` shim test).
+2. Preserve all uncommitted work, `agents/tasks/backlog/`, and `.git/refs/t3/*`. Never use `/compact`; use `/pack` → `/clear` → `/unpack`.
+
+Prior (2027-01-01, `evals-evolve` 23/23 `[x]` complete):
+1. Await explicit owner direction on: (a) Sprint Close archive (`agents/tasks/evals-evolve/` → `docs/sprints/evals-evolve/` + `task.md` `"sprint": null`), (b) Oracle `*ora report evals-evolve`, (c) commit/push/version bump/release, (d) owner-triggered live smokes (`OQ-4`, `Note-1`, Check #9, `gemini --list-sessions`, Windows `LOCALAPPDATA`/`.\\`, `UX-P6`), and (e) backlog scheduling (`MAKE-1`, `UX-P1`..`P8`, `SAST GAP`, stale `dist/0.7.{0,1}*`, `.gitignore:31`, `mise` shim test).
+2. Preserve all uncommitted work, `agents/tasks/backlog/` (11 `[ ]`), and `.git/refs/t3/*`. Never use `/compact`; use `/pack` → `/clear` → `/unpack`.
+
+Prior (2027-01-01, `evals-evolve` `EE-8.1` complete → awaiting `EE-8.2`):
+1. Await Cypher `*pm launch evals-evolve` (`EE-8.2`) disposition under `agents/cypher/`.
+2. After `EE-8.2` completes, mark both `EE-8.1` and `EE-8.2` `[x]` together via `*sm done` and run `uv run bobp tasks` (expect 23/23 `[x]`).
+3. Do NOT delete backlog items, archive `evals-evolve`, run `*ora report` (only after launch + owner authorization), commit, push, tag, bump version, or touch `.git/refs/t3/*` without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` Phase 8 active):
+1. Execute `EE-8.1` (Mouse `*sprint retro`): collect domain retro posts from participating personas in `agents/CHAT.md`, verify all gate verdicts, update `agents/mouse/sprint_log.md` with complexity tally & backlog proposals (incl. live-smoke follow-ups, `UX-P1`..`P8`, `SAST GAP`, untracked staging caveat, stale `dist/0.7.{0,1}*`), then hand off `EE-8.2` to Cypher (`*pm launch evals-evolve`).
+2. Keep `agents/tasks/backlog/` (incl. `MAKE-1`) and `agents/tasks/adhoc/` untouched; do not archive, commit, push, or bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` Phase 7 Stage 3 Closeout active):
+1. Track `phase-7-closeout-a` sequentially: `EE-7.1` (Tank `*devops sdlc-check`) → `EE-7.2` (Oracle `*ora groom`) → `EE-7.3` (Smith `*user test`).
+2. Then `phase-8-closeout-b`: `EE-8.1` (Mouse `*sprint retro` + `sprint_log.md`) → `EE-8.2` (Cypher `*pm launch evals-evolve`).
+3. Keep `agents/tasks/backlog/` (incl. `MAKE-1`) and `agents/tasks/adhoc/` untouched; do not archive, commit, push, or bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` Phase 6 active):
+1. Track `phase-6-ledger-fixtures-gates` sequentially: `EE-6.1` (Trin) → `EE-6.2` (Switch Gate 5a) → `EE-6.3` (Morpheus).
+2. After all 3 pass with verified `CHAT.md` verdicts, mark `[x]`, post `--cmd "phase 7"` (or closeout marker), and open Stage 3 (`EE-7.1` Tank → `EE-7.2` Oracle → `EE-7.3` Smith → `EE-8.1` Mouse → `EE-8.2` Cypher).
+3. Keep `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched; never commit/push/bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` checkpoint after Phase 4):
+1. Await conductor checkpoint review before opening `phase-5-ledger-fixtures-docs` (`EE-5.1`..`5.2`, Neo).
+2. When resumed, post `--cmd "phase 5"` and include carry-forward deltas (`N3`/`N4`, Switch polish notes, `Note-A`..`G`) when dispatching Neo.
+3. Keep `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched; never commit/push/bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` Phase 4 active):
+1. Track `phase-4-audit-score-report-gates` sequentially: `EE-4.1` (Trin) → `EE-4.2` (Switch Gate 5a) → `EE-4.3` (Morpheus).
+2. After all 3 pass with verified `CHAT.md` verdicts, mark `[x]`, post `--cmd "phase 5"`, and hand off `EE-5.1` to Neo.
+3. Keep `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched; never commit/push/bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` checkpoint after Phase 2):
+1. Await conductor checkpoint review before opening `phase-3-audit-score-report` (`EE-3.1`..`3.3`, Neo).
+2. When resumed, post `--cmd "phase 3"` and include runtime deltas (`Note-3`/`D3`/`act1_completed` for `EE-3.3`; `Note-5` for `EE-3.1`) when dispatching Neo.
+3. Keep `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched; never commit/push/bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` Phase 2 active):
+1. Track `phase-2-core-orch-gates` sequentially: `EE-2.1` (Trin) → `EE-2.2` (Switch Gate 5a) → `EE-2.3` (Morpheus).
+2. After all 3 pass with verified `CHAT.md` verdicts, mark `[x]`, post `--cmd "phase 3"`, and hand off `EE-3.1` to Neo.
+3. Keep `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched; never commit/push/bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` Phase 1 active):
+1. Track `phase-1-core-orch` (`EE-1.1` → `EE-1.2` → `EE-1.3`, Neo); mark each `[x]` only after verified `CHAT.md` evidence.
+2. When `EE-1.1`..`1.3` are complete, post `--cmd "phase 2"` and route `phase-2-core-orch-gates` (`EE-2.1` Trin → `EE-2.2` Switch → `EE-2.3` Morpheus).
+3. Keep `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched; never commit/push/bump version without explicit owner direction.
+
+Prior (2027-01-01, `evals-evolve` planned):
+1. Await Morpheus Step 3a plan review (`*lead review sprint plan`) and explicit owner confirmation of `OQ-1`..`6` before Stage 2 (`phase-0-build-env` / `EE-0.1` Tank).
+2. If Morpheus requests plan adjustments, apply via `*sm update` and re-run `uv run bobp tasks`.
+3. Once Step 3a approves, post `--cmd "phase 0"` and hand off `EE-0.1` to Tank (using `uv run bobp handoff tank EE-0.1`). Keep `agents/tasks/adhoc/` and `agents/tasks/backlog/` untouched; never commit/push/bump version without explicit owner direction.
+
+Prior (2026-12-20, `EVAL_CLI` 7/7 complete):
 1. Await explicit user/conductor decision on commit, push, and archiving `agents/tasks/eval-cli/` (`docs/sprints/eval-cli/` + `task.md` `"sprint": null`).
 2. Keep `agents/tasks/backlog/` (9 `[ ]` items) untouched unless user decides on `EVAL-E2E` / `LIVE-V1` (and any optional Low/Info follow-ups from `agents/switch/reviews/2026-12-20-eval-cli.md`). Always use `uv run bobp`, never bare `bobp`.
 3. Do NOT commit, push, or archive without explicit user direction.

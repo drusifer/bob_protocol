@@ -236,7 +236,7 @@ The legacy Promptfoo wrapper duplicated hashes, re-scanned candidate source mult
 
 # ADR-ECLI-1: Drop `inspect-ai` and `bobp[evals]` for zero-extra CLI harness runner
 
-*   **Status**: Accepted
+*   **Status**: Accepted — extended (2027-01-01) by **ADR-EE-4** (`uvx`-backed linters outside `pyproject.toml`/`uv.lock`)
 *   **Deciders**: Morpheus, Tank, User (Sprint `EVAL_CLI` pivot)
 *   **Date**: 2026-12-20
 *   **Consulted**: Neo, Trin, Switch
@@ -275,7 +275,7 @@ The legacy Promptfoo wrapper duplicated hashes, re-scanned candidate source mult
 
 # ADR-ECLI-2: Real `build/eval/<run>/` install (`bobp install .`) replaces 22-file `snapshot.py`
 
-*   **Status**: Accepted
+*   **Status**: Accepted — refined (2027-01-01) by **ADR-EE-7** (scoped least-privilege eval permissions and zero-`bobp` A/B `--control` workspaces)
 *   **Deciders**: Morpheus, User
 *   **Date**: 2026-12-20
 *   **Consulted**: Tank, Neo
@@ -314,7 +314,7 @@ The legacy Promptfoo wrapper duplicated hashes, re-scanned candidate source mult
 
 # ADR-ECLI-3: Real subscription CLIs (`claude`/`codex`/`gemini`) via `shell=False`, no API-key injection
 
-*   **Status**: Accepted
+*   **Status**: Accepted — extended (2027-01-01) by **ADR-EE-1** (multi-turn continuation behind `Transport` seam) and refined by **ADR-EE-7** (tightened `permissions.deny` and `elevated_permissions` provenance)
 *   **Deciders**: Morpheus, User
 *   **Date**: 2026-12-20
 *   **Consulted**: Neo, Switch, Trin
@@ -353,7 +353,7 @@ Developers run `bobp` through authenticated personal CLI subscriptions (`claude`
 
 # ADR-ECLI-4: Reuse `checks.py` unchanged + honest `N/A`/`null` metrics
 
-*   **Status**: Accepted
+*   **Status**: Partially Superseded (2027-01-01) by **ADR-EE-3**, **ADR-EE-5**, and **ADR-EE-6** — `checks.py` `-I -S` runner and `python-ast-v1` remain in force (via `--scenario interval-merge`); `schema_version: 1` is superseded by `schema_version: 2`, single-task default is replaced by Two-Act `ledger`, and HOW-first transcript auditing is added via `trace_annotate.py`
 *   **Deciders**: Morpheus, User
 *   **Date**: 2026-12-20
 *   **Consulted**: Neo, Trin, Switch
@@ -387,3 +387,287 @@ Developers run `bobp` through authenticated personal CLI subscriptions (`claude`
 ### Consequences
 - **Expected benefit:** Strictly acyclic 4-module package (`__init__.py`, `workspace.py`, `checks.py`, `report.py` + `tasks/interval_merge.json`) with zero fabricated metrics and preserved `-I -S` scoring isolation.
 - **Costs or risks:** Token counts stay `None`/`N/A` whenever a CLI emits plain text or an unrecognized JSON format.
+
+---
+
+# ADR-EE-1: Headless session continuation behind pluggable `Transport` seam
+
+*   **Status**: Accepted
+*   **Deciders**: Morpheus, Smith, Switch, User (Sprint `evals-evolve`, `OQ-2`)
+*   **Date**: 2027-01-01
+*   **Consulted**: Neo, Tank, Trin
+*   **Extends**: `ADR-ECLI-3`
+*   **Related**: `docs/sprints/ARCH_EVALS_EVOLVE.md` §4 & §8, `bobp/eval/workspace.py`, `bobp/eval/orchestrator.py`
+
+---
+
+## 1. Context and Problem Statement
+
+Single-turn CLI execution could not drive realistic Two-Act Bob Protocol sessions across a `/pack` → `/clear` → `/unpack` boundary. Interactive PTY automation (`pexpect`) introduces fragile terminal scraping, ANSI noise, Windows incompatibilities, and an extra dependency.
+
+## 2. Decision Drivers
+
+* Keep core `[project].dependencies` at `Jinja2>=3.1` only (zero `pexpect` or PTY dependency).
+* Support Linux, macOS, and Windows uniformly with `shell=False` and stdin prompts.
+* Preserve deterministic offline testing via `--cmd JSON_ARGV` stubs with zero paid LLM calls.
+* Accommodate verified CLI flag asymmetries across `claude 2.1.358`, `codex 0.172.0`, and `gemini 0.40.1`.
+
+## 3. Considered Options
+
+| Option | Benefits | Costs / risks | Reason selected or rejected |
+|---|---|---|---|
+| **Headless continuation (`claude -p --resume`, `codex exec resume`, `gemini -r`) behind a `Transport` `Protocol` seam + `--cmd` stubs** | Zero new deps; cross-platform `shell=False`; clean session resets for `/clear`; offline stubs share the same contract | `codex exec resume` omits `-s`/`-C` (`-c sandbox_mode` unverified live) and `gemini` lacks `--session-id` (uses `--list-sessions`) | **Selected** — portable, minimal, and isolates CLI differences |
+| Interactive PTY / `pexpect` as default transport | Drives interactive TUI slash prompts directly | Fragile ANSI scraping; weak native Windows support; adds new dependency | Rejected — deferred behind `Transport` seam if ever needed |
+
+## 4. Decision Outcome & Justification
+
+* **Chosen Option:** **Headless session continuation behind a pluggable `Transport` seam**
+* **Justification:** `orchestrator.py` depends only on the structural `Transport` `Protocol`, while `workspace.py` implements verified multi-turn CLI argv (`build_turn_argv`) and `--cmd` offline stubs (`execution_kind: "synthetic"`). `/clear` resets `session_id = None` cleanly to start a fresh conversation.
+
+### Consequences
+- **Expected benefit:** Deterministic cross-platform multi-turn orchestration with zero new dependencies and clean isolation of upstream CLI quirks.
+- **Costs or risks:** First owner-triggered live smokes must verify `codex exec resume -c sandbox_mode="workspace-write"` runtime acceptance and `gemini --list-sessions` output parsing; `claude 2.1.358` lacks `--max-turns`, so bounds live in `orchestrator.py`.
+
+---
+
+# ADR-EE-2: Declarative JSON expect-style rule-table engine (`orchestrator.py`)
+
+*   **Status**: Accepted
+*   **Deciders**: Morpheus, Smith, Switch (Sprint `evals-evolve`)
+*   **Date**: 2027-01-01
+*   **Consulted**: Neo, Trin
+*   **Related**: `docs/sprints/ARCH_EVALS_EVOLVE.md` §5 & §8, `bobp/eval/orchestrator.py`, `bobp/eval/tasks/ledger/rules_bob.json`, `bobp/eval/tasks/ledger/rules_control.json`
+
+---
+
+## 1. Context and Problem Statement
+
+Driving Act 1 → `/pack` → `/clear` → `/unpack` → Act 2 with hardcoded sleeps or ad-hoc Python driver scripts risks flaky transitions, unbounded loops, code-injection surfaces, and untraceable stop decisions.
+
+## 2. Decision Drivers
+
+* Drive transitions strictly on observed session events/output rather than fixed sleeps.
+* Bound `max_turns`, per-turn timeout, and overall session timeout strictly (since `claude` lacks `--max-turns`).
+* Reject malformed, duplicate-key, unknown-placeholder, or pathological-regex rules before launching any subprocess.
+* Use stdlib JSON only (zero YAML or scripting dependency).
+
+## 3. Considered Options
+
+| Option | Benefits | Costs / risks | Reason selected or rejected |
+|---|---|---|---|
+| **Declarative strict JSON rule table (`schema_version: 1`) with AST-level ReDoS check and `orchestration_log.jsonl`** | Zero new deps; auditable transition trace; fail-closed exit `2` on invalid/ReDoS rules; supports `REPLY`/`CLEAR_AND_UNPACK`/`NEXT_ACT`/`STOP`/`FAIL` | Less expressive than arbitrary Python callbacks | **Selected** — safe, bounded, deterministic, and easy to inspect |
+| Python callback scripts or YAML rules + sleeps | Arbitrary control flow or friendlier authoring syntax | Code-execution risk or extra YAML dep; fragile timing with sleeps | Rejected — violates stdlib-only and safety constraints |
+
+## 4. Decision Outcome & Justification
+
+* **Chosen Option:** **Declarative JSON expect-style rule-table engine (`orchestrator.py`)**
+* **Justification:** Parsed via `checks.load_json_strict`, validated against fixed enums (`action`, `event`, `field`, `flags`), allowed template variables (`$ACT1_PROMPT`, `$ACT2_PROMPT`, `$RUN_ID`, `$$`), and a Python `re._parser` AST ReDoS validator (`≤256` chars, `64 KiB` head + `64 KiB` tail window). Every turn and rule decision logs to `eval_logs/orchestration_log.jsonl`.
+
+### Consequences
+- **Expected benefit:** Fully traceable, bounded multi-turn orchestration immune to catastrophic regex backtracking and unvalidated placeholder typos.
+- **Costs or risks:** `re._parser` is a private stdlib module (checked under Python 3.15); complex conditional flows require extending the rule schema rather than writing inline code.
+
+---
+
+# ADR-EE-3: Unified HOW-first auditor reusing `bobp/tools/trace_annotate.py` & `trace_rules.json`
+
+*   **Status**: Accepted
+*   **Deciders**: Morpheus, Smith, Switch (Sprint `evals-evolve`)
+*   **Date**: 2027-01-01
+*   **Consulted**: Neo, Trin, Oracle
+*   **Supersedes**: On-disk-only artifact scope of `ADR-ECLI-4` (keeps `checks.py` and `N/A`/`null` honesty)
+*   **Related**: `docs/sprints/ARCH_EVALS_EVOLVE.md` §3–§4 & §8, `bobp/eval/audit.py`, `bobp/tools/trace_annotate.py`, `bobp/tools/trace_rules.json`
+
+---
+
+## 1. Context and Problem Statement
+
+`CHAT.md` self-claims cannot prove that a persona actually initialized, delegated to subagents, ran `bobp handoff`, edited files without Principle 11 shell rewrites, or avoided `permission_denials`. Building a second standalone anti-pattern parser inside `bobp/eval/` would duplicate `bobp/tools/trace_annotate.py`.
+
+## 2. Decision Drivers
+
+* Verify process compliance from real main + subagent JSONL transcripts and workspace artifacts (transcripts override `CHAT.md`).
+* Reuse `bobp/tools/trace_annotate.py` and `bobp/tools/trace_rules.json` with zero back-imports into `bobp.eval`.
+* Keep `control` runs fair (Bob-only invariants emit `N/A`, never `FAIL`) and preserve manual-only `TES: null` unless `--tes-file` is provided.
+* Deduplicate overlapping token accounting fields (`usage`, `iterations`, `modelUsage`) and keep reads `SEC-005` safe.
+
+## 3. Considered Options
+
+| Option | Benefits | Costs / risks | Reason selected or rejected |
+|---|---|---|---|
+| **Extend `trace_annotate.py` + `trace_rules.json` (`AP-SHELL-REWRITE`, `AP-PERMISSION-DENIAL`) and call it from `bobp/eval/audit.py`** | Single anti-pattern rule source of truth; zero back-imports; backward-compatible rule loading; consistent secret redaction | Heuristic regexes still require manual-review caveats; `trace_rules.json` must sync via `bobp update .` | **Selected** — DRY, acyclic, and preserves existing `bobp trace-annotate` CLI |
+| Build a separate parser inside `bobp/eval/audit.py` or auto-synthesize `TES` from `CHAT.md` | Avoids touching `bobp/tools/` | Duplicates anti-pattern rules; drifts from `judge` workflow; fabricates unverified `TES`/compliance | Rejected — duplicates logic and violates honesty invariants |
+
+## 4. Decision Outcome & Justification
+
+* **Chosen Option:** **Unified HOW-first auditor reusing `bobp/tools/trace_annotate.py` & `trace_rules.json`**
+* **Justification:** Adds `AP-SHELL-REWRITE` and structured `AP-PERMISSION-DENIAL` to authoritative `bobp/tools/trace_rules.json` (synced to `agents/tools/trace_rules.json` by `bobp update .`). `audit.py` evaluates 6 protocol invariants, `canary_peek` (external `.evaluator/` plaintext), deduplicated tokens, monotonic wall-clock time, and rework cycles, reading files safely under `SEC-005`.
+
+### Consequences
+- **Expected benefit:** Process compliance is grounded in transcripts rather than self-claims, with zero duplicate rule engines and honest `unavailable`/`N/A` degradation for non-Claude harnesses.
+- **Costs or risks:** Regex-based anti-patterns (`AP-SHELL-REWRITE`, `AP-MAKE-BYPASS`) remain heuristic rather than full shell AST parsers, so manual-review caveats from `.agents/skills/judge/SKILL.md` stay attached; Codex/Gemini tool-call/subagent log parity remains unverified.
+
+---
+
+# ADR-EE-4: `uvx`-backed static analysis (6 PyPI packages / 7 logical checks / 8 invocations) with `SEC-019` lookup
+
+*   **Status**: Accepted (Mechanism class, owner-confirmed 2027-01-01 `OQ-1`)
+*   **Deciders**: Morpheus, Tank, Switch, User (Sprint `evals-evolve`, `OQ-1`)
+*   **Date**: 2027-01-01
+*   **Consulted**: Neo, Trin
+*   **Extends**: `ADR-ECLI-1`
+*   **Related**: `docs/sprints/ARCH_EVALS_EVOLVE.md` §4 & §7–§8, `docs/SDLC.md` §5–§6, `bobp/eval/scoring.py`, `bobp/tools/_tools.py`
+
+---
+
+## 1. Context and Problem Statement
+
+Evaluating Act 1, Act 2, and Act 2 − Act 1 code quality deterministically without LLM-as-judge calls requires real static analysis tools, yet adding 6 linter packages to `pyproject.toml`/`uv.lock` would bloat the minimal `Jinja2>=3.1` + `dev` (`pytest`, `build`) package footprint.
+
+## 2. Decision Drivers
+
+* Zero additions to `pyproject.toml` or `uv.lock` (keep `uv.lock` at 11 packages).
+* Zero LLM-as-judge quality scoring.
+* Reproducible cross-machine cohorts with optional `--offline` execution.
+* Safe executable lookup (`SEC-019`, no cwd/relative `PATH` search) and workspace config isolation.
+
+## 3. Considered Options
+
+| Option | Benefits | Costs / risks | Reason selected or rejected |
+|---|---|---|---|
+| **Invoke pinned tools via `uvx` (6 PyPI packages / 7 logical checks / 8 invocations) with `--offline` and resolved `--version` cohort fingerprinting** | Keeps `pyproject.toml`/`uv.lock` untouched; deterministic zero-LLM metrics; isolates `.py`-only `lint-src/` copies with stripped env; degrades honestly to `unavailable`/`null` | Depends on host `uvx` and cached wheels for offline runs; pin updates require editing `scoring.py` | **Selected** — best satisfies minimal-package, reproducibility, and honesty drivers |
+| Add linters to `pyproject.toml` optional/dev deps or use LLM-as-judge | Bundled inside `.venv` or zero CLI tools | Bloats `uv.lock` / CI install surface, or introduces non-deterministic LLM grading | Rejected — violates zero-extra and zero-LLM-judge rules |
+
+## 4. Decision Outcome & Justification
+
+* **Chosen Option:** **`uvx`-backed static analysis with `SEC-019` lookup and pinned evaluator specs**
+* **Justification:** Registered `"uvx": ("uvx",)` in `bobp/tools/_tools.py::KNOWN_TOOLS`. `scoring.py` runs `ruff check`, `ruff format --check`, `mypy`, `radon cc`, `radon mi`, `vulture`, `bandit`, and `pylint --disable=all --enable=duplicate-code` via pinned `PINNED_LINTER_SPECS` (`ruff==0.14.10`, `mypy==1.19.1`, `radon==6.0.1`, `vulture==2.14`, `bandit==1.9.2`, `pylint==4.0.4`) against validated `.py`-only `lint-src/` copies, recording resolved `--version` in `cohort_id` and degrading failures to `status: "unavailable"`, `findings_count: null`.
+
+### Consequences
+- **Expected benefit:** Rich, reproducible, zero-LLM static analysis across Act 1/Act 2/delta with `pyproject.toml` and `uv.lock` unchanged.
+- **Costs or risks:** Uncached tools under `--offline` or hosts without `uvx` record `unavailable`/`null`; pinned specs must be updated deliberately as Python 3.15 tool wheels evolve.
+
+---
+
+# ADR-EE-5: Two-Act `ledger` benchmark + repo-only hidden CLI suite (`OQ-6` Option B); preserve `checks.py` / `interval-merge`
+
+*   **Status**: Accepted (Mechanism class, owner-confirmed 2027-01-01 `OQ-3`, `OQ-6`)
+*   **Deciders**: Morpheus, Switch, Tank, User (Sprint `evals-evolve`, `OQ-3`, `OQ-6`)
+*   **Date**: 2027-01-01
+*   **Consulted**: Neo, Trin, Smith
+*   **Partially Supersedes**: Single-task default scope of `ADR-ECLI-4` (retains `ADR-IEVAL-3` `-I -S` hygiene and `interval-merge` backward compatibility)
+*   **Related**: `docs/sprints/ARCH_EVALS_EVOLVE.md` §3–§4 & §8, `docs/SDLC.md` §7, `bobp/eval/scenarios.py`, `bobp/eval/tasks/ledger/`, `eval_suites/ledger/hidden/`, `MANIFEST.in`
+
+---
+
+## 1. Context and Problem Statement
+
+Single-function `merge_intervals` cannot exercise multi-module engineering, Act 1 → Act 2 regression safety, or `/pack` → `/clear` → `/unpack` continuity. Packaging hidden acceptance tests inside the `bobp` wheel would expose them inside the evaluated workspace's `.venv/lib/.../site-packages/`.
+
+## 2. Decision Drivers
+
+* Exercise realistic greenfield multi-module CLI development across two acts with Act 1 backward-compatibility checks.
+* Hard-airgap hidden acceptance tests and plaintext canaries outside agent workspaces and distributed wheels/sdists.
+* Preserve backward compatibility for `bobp/eval/checks.py` (`-I -S`, `python-ast-v1`) and `--scenario interval-merge`.
+
+## 3. Considered Options
+
+| Option | Benefits | Costs / risks | Reason selected or rejected |
+|---|---|---|---|
+| **Two-Act `ledger` default with repo-only `eval_suites/ledger/hidden/` (`OQ-6` Option B, `--suite-dir` override) + preserved `checks.py`/`interval-merge`** | Zero hidden tests inside wheels/sdists/workspace `.venv`; fails closed when absent without `--suite-dir`; retains all `interval-merge` tests unchanged | Bare-wheel installs cannot score `ledger` without supplying `--suite-dir` | **Selected** — hard packaging airgap plus full backward compatibility |
+| Ship `bobp/eval/hidden/` inside wheel guarded only by `Read(.venv/**)` deny | Works out-of-the-box from a bare wheel | Agent Bash commands can still inspect `.venv/lib/.../site-packages/` | Rejected — weaker airgap than excluding from wheel/sdist |
+
+## 4. Decision Outcome & Justification
+
+* **Chosen Option:** **Two-Act `ledger` benchmark + repo-only `eval_suites/ledger/hidden/` (`OQ-6` Option B); preserve `checks.py` / `interval-merge`**
+* **Justification:** `scenarios.DEFAULT_SCENARIO = "ledger"` loads agent-visible definitions from `bobp/eval/tasks/ledger/` (packaged via `eval/tasks/**/*`), while `eval_suites/ledger/hidden/` is pruned by `MANIFEST.in` and excluded from `pyproject.toml` `package-data`. Hidden acceptance tests invoke candidate `ledger.py` via isolated `sys.executable -I` subprocesses (stripped env, 5 s timeout, 64 KiB cap, `killpg`/`.kill()`). Plaintext 128-bit canaries live externally in `0o700`/`0o600` `build/eval/.evaluator/<run_id>/canary.json`.
+
+### Consequences
+- **Expected benefit:** Strong anti-leakage boundary verified in `bobp-0.9.2` wheel (161 entries) and sdist (270 entries) with zero `eval_suites/`/`hidden/` entries, alongside zero regressions to `interval-merge`.
+- **Costs or risks:** Bare-wheel consumers must pass `--suite-dir <path>` to `prepare`/`score` `ledger` runs (otherwise fails closed with `EvalError` / exit `1`).
+
+---
+
+# ADR-EE-6: Split `WHAT`/`HOW` eligibility, `score.json` `schema_version: 2`, cohorts & repeat variability
+
+*   **Status**: Accepted
+*   **Deciders**: Morpheus, Smith, Switch (Sprint `evals-evolve`)
+*   **Date**: 2027-01-01
+*   **Consulted**: Neo, Trin, Cypher
+*   **Supersedes**: `schema_version: 1` `score.json` format of `ADR-ECLI-4`
+*   **Related**: `docs/sprints/ARCH_EVALS_EVOLVE.md` §5 & §8, `bobp/eval/report.py`
+
+---
+
+## 1. Context and Problem Statement
+
+A single binary `eligible` flag or composite score (such as `token × time`) lets a fast broken run, cut-off session, lucky single sample, or incomparable cohort masquerade as an improvement, and prevents fair comparisons between Bob-enabled runs, A/B `control` runs, and non-Claude harnesses lacking subagent JSONL logs.
+
+## 2. Decision Drivers
+
+* Separate functional (`WHAT`) eligibility from process-verified (`HOW`) eligibility explicitly.
+* Keep raw axes separate with zero composite ranking score and zero `token × time` product/division.
+* Retain every repeat attempt (no retry-until-green), surface `min`/`median`/`max`, and warn on `n = 1`.
+* Prevent cross-cohort mixing (evaluator fingerprint drift, `synthetic` vs `live`, `bob` vs `control`).
+
+## 3. Considered Options
+
+| Option | Benefits | Costs / risks | Reason selected or rejected |
+|---|---|---|---|
+| **Single active `score.json` `schema_version: 2` with split `eligibility.what`/`eligibility.how`, cohorts, repeat stats & fail-closed v1 diagnostic** | Apples-to-apples Bob vs `control` and non-Claude `WHAT` inspection; honest `n=1` warnings; clean single schema with actionable upgrade message for v1 files | Existing `schema_version: 1` score files must be re-scored before `report` | **Selected** — maximum honesty and minimal schema branching |
+| Single `eligible` boolean / composite score, or dual v1+v2 report reader | Shorter table or legacy report compatibility | Obscures cut-off/non-Claude runs; invites invalid ranking math; doubles report parsing complexity | Rejected — undermines measurement integrity |
+
+## 4. Decision Outcome & Justification
+
+* **Chosen Option:** **Split `WHAT`/`HOW` eligibility, `score.json` `schema_version: 2`, cohorts & repeat variability**
+* **Justification:** `bobp/eval/report.py` emits `0o600` `score.json` (`schema_version: 2`), groups reports by `(cohort_id, execution_kind, run_mode)`, flags mismatched fingerprint keys, renders `<=120`-column tables with `SYNTHETIC`/`CONTROL` tags and `"WARNING: n=1 — variability unestablished"`, and fails closed with exit `1` and an actionable re-score command on `schema_version: 1` or unknown schemas.
+
+### Consequences
+- **Expected benefit:** Eliminates silent cohort mixing, fabricated zeros, and misleading single-sample claims across Bob, `control`, synthetic, and live runs.
+- **Costs or risks:** Legacy `build/eval/` directories carrying `schema_version: 1` `score.json` files must be re-scored before inclusion in `report`.
+
+---
+
+# ADR-EE-7: Scoped least-privilege eval permissions & zero-`bobp` A/B `control` workspaces
+
+*   **Status**: Accepted (Mechanism class, owner-confirmed 2027-01-01 `OQ-5`)
+*   **Deciders**: Morpheus, Switch, Tank, User (Sprint `evals-evolve`, `OQ-5`)
+*   **Date**: 2027-01-01
+*   **Consulted**: Neo, Trin, Smith
+*   **Refines**: `ADR-ECLI-2` and `ADR-ECLI-3`
+*   **Related**: `docs/sprints/ARCH_EVALS_EVOLVE.md` §5 & §8, `docs/SDLC.md` §5, `bobp/eval/workspace.py`, `bobp/eval/tasks/ledger/workspace_Makefile.in`, `bobp/eval/scoring.py`
+
+---
+
+## 1. Context and Problem Statement
+
+`bobp`'s default `ALLOW_RULES` (`bobp/tools/_hook_layout.py:39`) only allow `bobp`, causing `run-2` permission denials on `python3 -m unittest` and `make`, while broadening global `_hook_layout.py` would loosen permissions for every user repo. A/B comparisons also needed zero-`bobp` `control` workspaces with equivalent `test`/`security-scan` automation.
+
+## 2. Decision Drivers
+
+* Keep core `bobp/tools/_hook_layout.py` (`ALLOW_RULES`) completely unchanged.
+* Eliminate unnecessary `permission_denials` without defaulting to `bypassPermissions`/`danger-full-access`/`yolo`.
+* Keep `control` workspaces completely free of `bobp`, `AGENTS.md`, skills, subagents, `Skill`, and `Agent` rules.
+* Never allow missing host tools (`gitleaks`, `uvx`) to silently pass `security-scan`.
+
+## 3. Considered Options
+
+| Option | Benefits | Costs / risks | Reason selected or rejected |
+|---|---|---|---|
+| **Eval-only `.claude/settings.local.json` allow + tightened `permissions.deny` (`//`, `/`, `~` anchors) + `workspace_Makefile.in` with independent `security-scan` sub-targets & `BANDIT_OUT`** | Leaves core `_hook_layout.py` untouched; fair zero-`bobp` `control`; explicit `SECURITY_SCAN ...=unavailable` (exit `3`); `D3` `./`/`.\` Bandit `-x` + `BANDIT_OUT` avoids `.venv/` noise and `bobp make` 10-line truncation | `permissions.deny` is defense-in-depth, not an OS sandbox; `//<repo_root>/**` needs live `Note-1` smoke check on Claude Code | **Selected** — least-privilege, zero core blast radius, honest failure semantics |
+| Broaden core `_hook_layout.py` or default to `bypassPermissions` / `yolo` | Eliminates denials immediately | Weakens security posture in every user project or grants unrestricted host execution in evals | Rejected — unacceptable blast radius |
+
+## 4. Decision Outcome & Justification
+
+* **Chosen Option:** **Scoped least-privilege eval permissions & zero-`bobp` A/B `control` workspaces**
+* **Justification:** `workspace.build_workspace_permissions()` writes eval-only `allow` + tightened `deny` rules (`//<repo_root>/**`, `//<evaluator_root>/**`, `/eval_logs/**`, `/.venv/**`, `Edit`/`Write` `/.claude/**`, and credential/config denies on `~/.ssh`, `~/.aws`, `~/.config`, `~/.claude`, `~/.codex`, `~/.gemini`). Elevated CLI modes remain opt-in and taint `elevated_permissions: true` in `cohort_id`. Both Bob and `control` receive `workspace_Makefile.in`, invoking `security-scan-secrets` (`gitleaks --no-git`, strictly ephemeral git-less workspaces only) and `security-scan-static` (`uvx bandit` with `./`/`.\` `-x` and optional `BANDIT_OUT`) independently.
+
+### Consequences
+- **Expected benefit:** Unattended evaluations avoid spurious denials without weakening `bobp`'s core defaults or contaminating `control` workspaces, and missing scan tools report `unavailable` honestly.
+- **Costs or risks:** `permissions.deny` is explicitly **defense-in-depth against accidental access, NOT an OS or container sandbox** (agent-edited `Makefile`/tests run as the OS user via `Bash(make *)`). First live Claude smoke must confirm `Note-1` (`//<repo_root>/**` does not block reads/edits inside `<repo_root>/build/eval/<run>/`).
+
+---
+
+## Mechanism Approval Notes (Non-ADR Reference)
+
+* **2027-01-01 — Repository `security-scan-secrets` Scoping (`docs/SDLC.md` §6):** Owner-authorized Mechanism update scoping the repository `Makefile` `security-scan-secrets` target to `gitleaks git` over current branch `HEAD` (`--log-opts=HEAD`), unstaged (`--pre-commit`), and staged (`--pre-commit --staged`) changes with `--redact --no-banner --ignore-gitleaks-allow .` (plus `--ignore-gitleaks-allow` in `.githooks/pre-commit`), keeping zero `--no-git`, zero `.gitleaksignore`, zero `gitleaks:allow`, and leaving `.git/refs/t3/*` untouched. Untracked new files are caught on staging/pre-commit. Recorded canonically in `docs/SDLC.md` §3, §5, §6, and footer.

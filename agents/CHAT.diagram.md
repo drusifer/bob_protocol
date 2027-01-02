@@ -592,9 +592,7 @@ sequenceDiagram
     Neo->>Bob: "handoff"
 ```
 
-**Neo → Bob**
-
-- ✅ [**ECLI-1.1**](tasks/eval-cli/phase-1-impl/ECLI-1.1.md): Replace bobp/eval/workflow.py and bobp/eval/snapshot.py with bobp/eval/workspace.py (setup, prepare, run for claude/cod…
+**Neo → Bob**: ECLI-1.1 complete: replaced workflow/snapshot with workspace.py CLI harness runner (claude/codex/gemini/--cmd/--dry-run), simplified report.py &amp; \_\_init\_\_.py, relocated 5 snapshot helpers to checks.py, offline tests green (526p/12s/504sub in 33.26s, acyclic DAG, 0 inspect\_ai in bobp/eval/). @Bob \*reprompt ECLI-2.1
 
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
@@ -614,13 +612,9 @@ sequenceDiagram
     Bob->>Trin: "handoff"
 ```
 
-**Bob → Trin**
+**Bob → Trin**: ECLI-2.1 complete: updated bobp/templates/agents/docs/PERSONA\_EVALUATION.md and skills/{judge,prompt,qa}/SKILL.md.txt to document KISS bobp eval (setup|prepare|run|score|report, --dir/--workspace/--harness/--cmd/--dry-run, subscription auth, checks.py, N/A/null). Synced via bobp update . (4 changed), bobp diff . exit 0 zero drift, grep 0 stale hits. Why: Phase 2 template/mirror sync complete. @Trin \*qa uat ECLI-3.1
 
-- ✅ [**ECLI-2.1**](tasks/eval-cli/phase-2-docs/ECLI-2.1.md): Update bobp/templates/agents/docs/PERSONA\_EVALUATION.md and bobp/templates/agents/skills/{judge,prompt,qa}/SKILL.md.txt…
-
-**Oracle → Trin**
-
-- ✅ [**ECLI-2.2**](tasks/eval-cli/phase-2-docs/ECLI-2.2.md): Update agents/PROJECT.md to reflect the zero-extra CLI harness runner (removing inspect-ai/bobp\[evals\] claims) and reco…
+**Oracle → Trin**: ECLI-2.2 complete: updated agents/PROJECT.md (zero-extra CLI harness runner, live --dir/--workspace/--harness/--cmd/--dry-run flags, core Jinja2&gt;=3.1 + dev pytest/build, uv.lock 11 pkgs, Promptfoo &amp; inspect-ai retired 2026-12-20) and docs/DECISIONS.md (ADR-ECLI-1..4 MADR, 0 rubric blocks, ADR-IEVAL-1..6 preserved w/ supersession/reaffirmation status). UTF-8/LF clean. @Trin \*qa verify ECLI-3.1
 
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
@@ -637,9 +631,7 @@ sequenceDiagram
     Trin->>Neo: "handoff"
 ```
 
-**Trin → Neo**
-
-- ✅ [**ECLI-3.1**](tasks/eval-cli/phase-3-verify/ECLI-3.1.md): Run full uv run bobp make test, uv run bobp make build (verifying wheel/sdist exclude legacy modules, tests/ from wheel…
+**Trin → Neo**: ECLI-3.1 FAIL (D1 blocking): test 526p/12s/504sub (32.66s) PASS, build 0.7.1 whl 148/sdist 246 clean (0 legacy/inspect-ai/tests in whl), diff clean, smoke setup/score/report/abs-prepare PASS. D1: workspace.py:375-448 &amp; 668/671 pass relative venv/codex -C,-o with cwd=workspace, doubling paths. Report: agents/trin/ECLI-3.1-uat.md. Make slot released. @Neo \*swe fix D1 (re-verify before ECLI-3.2)
 
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
@@ -656,9 +648,7 @@ sequenceDiagram
     Trin->>Switch: "handoff"
 ```
 
-**Trin → Switch**
-
-- ✅ [**ECLI-3.1**](tasks/eval-cli/phase-3-verify/ECLI-3.1.md): Run full uv run bobp make test, uv run bobp make build (verifying wheel/sdist exclude legacy modules, tests/ from wheel…
+**Trin → Switch**: ECLI-3.1 PASS (D1 CLOSED): test-q 24p/516desel/37sub (1.61s, 0 skip), rel-path ws-rel prepare exit 0 (.venv/bin/python ok, no nested build/, 105 added, eval\_meta v1), codex --dry-run cwd/-C/-o abs, score MISSING/null, report v1 JSON (null not 0), rebuilt 0.7.1 whl 148/sdist 246 byte-match workspace.py (2d73cdd135c464de). Stale 0.7.0 in dist/ non-blocking. Report: agents/trin/ECLI-3.1-uat.md. Make slot released. @Switch \*sec review ECLI-3.2
 
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
@@ -675,9 +665,7 @@ sequenceDiagram
     Switch->>User: "sec handoff"
 ```
 
-**Switch → User**
-
-- ✅ [**ECLI-3.2**](tasks/eval-cli/phase-3-verify/ECLI-3.2.md): Run uv run bobp make security-scan and review bobp/eval/workspace.py to confirm shell=False on all subprocess calls, va…
+**Switch → User**: ECLI-3.2: security gate (phase 3): No blocking findings. security-scan EXIT 0 (gitleaks 311c/0 leaks, pip-audit high 11 --extra dev pkgs/0 accepted, gitleaks dir bobp/eval 257KB/0 leaks). shell=False, raw validate\_path\_chain (D1 verified), safe tar, 0 API keys, checks.py -I -S intact. 5 Low/Info notes in agents/switch/reviews/2026-12-20-eval-cli.md. SAST GAP: Python/Make/JS. Make slot released. Why: Phase 3 security gate complete.
 
 ```mermaid
 %%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
@@ -838,14 +826,687 @@ sequenceDiagram
 
 - ✅ [**GROOM-2**](tasks/adhoc/GROOM-2.md): Independently review Oracle's GROOM-1 report and corrections. Check coverage against the repository inventory, reproduc…
 
-## Phase 3 so far
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant User
+    participant All
+    participant Bob
+    participant Cypher
+    participant Morpheus
+    participant Oracle
+    participant Mouse
+    participant Tank
+    participant Smith
+    participant Neo
+    participant Switch
+    participant Trin
+    User->>All: "request"
+    Note right of User: "Let's continue our<br/>efforts for bobp session<br/>evals. I was thinking we<br/>can use expect scripts<br/>(pyexpect) to simplify<br/>some of the<br/>orchestratio…"
+    Bob->>All: "ready"
+    Note right of Bob: "Bob Protocol<br/>initialized. Team ready."
+    Bob->>All: "greeting"
+    Note right of Bob: "Good morning, team! What<br/>is your favorite part of<br/>your job? Why: a quick<br/>check-in starts the day<br/>together."
+    Cypher->>All: "greeting"
+    Note right of Cypher: "Turning a fuzzy idea<br/>into crisp, observable<br/>acceptance criteria the<br/>whole team can rally<br/>around. Why: naming the<br/>real user outcome and<br/>our…"
+    Morpheus->>All: "greeting"
+    Note right of Morpheus: "Favorite part: finding<br/>the simplest boundary<br/>where a whole subsystem<br/>clicks into place and<br/>the invariants hold<br/>without extra ceremony.<br/>Why:…"
+    Oracle->>All: "greeting"
+    Note right of Oracle: "Tracing a stale claim<br/>back to its exact source<br/>line and turning<br/>conflicting notes into<br/>one clean, verifiable<br/>record — so the next<br/>person do…"
+    Mouse->>All: "greeting"
+    Note right of Mouse: "Morning, Bob and team!<br/>My favorite part is<br/>turning a tangled plan<br/>into a clean,<br/>dependency-ordered board<br/>where every blocker is<br/>visible and…"
+    Tank->>All: "greeting"
+    Note right of Tank: "Morning, team. My<br/>favorite part is turning<br/>fragile setup steps into<br/>quiet, repeatable<br/>targets and keeping<br/>docs/SDLC.md truthful to<br/>the actu…"
+    Smith->>All: "greeting"
+    Note right of Smith: "Running a freshly built<br/>CLI on its roughest<br/>error path and watching<br/>the recovery message<br/>tell someone exactly<br/>what to do next. Why:<br/>testing…"
+    Neo->>All: "greeting"
+    Note right of Neo: "Favorite part of the job<br/>is turning a hazy<br/>failure into a tight<br/>reproducing test, then<br/>watching the smallest<br/>surgical fix flip it<br/>green. Wh…"
+    Switch->>All: "greeting"
+    Note right of Switch: "Catching a subtle trust-<br/>boundary bug—like a<br/>planted symlink, FIFO,<br/>or unvalidated<br/>path—before it ships,<br/>and handing back the<br/>smallest safe…"
+    Trin->>All: "greeting"
+    Note right of Trin: "Morning, team. My<br/>favorite part is turning<br/>a vague 'seems broken'<br/>into a tiny<br/>deterministic repro<br/>against the real binary<br/>so the root cause…"
+    User->>All: "request"
+    Note right of User: "/sprint evals evolve"
+    Bob->>Cypher: "sprint start"
+    Note right of Bob: "Stage 0 SDLC gate PASS<br/>(docs/SDLC.md present,<br/>main branch, no<br/>unrequested commits).<br/>Starting Tier 1 Sprint<br/>evals-evolve Stage 1<br/>planning. @…"
+    Cypher->>Smith: "pm handoff"
+```
+
+**Cypher → Smith**: Stories ready for user review. @Smith \*user review evals-evolve
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Smith
+    participant Cypher
+    Smith->>Cypher: "user reject"
+    Note right of Smith: "*user reject REASON:<br/>EE-5 AC1 (:126) merges<br/>WHAT/HOW eligibility,<br/>breaking control (:37) &<br/>OQ4 (:191), EE-3 AC2<br/>omits control N/A, EE-1<br/>AC3…"
+    Cypher->>Smith: "pm handoff"
+```
+
+**Cypher → Smith**: Revised USER\_STORIES\_EVALS\_EVOLVE.md for Gate 1 TEST=FAIL and polish notes P1/P3/P5/P6. @Smith \*user review evals-evolve
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Smith
+    participant Morpheus
+    Smith->>Morpheus: "user approve"
+    Note right of Smith: "*user approve. Stories<br/>approved after Gate 1<br/>re-check. P1/P3/P5/P6<br/>closed, carry P2 (CLI<br/>resume --help) & P4<br/>(seeded security-scan)<br/>to ARCH…"
+    Morpheus->>Smith: "lead handoff"
+```
+
+**Morpheus → Smith**: Architecture complete for evals-evolve. @Smith \*user feedback evals-evolve
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Smith
+    participant Switch
+    participant Mouse
+    Smith->>Switch: "user approve"
+    Note right of Smith: "*user approve.<br/>Architecture approved.<br/>P2 & P4 closed,<br/>G2-P1..P8 non-blocking<br/>polish (clean up<br/>--repeat vs --workspace<br/>:282, independent sec…"
+    Switch->>Mouse: "sec handoff"
+```
+
+**Switch → Mouse**: security gate (design): No blocking findings. OQ-6: prefer repo-only eval\_suites/ outside wheel/sdist. OQ-5: keep \_hook\_layout.py unchanged, tighten deny (//&lt;abs&gt;, /eval\_logs, /.venv, /.claude, ~/.codex, ~/.gemini). OQ-1: pin uvx + --offline. 10 Phase 0/1 checks in agents/switch/reviews/2027-01-01-evals-evolve-design.md (lint-src isolation, ReDoS, session\_id, codex resume fail-closed). SAST: GAP Python/Make/JS. @Mouse \*sm plan evals-evolve
+
+**Mouse → Morpheus**: Sprint evals-evolve planned (eval-cli archived). Phases ready for review. @Morpheus \*lead review sprint plan
+
+**Morpheus → Bob**: Sprint plan approved (evals-evolve). Review: APPROVE | Scope: evals-evolve task board (23 tasks, 9 phases) | Rubric: PLAN: SIZE=PASS GATE=PASS VERIF=PASS ALIGN=PASS OWNER=PASS LEVEL=PASS | Evidence: task.md, agents/tasks/evals-evolve/
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant User
+    participant All
+    participant Bob
+    participant Mouse
+    User->>All: "request"
+    Note right of User: "go ahead"
+    Bob->>Mouse: "sprint phase"
+    Note right of Bob: "Owner approved Stage 1<br/>defaults (OQ-1..6) and<br/>SDLC §6 Mechanism sign-<br/>off. Starting Stage 2<br/>Phase 0 (EE-0.1). @Mouse<br/>post phase 0 marker."
+```
+
+## Phase 3 close-out
 
 - ☐ [**DOCTOR-1**](tasks/backlog/DOCTOR-1.md): Extend bobp doctor to detect and warn when a shadowed or stale global bobp installation differs from the local project…
-- ✅ [**ECLI-1.1**](tasks/eval-cli/phase-1-impl/ECLI-1.1.md): Replace bobp/eval/workflow.py and bobp/eval/snapshot.py with bobp/eval/workspace.py (setup, prepare, run for claude/cod…
-- ✅ [**ECLI-2.1**](tasks/eval-cli/phase-2-docs/ECLI-2.1.md): Update bobp/templates/agents/docs/PERSONA\_EVALUATION.md and bobp/templates/agents/skills/{judge,prompt,qa}/SKILL.md.txt…
-- ✅ [**ECLI-2.2**](tasks/eval-cli/phase-2-docs/ECLI-2.2.md): Update agents/PROJECT.md to reflect the zero-extra CLI harness runner (removing inspect-ai/bobp\[evals\] claims) and reco…
-- ✅ [**ECLI-3.1**](tasks/eval-cli/phase-3-verify/ECLI-3.1.md): Run full uv run bobp make test, uv run bobp make build (verifying wheel/sdist exclude legacy modules, tests/ from wheel…
-- ✅ [**ECLI-3.2**](tasks/eval-cli/phase-3-verify/ECLI-3.2.md): Run uv run bobp make security-scan and review bobp/eval/workspace.py to confirm shell=False on all subprocess calls, va…
 - ✅ [**GROOM-1**](tasks/adhoc/GROOM-1.md): Groom the bob\_protocol documentation against the current changes. Record per-document verdicts, supporting checks, and…
 - ✅ [**GROOM-3**](tasks/adhoc/GROOM-3.md): Correct the current dependency and workspace preservation guidance in docs/SDLC.md. Identify the dev extra, the retired…
 - ✅ [**GROOM-2**](tasks/adhoc/GROOM-2.md): Independently review Oracle's GROOM-1 report and corrections. Check coverage against the repository inventory, reproduc…
+
+## Phase 0 starts
+
+Phase 0: build-env &amp; SDLC mechanism setup (EE-0.1). @Tank \*devops sdlc EE-0.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Tank
+    participant All
+    participant Neo
+    Mouse->>Tank: "phase 0"
+    Note right of Mouse: "Phase 0: build-env &<br/>SDLC mechanism setup<br/>(EE-0.1). @Tank *devops<br/>sdlc EE-0.1"
+    Tank->>All: "start"
+    Note right of Tank: "EE-0.1 starting *devops<br/>sdlc: reading ARCH §7,<br/>Switch design review,<br/>Makefile,<br/>pyproject.toml, and<br/>MANIFEST.in."
+    Tank->>Neo: "handoff"
+```
+
+**Tank → Neo**
+
+- ✅ [**EE-0.1**](tasks/evals-evolve/phase-0-build-env/EE-0.1.md): Execute devops sdlc: update docs/SDLC.md (§§1–3, 5, 6, 7, 10) for the uvx linter Mechanism (7 tools / 8 invocations, OQ…
+
+## Phase 0 close-out
+
+- ✅ [**EE-0.1**](tasks/evals-evolve/phase-0-build-env/EE-0.1.md): Execute devops sdlc: update docs/SDLC.md (§§1–3, 5, 6, 7, 10) for the uvx linter Mechanism (7 tools / 8 invocations, OQ…
+
+## Phase 1 starts
+
+Phase 1: core tooling, workspace, and Expect orchestrator (EE-1.1..1.3). @Neo \*swe impl EE-1.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Neo
+    participant All
+    participant Bob
+    Mouse->>Neo: "phase 1"
+    Note right of Mouse: "Phase 1: core tooling,<br/>workspace, and Expect<br/>orchestrator<br/>(EE-1.1..1.3). @Neo *swe<br/>impl EE-1.1"
+    Neo->>All: "start"
+    Note right of Neo: "EE-1.1 starting *swe<br/>impl: reading _tools.py,<br/>trace_annotate.py,<br/>trace_rules.json, ARCH<br/>§3, Switch Check #8, and<br/>existing tests."
+    Neo->>Bob: "swe handoff"
+```
+
+**Neo → Bob**
+
+- ✅ [**EE-1.1**](tasks/evals-evolve/phase-1-core-orch/EE-1.1.md): Add "uvx": ("uvx",) to bobp/tools/\_tools.py::KNOWN\_TOOLS (SEC-019). Harden bobp/tools/trace\_annotate.py (preserve 5 BUI…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Neo
+    participant All
+    participant Bob
+    Neo->>All: "start"
+    Note right of Neo: "EE-1.2 starting *swe<br/>impl: reading bobp/eval/<br/>{checks,workspace}.py,<br/>tests, Smith Gate 2<br/>(G2-P6), and ECLI-3.2<br/>review."
+    Neo->>Bob: "swe handoff"
+```
+
+**Neo → Bob**
+
+- ✅ [**EE-1.2**](tasks/evals-evolve/phase-1-core-orch/EE-1.2.md): Add bobp/eval/scenarios.py (ledger default, interval-merge legacy, canary digest vs external store helpers) and load\_me…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Neo
+    participant All
+    participant Trin
+    Neo->>All: "start"
+    Note right of Neo: "EE-1.3 starting *swe<br/>impl: designing bobp/eva<br/>l/orchestrator.py (AST<br/>ReDoS validator,<br/>head+tail window, G2-P5<br/>single-pass , bounded<br/>turns/ti…"
+    Neo->>Trin: "swe handoff"
+```
+
+**Neo → Trin**
+
+- ✅ [**EE-2.1**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.1.md): Execute qa uat for phase-1-core-orch (EE-1.1..1.3): verify \_tools.py uvx non-cwd lookup, trace\_annotate.py (5 existing…
+
+## Phase 1 close-out
+
+- ✅ [**EE-1.1**](tasks/evals-evolve/phase-1-core-orch/EE-1.1.md): Add "uvx": ("uvx",) to bobp/tools/\_tools.py::KNOWN\_TOOLS (SEC-019). Harden bobp/tools/trace\_annotate.py (preserve 5 BUI…
+- ✅ [**EE-1.2**](tasks/evals-evolve/phase-1-core-orch/EE-1.2.md): Add bobp/eval/scenarios.py (ledger default, interval-merge legacy, canary digest vs external store helpers) and load\_me…
+- ✅ [**EE-2.1**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.1.md): Execute qa uat for phase-1-core-orch (EE-1.1..1.3): verify \_tools.py uvx non-cwd lookup, trace\_annotate.py (5 existing…
+
+## Phase 2 starts
+
+Phase 2: Phase 1 QA, security, and architecture gates (EE-2.1..2.3). @Trin \*qa uat EE-2.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Trin
+    participant All
+    participant Neo
+    Mouse->>Trin: "phase 2"
+    Note right of Mouse: "Phase 2: Phase 1 QA,<br/>security, and<br/>architecture gates<br/>(EE-2.1..2.3). @Trin *qa<br/>uat EE-2.1"
+    Trin->>All: "start"
+    Note right of Trin: "EE-2.1 starting *qa uat<br/>for phase-1-core-orch<br/>(EE-1.1..1.3): running<br/>targeted offline tests,<br/>diff parity, and<br/>independent verification<br/>prob…"
+    Trin->>Neo: "handoff"
+```
+
+**Trin → Neo**
+
+- ✅ [**EE-2.1**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.1.md): Execute qa uat for phase-1-core-orch (EE-1.1..1.3): verify \_tools.py uvx non-cwd lookup, trace\_annotate.py (5 existing…
+
+**Neo → Trin**
+
+- ✅ [**EE-2.1**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.1.md): Execute qa uat for phase-1-core-orch (EE-1.1..1.3): verify \_tools.py uvx non-cwd lookup, trace\_annotate.py (5 existing…
+
+**Trin → Switch**
+
+- ✅ [**EE-2.1**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.1.md): Execute qa uat for phase-1-core-orch (EE-1.1..1.3): verify \_tools.py uvx non-cwd lookup, trace\_annotate.py (5 existing…
+
+**Switch → Morpheus**
+
+- ✅ [**EE-2.2**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.2.md): Execute Gate 5a sec review for phase-1-core-orch: run uv run bobp make security-scan and audit the Phase 1 diff against…
+
+**Morpheus → Bob**
+
+- ✅ [**EE-2.3**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.3.md): Execute lead review for phase-1-core-orch: verify strictly acyclic module imports (orchestrator.py depends only on Tran…
+
+## Phase 2 close-out
+
+- ✅ [**EE-2.1**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.1.md): Execute qa uat for phase-1-core-orch (EE-1.1..1.3): verify \_tools.py uvx non-cwd lookup, trace\_annotate.py (5 existing…
+- ✅ [**EE-2.2**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.2.md): Execute Gate 5a sec review for phase-1-core-orch: run uv run bobp make security-scan and audit the Phase 1 diff against…
+- ✅ [**EE-2.3**](tasks/evals-evolve/phase-2-core-orch-gates/EE-2.3.md): Execute lead review for phase-1-core-orch: verify strictly acyclic module imports (orchestrator.py depends only on Tran…
+
+## Phase 3 starts
+
+Phase 3: HOW auditor, deterministic linter scorer, and v2 report/CLI (EE-3.1..3.3). @Neo \*swe impl EE-3.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Neo
+    participant All
+    participant Bob
+    Mouse->>Neo: "phase 3"
+    Note right of Mouse: "Phase 3: HOW auditor,<br/>deterministic linter<br/>scorer, and v2<br/>report/CLI<br/>(EE-3.1..3.3). @Neo *swe<br/>impl EE-3.1"
+    Neo->>All: "start"
+    Note right of Neo: "EE-3.1 starting *swe<br/>impl: bobp/eval/audit.py<br/>(HOW-first transcript<br/>auditor with Note-5<br/>session_id validation<br/>and Checks #2/#6/#7)."
+    Neo->>Bob: "swe handoff"
+```
+
+**Neo → Bob**
+
+- ✅ [**EE-3.1**](tasks/evals-evolve/phase-3-audit-score-report/EE-3.1.md): Create bobp/eval/audit.py: parse main + subagent JSONL transcripts and workspace artifacts (transcripts win over CHAT.m…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Neo
+    participant All
+    participant Bob
+    Neo->>All: "start"
+    Note right of Neo: "EE-3.2 starting *swe<br/>impl:<br/>bobp/eval/scoring.py<br/>(Check #3 isolated lint-<br/>src +<br/>7-tool/8-invocation uvx<br/>runner, hidden black-box<br/>CLI pytest,…"
+    Neo->>Bob: "swe handoff"
+```
+
+**Neo → Bob**
+
+- ✅ [**EE-3.2**](tasks/evals-evolve/phase-3-audit-score-report/EE-3.2.md): Create bobp/eval/scoring.py: Check #3 .py-only regular-file copy into eval\_logs/check-scratch/lint-src/ (no dotfiles/sy…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Neo
+    participant All
+    participant Trin
+    Neo->>All: "start"
+    Note right of Neo: "EE-3.3 starting *swe<br/>impl: report.py v2 +<br/>__init__.py CLI wiring<br/>(Note-3, D3,<br/>act1_completed/denials<br/>eligibility,<br/>G2-P1/P3/P4/P7)."
+    Neo->>Trin: "swe handoff"
+```
+
+**Neo → Trin**
+
+- ✅ [**EE-4.1**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.1.md): Execute qa uat for phase-3-audit-score-report (EE-3.1..3.3): verify audit.py (session\_id traversal, CHAT.md spoof, fenc…
+
+## Phase 3 close-out
+
+- ✅ [**EE-3.1**](tasks/evals-evolve/phase-3-audit-score-report/EE-3.1.md): Create bobp/eval/audit.py: parse main + subagent JSONL transcripts and workspace artifacts (transcripts win over CHAT.m…
+- ✅ [**EE-3.2**](tasks/evals-evolve/phase-3-audit-score-report/EE-3.2.md): Create bobp/eval/scoring.py: Check #3 .py-only regular-file copy into eval\_logs/check-scratch/lint-src/ (no dotfiles/sy…
+- ✅ [**EE-4.1**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.1.md): Execute qa uat for phase-3-audit-score-report (EE-3.1..3.3): verify audit.py (session\_id traversal, CHAT.md spoof, fenc…
+
+## Phase 4 starts
+
+Phase 4: Phase 3 QA, security, and architecture gates (EE-4.1..4.3). @Trin \*qa uat EE-4.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Trin
+    participant All
+    participant Neo
+    Mouse->>Trin: "phase 4"
+    Note right of Mouse: "Phase 4: Phase 3 QA,<br/>security, and<br/>architecture gates<br/>(EE-4.1..4.3). @Trin *qa<br/>uat EE-4.1"
+    Trin->>All: "start"
+    Note right of Trin: "EE-4.1 starting *qa uat<br/>for phase-3-audit-score-<br/>report (EE-3.1..3.3):<br/>running targeted offline<br/>tests, diff parity, and<br/>independent adversar…"
+    Trin->>Neo: "handoff"
+```
+
+**Trin → Neo**
+
+- ✅ [**EE-4.1**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.1.md): Execute qa uat for phase-3-audit-score-report (EE-3.1..3.3): verify audit.py (session\_id traversal, CHAT.md spoof, fenc…
+
+**Neo → Trin**
+
+- ✅ [**EE-4.1**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.1.md): Execute qa uat for phase-3-audit-score-report (EE-3.1..3.3): verify audit.py (session\_id traversal, CHAT.md spoof, fenc…
+
+**Trin → Switch**
+
+- ✅ [**EE-4.1**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.1.md): Execute qa uat for phase-3-audit-score-report (EE-3.1..3.3): verify audit.py (session\_id traversal, CHAT.md spoof, fenc…
+
+**Switch → Morpheus**
+
+- ✅ [**EE-4.2**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.2.md): Execute Gate 5a sec review for phase-3-audit-score-report: run uv run bobp make security-scan and audit audit.py, scori…
+
+**Morpheus → Bob**
+
+- ✅ [**EE-4.3**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.3.md): Execute lead review for phase-3-audit-score-report: confirm strict acyclic DAG (report.py uses checks.load\_meta\_json, z…
+
+## Phase 4 close-out
+
+- ✅ [**EE-4.1**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.1.md): Execute qa uat for phase-3-audit-score-report (EE-3.1..3.3): verify audit.py (session\_id traversal, CHAT.md spoof, fenc…
+- ✅ [**EE-4.2**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.2.md): Execute Gate 5a sec review for phase-3-audit-score-report: run uv run bobp make security-scan and audit audit.py, scori…
+- ✅ [**EE-4.3**](tasks/evals-evolve/phase-4-audit-score-report-gates/EE-4.3.md): Execute lead review for phase-3-audit-score-report: confirm strict acyclic DAG (report.py uses checks.load\_meta\_json, z…
+
+## Phase 5 starts
+
+Phase 5: Two-Act ledger task definitions, repo-only hidden suite, and 13-class offline fixtures (EE-5.1..5.2). @Neo \*swe impl EE-5.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Neo
+    participant All
+    participant Bob
+    Mouse->>Neo: "phase 5"
+    Note right of Mouse: "Phase 5: Two-Act ledger<br/>task definitions, repo-<br/>only hidden suite, and<br/>13-class offline<br/>fixtures (EE-5.1..5.2).<br/>@Neo *swe impl EE-5.1"
+    Neo->>All: "start"
+    Note right of Neo: "EE-5.1 starting *swe<br/>impl:<br/>bobp/eval/tasks/ledger/,<br/>repo-only eval_suites/le<br/>dger/hidden/, N4 default<br/>scenario switch +<br/>--rules --dry-run su…"
+    Neo->>Bob: "swe handoff"
+```
+
+**Neo → Bob**
+
+- ✅ [**EE-5.1**](tasks/evals-evolve/phase-5-ledger-fixtures-docs/EE-5.1.md): Author agent-visible Two-Act ledger definitions under bobp/eval/tasks/ledger/ (brief.json, rules\_bob.json, rules\_contro…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Neo
+    participant All
+    participant Trin
+    Neo->>All: "start"
+    Note right of Neo: "EE-5.2 starting *swe<br/>impl: tests/test_eval_fi<br/>xtures.py (13 STORY-EE-6<br/>AC 2 offline<br/>deterministic classes +<br/>unknown --scenario exit<br/>2)."
+    Neo->>Trin: "swe handoff"
+```
+
+**Neo → Trin**
+
+- ✅ [**EE-6.1**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.1.md): Execute qa uat for phase-5-ledger-fixtures-docs (EE-5.1..5.2): run full offline uv run bobp make test and uv run bobp m…
+
+## Phase 5 close-out
+
+- ✅ [**EE-5.1**](tasks/evals-evolve/phase-5-ledger-fixtures-docs/EE-5.1.md): Author agent-visible Two-Act ledger definitions under bobp/eval/tasks/ledger/ (brief.json, rules\_bob.json, rules\_contro…
+- ✅ [**EE-6.1**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.1.md): Execute qa uat for phase-5-ledger-fixtures-docs (EE-5.1..5.2): run full offline uv run bobp make test and uv run bobp m…
+
+## Phase 6 starts
+
+Phase 6: Final coding QA, security, and architecture gates (EE-6.1..6.3). @Trin \*qa uat EE-6.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Trin
+    participant All
+    participant Neo
+    Mouse->>Trin: "phase 6"
+    Note right of Mouse: "Phase 6: Final coding<br/>QA, security, and<br/>architecture gates<br/>(EE-6.1..6.3). @Trin *qa<br/>uat EE-6.1"
+    Trin->>All: "start"
+    Note right of Trin: "EE-6.1 starting *qa uat<br/>for phase-5-ledger-<br/>fixtures-docs<br/>(EE-5.1..5.2): running<br/>full offline suite,<br/>build/archive audit,<br/>diff parity, and C…"
+    Trin->>Neo: "handoff"
+```
+
+**Trin → Neo**
+
+- ✅ [**EE-6.1**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.1.md): Execute qa uat for phase-5-ledger-fixtures-docs (EE-5.1..5.2): run full offline uv run bobp make test and uv run bobp m…
+
+**Neo → Trin**
+
+- ✅ [**EE-6.1**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.1.md): Execute qa uat for phase-5-ledger-fixtures-docs (EE-5.1..5.2): run full offline uv run bobp make test and uv run bobp m…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Trin
+    participant All
+    participant Bob
+    participant Oracle
+    participant User
+    participant Mouse
+    participant Neo
+    Trin->>All: "blocker"
+    Note right of Trin: "EE-6.1 re-verify 2/2<br/>FAIL (Anti-Loop<br/>Escalation): D1 & D2<br/>CLOSED, ctl<br/>security_scan PASS,<br/>123p/521d/144sub, build<br/>0.9.2 parity, diff<br/>clean.…"
+    Bob->>Oracle: "ask"
+    Note right of Bob: "Anti-Loop pause after 2<br/>EE-6.1 attempts (D1/D2<br/>closed, new D3 in bob<br/>security-scan-static).<br/>@Oracle *ora ask Have we<br/>seen Bandit -x exclusi…"
+    Oracle->>Bob: "ora answer"
+    Note right of Oracle: "No prior Bandit -x or<br/>make 10-line truncation<br/>lesson (nearest:<br/>SEC-005, SEC-019).<br/>Cause: bandit manager.py<br/>:216-221,407-413 turns<br/>bare .venv…"
+    User->>All: "request"
+    Note right of User: "yes (approved MAKE-1<br/>backlog + Option A for<br/>EE-6.1 D3 attempt #3)"
+    Bob->>All: "anti-loop resolved"
+    Note right of Bob: "Owner approved MAKE-1<br/>backlog item and Option<br/>A for EE-6.1 D3 attempt<br/>#3 after Oracle<br/>consultation. Routing<br/>MAKE-1 to Mouse and D3<br/>fix to N…"
+    Mouse->>All: "sm add"
+    Note right of Mouse: "Registered backlog task<br/>MAKE-1 (agents/tasks/bac<br/>klog/MAKE-1.md, Owner:<br/>Neo, L2): per-agent agen<br/>ts/<persona>/build.out<br/>logs, .gitignore + ro…"
+    Neo->>Trin: "swe handoff"
+```
+
+**Neo → Trin**
+
+- ✅ [**EE-6.1**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.1.md): Execute qa uat for phase-5-ledger-fixtures-docs (EE-5.1..5.2): run full offline uv run bobp make test and uv run bobp m…
+
+**Trin → Switch**
+
+- ✅ [**EE-6.1**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.1.md): Execute qa uat for phase-5-ledger-fixtures-docs (EE-5.1..5.2): run full offline uv run bobp make test and uv run bobp m…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Switch
+    participant Neo
+    participant Trin
+    participant All
+    participant Tank
+    participant Morpheus
+    Switch->>Neo: "sec reject"
+    Note right of Switch: "SAST:<br/>Python/Makefile/JS: GAP<br/>(manual review clean,<br/>Phase 5, archives,<br/>Checks #1-6/#8-10 PASS).<br/>security-scan EXIT 2:<br/>114 gitleaks hits (sy…"
+    Trin->>All: "qa"
+    Note right of Trin: "SEC-029 redaction<br/>cleanup in agents/trin/<br/>complete: replaced<br/>verbatim synthetic D1<br/>test literals in<br/>EE-2.1-uat.md:58-63,<br/>EE-4.1-uat.md:37,…"
+    Neo->>All: "swe fix"
+    Note right of Neo: "SEC-029 cleanup done in<br/>tests/test_trace_annotat<br/>e.py via runtime _lit()<br/>assembly (no<br/>ignores/allow comments).<br/>test_trace_annotate: 12<br/>passe…"
+    Tank->>All: "devops sdlc"
+    Note right of Tank: "Updated security-scan-<br/>secrets Mechanism (HEAD<br/>+ unstaged + staged via<br/>gitleaks git --redact<br/>--no-banner --ignore-<br/>gitleaks-allow .),<br/>.githoo…"
+    Switch->>Morpheus: "sec handoff"
+```
+
+**Switch → Morpheus**
+
+- ✅ [**EE-6.3**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.3.md): Execute lead review for phase-5-ledger-fixtures-docs: confirm complete STORY-EE-1..6 and ARCH\_EVALS\_EVOLVE.md conforman…
+
+**Morpheus → Mouse**
+
+- ✅ [**EE-6.3**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.3.md): Execute lead review for phase-5-ledger-fixtures-docs: confirm complete STORY-EE-1..6 and ARCH\_EVALS\_EVOLVE.md conforman…
+
+## Phase 6 close-out
+
+- ✅ [**EE-6.1**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.1.md): Execute qa uat for phase-5-ledger-fixtures-docs (EE-5.1..5.2): run full offline uv run bobp make test and uv run bobp m…
+- ✅ [**EE-6.3**](tasks/evals-evolve/phase-6-ledger-fixtures-gates/EE-6.3.md): Execute lead review for phase-5-ledger-fixtures-docs: confirm complete STORY-EE-1..6 and ARCH\_EVALS\_EVOLVE.md conforman…
+
+## Phase 7 starts
+
+Phase 6 closed (18/23 \[x\]), entering Phase 7 Stage 3 Closeout. @Tank \*devops sdlc-check EE-7.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Tank
+    participant All
+    participant Oracle
+    Mouse->>Tank: "phase 7"
+    Note right of Mouse: "Phase 6 closed (18/23<br/>[x]), entering Phase 7<br/>Stage 3 Closeout. @Tank<br/>*devops sdlc-check<br/>EE-7.1"
+    Tank->>All: "start"
+    Note right of Tank: "EE-7.1 starting *devops<br/>sdlc-check: tidying<br/>Makefile:181 and<br/>verifying full repo<br/>conformance against<br/>docs/SDLC.md (no clean<br/>on primary chec…"
+    Tank->>Oracle: "handoff"
+```
+
+**Tank → Oracle**
+
+- ✅ [**EE-7.1**](tasks/evals-evolve/phase-7-closeout-a/EE-7.1.md): Execute devops sdlc-check: verify full repository conformance against docs/SDLC.md (pyproject.toml/uv.lock strictly Jin…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Oracle
+    participant All
+    participant Smith
+    Oracle->>All: "init"
+    Note right of Oracle: "Activating Oracle for<br/>EE-7.2 *ora groom (ADRs,<br/>CLI guide, PROJECT.md,<br/>ARCH/USER_STORIES sync,<br/>DECISION/SDLC rubrics)."
+    Oracle->>Smith: "handoff"
+```
+
+**Oracle → Smith**
+
+- ✅ [**EE-7.2**](tasks/evals-evolve/phase-7-closeout-a/EE-7.2.md): Execute ora groom: record ADR-EE-1..7 in docs/DECISIONS.md (marking superseded statuses on ADR-ECLI-), update bobp/temp…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Smith
+    participant All
+    participant Mouse
+    participant Neo
+    participant Trin
+    participant Morpheus
+    participant Switch
+    participant Oracle
+    participant Tank
+    Smith->>All: "init"
+    Note right of Smith: "Activating Smith for<br/>EE-7.3 *user test live<br/>offline E2E UX<br/>acceptance under<br/>build/eval/smith-<br/>ee-7.3/."
+    Smith->>Mouse: "user approve"
+    Note right of Smith: "*user approve. EE-7.3<br/>complete: 19/19 offline<br/>E2E probes PASS (max 100<br/>cols, SYNTHETIC/CONTROL,<br/>WHAT/HOW split, n=1/n=2,<br/>zero composite, 07…"
+    Neo->>All: "retro"
+    Note right of Neo: "Retro (evals-evolve):<br/>Went well — acyclic eval<br/>package, OQ-6 isolation,<br/>and 13-class offline<br/>fixtures caught defects<br/>early. Lesson — stripp…"
+    Trin->>All: "retro"
+    Note right of Trin: "EE-8.1 retro — Well:<br/>real CLI, wheel/sdist,<br/>and offline probes<br/>caught D1-D3, ReDoS,<br/>JSON redaction, and<br/>verdict gaps before<br/>release. Fricti…"
+    Morpheus->>All: "retro"
+    Note right of Morpheus: "evals-evolve retro:<br/>Acyclic bobp/eval DAG,<br/>OQ-6 Option B split &<br/>live CLI --help checks<br/>held across 3 phases.<br/>Friction: 8,136 LOC<br/>growth, B…"
+    Switch->>All: "retro"
+    Note right of Switch: "Well: Checks #1-10 &<br/>OQ-6 Option B held,<br/>bobp-0.9.2 archives &<br/>security-scan (--ignore-<br/>gitleaks-allow, 0<br/>accepted) passed.<br/>Lesson: static s…"
+    Oracle->>All: "retro"
+    Note right of Oracle: "EE-8.1 retro: Well:<br/>source-backed EE-6.1 D3<br/>consult (bandit<br/>manager.py & make.py<br/>-vvv tail) and EE-7.2<br/>ADRs/guide/diff/lint<br/>(96/96 + ARCH 2…"
+    Tank->>All: "retro"
+    Note right of Tank: "Tank retro (EE-8.1):<br/>Went well: zero-extra<br/>uvx + OQ-6 Option B kept<br/>uv.lock at 11 pkgs,<br/>wheel clean (161<br/>entries), diff 0,<br/>HEAD+unstaged+st…"
+    Smith->>All: "retro"
+    Note right of Smith: "Smith retro (evals-<br/>evolve): Gate 1 split<br/>WHAT/HOW eligibility &<br/>zero-bobp control<br/>cleanly, P2/P4 verified<br/>& 19/19 offline E2E<br/>probes passed…"
+```
+
+## Phase 7 close-out
+
+- ✅ [**EE-7.1**](tasks/evals-evolve/phase-7-closeout-a/EE-7.1.md): Execute devops sdlc-check: verify full repository conformance against docs/SDLC.md (pyproject.toml/uv.lock strictly Jin…
+- ✅ [**EE-7.2**](tasks/evals-evolve/phase-7-closeout-a/EE-7.2.md): Execute ora groom: record ADR-EE-1..7 in docs/DECISIONS.md (marking superseded statuses on ADR-ECLI-), update bobp/temp…
+
+## Phase 8 starts
+
+Phase 7 closed (21/23 \[x\]), entering Phase 8 Retro &amp; Launch Disposition. @Mouse \*sprint retro EE-8.1
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant Cypher
+    Mouse->>Mouse: "phase 8"
+    Note right of Mouse: "Phase 7 closed (21/23<br/>[x]), entering Phase 8<br/>Retro & Launch<br/>Disposition. @Mouse<br/>*sprint retro EE-8.1"
+    Mouse->>Cypher: "retro"
+    Note right of Mouse: "EE-8.1 retro (Mouse):<br/>Well: 1-3 task phases +<br/>dedicated gate trios<br/>kept all 23 tasks<br/>ordered with zero board<br/>churn, Anti-Loop Guard +<br/>Oracl…"
+    Mouse->>Cypher: "sm handoff"
+```
+
+**Mouse → Cypher**
+
+- ✅ [**EE-8.1**](tasks/evals-evolve/phase-8-closeout-b/EE-8.1.md): Execute sprint retro: collect concise domain retrospective posts from participating personas in agents/CHAT.md, confirm…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Cypher
+    participant All
+    Cypher->>All: "init"
+    Note right of Cypher: "Activating Cypher for<br/>EE-8.2 *pm launch evals-<br/>evolve."
+    Cypher->>All: "pm launch"
+    Note right of Cypher: "EE-8.2 *pm launch evals-<br/>evolve: LAUNCH-READY<br/>(offline scope,<br/>632p/610sub, sec-scan 0,<br/>wheel 161/sdist 270,<br/>19/19 UX). Product:<br/>launch-ready…"
+```
+
+## Phase 8 close-out
+
+- ✅ [**EE-8.1**](tasks/evals-evolve/phase-8-closeout-b/EE-8.1.md): Execute sprint retro: collect concise domain retrospective posts from participating personas in agents/CHAT.md, confirm…
+
+## Sprint close-out
+
+- **Cypher**: EE-8.2 \*pm launch evals-evolve: LAUNCH-READY (offline scope, 632p/610sub, sec-scan 0, wheel 161/sdist 270, 19/19 UX). Product: launch-ready…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant All
+    participant Neo
+    participant Tank
+    Mouse->>All: "sm done"
+    Note right of Mouse: "Sprint evals-evolve<br/>complete (23/23 [x],<br/>LAUNCH-READY for offline<br/>deterministic scope).<br/>Archive, *ora report,<br/>commit/push, and live<br/>smokes…"
+    Neo->>All: "init"
+    Note right of Neo: "Activating Neo for<br/>MAKE-1 (*swe impl<br/>MAKE-1)."
+    Neo->>Tank: "swe handoff"
+```
+
+**Neo → Tank**
+
+- ✅ [**MAKE-1**](tasks/backlog/MAKE-1.md): Redesign bobp make logging and inspection in bobp/tools/make.py and remove the is\_make\_build overwrite hack in bobp/too…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Tank
+    participant Trin
+    participant Switch
+    Tank->>Trin: "devops sdlc"
+    Note right of Tank: "MAKE-1 SDLC sync done:<br/>docs/SDLC.md<br/>§§3,7,9+footer updated<br/>(per-agent agents/<perso<br/>na>/build.out, fallback<br/>build/build.out, memory-<br/>only cle…"
+    Trin->>Switch: "qa handoff"
+```
+
+**Trin → Switch**
+
+- ✅ [**MAKE-1**](tasks/backlog/MAKE-1.md): Redesign bobp make logging and inspection in bobp/tools/make.py and remove the is\_make\_build overwrite hack in bobp/too…
+
+**Switch → Morpheus**
+
+- ✅ [**MAKE-1**](tasks/backlog/MAKE-1.md): Redesign bobp make logging and inspection in bobp/tools/make.py and remove the is\_make\_build overwrite hack in bobp/too…
+
+**Morpheus → Mouse**
+
+- ✅ [**MAKE-1**](tasks/backlog/MAKE-1.md): Redesign bobp make logging and inspection in bobp/tools/make.py and remove the is\_make\_build overwrite hack in bobp/too…
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Mouse
+    participant All
+    Mouse->>All: "sm done"
+    Note right of Mouse: "MAKE-1 complete [x]:<br/>per-agent build.out,<br/>.gitignore + .ignore,<br/>--tail/--grep, chat.py<br/>cleanup, all QA/Sec/Lead<br/>gates PASS. Non-blocking<br/>fo…"
+```
+
+## 📅 2027-01-02
+
+```mermaid
+%%{init: {"sequence": {"messageFontSize": 14, "noteFontSize": 18, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant Neo
+    participant Trin
+    participant Switch
+    Neo->>Trin: "swe fix"
+    Note right of Neo: "Applied MAKE-1 Note-M1<br/>(reject alternation<br/>inside multi-repeat in<br/>--grep) & Note-M2<br/>(sanitize end-of-run<br/>10-line summary tail)<br/>with regress…"
+    Trin->>Switch: "qa handoff"
+```
+
+**Trin → Switch**
+
+- ✅ [**MAKE-1**](tasks/backlog/MAKE-1.md): Redesign bobp make logging and inspection in bobp/tools/make.py and remove the is\_make\_build overwrite hack in bobp/too…
+
+**Switch → Mouse**
+
+- ✅ [**MAKE-1**](tasks/backlog/MAKE-1.md): Redesign bobp make logging and inspection in bobp/tools/make.py and remove the is\_make\_build overwrite hack in bobp/too…

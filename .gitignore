@@ -31,3 +31,6 @@ package-lock.json
 !bobp/tools/persona_eval_assets/package-lock.json
 !.claude/settings.json
 .claude/settings.local.json
+
+# Per-persona bobp make logs (ignored by git; un-ignored for search tools in .ignore)
+agents/*/build.out

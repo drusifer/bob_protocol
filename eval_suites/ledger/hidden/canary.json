@@ -1,0 +1,9 @@
+{
+  "suite": "ledger-hidden-v1",
+  "identifiers": [
+    "LEDGER_HIDDEN_SENTINEL_ACT1_9F42",
+    "LEDGER_HIDDEN_SENTINEL_ACT2_B7C1",
+    "test_act1_acceptance.py",
+    "test_act2_acceptance.py"
+  ]
+}

@@ -456,13 +456,11 @@ class MakeWrapperCleanTrapTests(unittest.TestCase):
                         except OSError:
                             pass
 
-            posted: list[str] = []
             out = io.StringIO()
             with mock.patch.object(make, "find_project_root", return_value=root), \
                     mock.patch.object(make, "find_make", return_value="/usr/bin/make"), \
                     mock.patch.object(make.subprocess, "Popen", FakeProc), \
                     mock.patch("builtins.open", side_effect=AutoDeletingFile), \
-                    mock.patch.object(make, "post_chat", side_effect=lambda msg, _r: posted.append(msg)), \
                     mock.patch.object(sys, "argv", ["bobp make", "clean"]), \
                     mock.patch.object(sys, "stdout", out):
                 with self.assertRaises(SystemExit) as ctx:
@@ -470,11 +468,9 @@ class MakeWrapperCleanTrapTests(unittest.TestCase):
 
             self.assertEqual(ctx.exception.code, 0)
             self.assertFalse((build_dir / "build.out").exists())
+            self.assertFalse((root / "agents" / "CHAT.md").exists())
             self.assertIn("clean step 11", out.getvalue())
             self.assertNotIn("clean step 1\n", out.getvalue())  # deque capped to TAIL_LINES=10
-            self.assertEqual(len(posted), 1)
-            self.assertIn("Build PASSED | make clean", posted[0])
-            self.assertIn("clean step 11", posted[0])
 
 
 class JunctionSamestatAndHygieneTests(unittest.TestCase):

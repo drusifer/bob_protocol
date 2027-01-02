@@ -290,7 +290,11 @@ class ChatLeaderElectionTests(unittest.TestCase):
             self.assertIn("safety limit", (res.stderr + res.stdout).lower())
             self.assertNotIn("AAAA", chat_md.read_text(encoding="utf-8"))
 
-    def test_creates_chat_md_if_missing_and_replaces_consecutive_make_builds(self):
+    def test_creates_chat_md_if_missing_and_appends_make_build_entries(self):
+        self.assertFalse(hasattr(chat, "is_make_build"))
+        self.assertFalse(hasattr(chat, "entry_is_make_build"))
+        self.assertFalse(hasattr(chat, "last_entry_is_make_build"))
+
         with tempfile.TemporaryDirectory() as tmp:
             proj = Path(tmp)
             chat_md = self._make_project(proj, create_chat=False)
@@ -302,10 +306,10 @@ class ChatLeaderElectionTests(unittest.TestCase):
 
             res2 = _run_chat(proj, "Build PASSED | make test | 2", persona="make", cmd="build")
             self.assertEqual(res2.returncode, 0, res2.stdout + res2.stderr)
-            self.assertIn("Replaced last make build message in", res2.stdout)
+            self.assertIn("Appended to", res2.stdout)
 
             chat_text = chat_md.read_text(encoding="utf-8")
-            self.assertNotIn("make test | 1", chat_text)
+            self.assertIn("make test | 1", chat_text)
             self.assertIn("make test | 2", chat_text)
 
 

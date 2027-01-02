@@ -15,9 +15,8 @@ TLDR:
     files in timestamp order, regenerates `agents/CHAT.diagram.md` once for the
     batch via chat_diagram.regenerate(), removes the empty inbox directory, and
     re-checks after unlock so no message can ever be stranded.
-    Role in the system: consumed by make.py (bobp's `bobp make` wrapper, which
-    calls it to post build status) and invoked directly by agents or developers
-    to coordinate via the chat log.
+    Role in the system: invoked by agents or developers to coordinate via the
+    shared chat log.
 
 """
 
@@ -50,27 +49,6 @@ except ImportError:
 INBOX_DIR_NAME = ".chat-inbox"
 MAX_MSG_BYTES = 16 * 1024
 MAX_DROP_RETRIES = 4
-
-
-def is_make_build(persona, cmd):
-    """Return whether this message is bobp make's build-status chat entry."""
-    return persona.lower() == "make" and cmd.lstrip("*").lower() == "build"
-
-
-def entry_is_make_build(entry_text):
-    """Detect whether a formatted chat entry is a make build-status entry."""
-    first_line = next((line for line in entry_text.splitlines() if line.startswith("[")), "")
-    return "[**make**]" in first_line and "build" in first_line
-
-
-def last_entry_is_make_build(content):
-    """Detect whether the final chat entry is a make build-status entry."""
-    marker = "\n---\n["
-    start = content.rfind(marker)
-    if start == -1:
-        return False
-
-    return entry_is_make_build(content[start + 1 :])
 
 
 def _write_all(fd: int, data: bytes) -> None:
@@ -309,26 +287,8 @@ def _read_msg_safely(msg_path: Path) -> "str | None":
         raise SafeIOError(f"{printable(str(msg_path))} is not valid UTF-8.") from exc
 
 
-def _apply_entry_locked(fd: int, entry_text: str, *, allow_replace_make_build: bool = True) -> str:
-    """Append `entry_text` (or replace the trailing make-build entry in-place) on locked `fd`."""
-    if allow_replace_make_build and entry_is_make_build(entry_text):
-        os.lseek(fd, 0, os.SEEK_SET)
-        chunks: list[bytes] = []
-        while True:
-            chunk = os.read(fd, 65536)
-            if not chunk:
-                break
-            chunks.append(chunk)
-        content = b"".join(chunks).decode("utf-8", errors="replace")
-        if last_entry_is_make_build(content):
-            marker = "\n---\n["
-            start = content.rfind(marker)
-            updated = (content[:start] + entry_text).encode("utf-8")
-            os.lseek(fd, 0, os.SEEK_SET)
-            _write_all(fd, updated)
-            os.ftruncate(fd, len(updated))
-            return "Replaced last make build message in"
-
+def _apply_entry_locked(fd: int, entry_text: str) -> str:
+    """Append `entry_text` to the locked `fd`."""
     os.lseek(fd, 0, os.SEEK_END)
     _write_all(fd, entry_text.encode("utf-8"))
     return "Appended to"
@@ -352,7 +312,7 @@ def _regenerate_diagram_safely(chat_md: Path) -> None:
         print(f"Warning: could not regenerate {printable(str(diagram_file))}: {printable(str(exc))}")
 
 
-def write_message(chat_file, formatted_line, overwrite_last_make_build, *, regenerate_diagram=True):
+def write_message(chat_file, formatted_line, *, regenerate_diagram=True):
     """Post `formatted_line` to `chat_file` using Drop-and-Drain leader election."""
     chat_md = Path(chat_file)
     _validate_dir(chat_md.parent, must_exist=True)
@@ -381,14 +341,7 @@ def write_message(chat_file, formatted_line, overwrite_last_make_build, *, regen
                         payload_text = _read_msg_safely(msg_path)
                         if payload_text is None:
                             continue
-                        allow_replace = (
-                            overwrite_last_make_build if msg_path == own_msg_path else True
-                        )
-                        action = _apply_entry_locked(
-                            fd,
-                            payload_text,
-                            allow_replace_make_build=allow_replace,
-                        )
+                        action = _apply_entry_locked(fd, payload_text)
                         if msg_path == own_msg_path:
                             own_action = action
                         with contextlib.suppress(FileNotFoundError):
@@ -455,11 +408,7 @@ def main():
     formatted_line = f"\n---\n[{timestamp}] [**{args.persona}**]->[**{to}**] {cmd}*:\n {args.message}\n"
 
     try:
-        action = write_message(
-            chat_file,
-            formatted_line,
-            overwrite_last_make_build=is_make_build(args.persona, cmd),
-        )
+        action = write_message(chat_file, formatted_line)
     except (SafeIOError, OSError) as exc:
         print(f"Error: {printable(str(exc))}", file=sys.stderr)
         sys.exit(1)

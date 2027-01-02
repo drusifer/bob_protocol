@@ -1,0 +1,46 @@
+# Ephemeral eval workspace Makefile for the Two-Act `ledger` benchmark.
+# NOTE: Tool variables use fixed standard paths (never ambient PATH lookup).
+# `gitleaks --no-git` is scoped strictly to ephemeral git-less eval workspaces;
+# the bob_protocol repository Makefile remains strictly git-aware.
+
+ifeq ($(OS),Windows_NT)
+  SHELL := C:/Windows/System32/cmd.exe
+  .SHELLFLAGS := /c
+  PYTHON ?= $(LOCALAPPDATA)/Microsoft/WindowsApps/python.exe
+  UVX ?= $(LOCALAPPDATA)/Microsoft/WinGet/Links/uvx.exe
+  GITLEAKS ?= $(LOCALAPPDATA)/Microsoft/WinGet/Links/gitleaks.exe
+else
+  SHELL := /bin/sh
+  PYTHON ?= $(firstword $(wildcard /usr/bin/python3 /usr/local/bin/python3 /opt/homebrew/bin/python3) /usr/bin/python3)
+  UVX ?= $(firstword $(wildcard $(HOME)/.local/bin/uvx $(HOME)/.cargo/bin/uvx /usr/local/bin/uvx /usr/bin/uvx /opt/homebrew/bin/uvx) $(HOME)/.local/bin/uvx)
+  GITLEAKS ?= $(firstword $(wildcard $(HOME)/.local/bin/gitleaks /usr/local/bin/gitleaks /usr/bin/gitleaks /opt/homebrew/bin/gitleaks) /usr/local/bin/gitleaks)
+endif
+UVX_OFFLINE ?=
+BANDIT_OUT ?=
+
+.PHONY: help test test-q security-scan security-scan-secrets security-scan-static
+
+help:
+	@echo "Targets: test, test-q, security-scan, security-scan-secrets, security-scan-static"
+
+test:
+	"$(PYTHON)" -m unittest discover -s tests -v
+
+test-q:
+	"$(PYTHON)" -m unittest discover -s tests -q
+
+security-scan: security-scan-secrets security-scan-static
+
+ifeq ($(OS),Windows_NT)
+security-scan-secrets:
+	@if exist "$(GITLEAKS)" ( "$(GITLEAKS)" detect --no-git --source . --redact --no-banner ) else ( echo SECURITY_SCAN secrets=unavailable reason=gitleaks_missing & exit /b 3 )
+
+security-scan-static:
+	@if exist "$(UVX)" ( "$(UVX)" $(UVX_OFFLINE) bandit -q -f json $(if $(BANDIT_OUT),-o "$(BANDIT_OUT)") -r . -x .\tests,.\eval_logs,.\.venv,.\agents,.\.agents,.\.claude,.\.codex,.\.gemini ) else ( echo SECURITY_SCAN static=unavailable reason=uvx_missing & exit /b 3 )
+else
+security-scan-secrets:
+	@if [ -x "$(GITLEAKS)" ]; then "$(GITLEAKS)" detect --no-git --source . --redact --no-banner; else echo "SECURITY_SCAN secrets=unavailable reason=gitleaks_missing"; exit 3; fi
+
+security-scan-static:
+	@if [ -x "$(UVX)" ]; then "$(UVX)" $(UVX_OFFLINE) bandit -q -f json $(if $(BANDIT_OUT),-o "$(BANDIT_OUT)") -r . -x ./tests,./eval_logs,./.venv,./agents,./.agents,./.claude,./.codex,./.gemini; else echo "SECURITY_SCAN static=unavailable reason=uvx_missing"; exit 3; fi
+endif

@@ -177,6 +177,43 @@ def f():
             self.assertIsNotNone(temp_dir)
             self.assertIn(scratch_resolved, Path(temp_dir).resolve().parents)
 
+    def test_load_meta_json_strict_validation(self) -> None:
+        import json
+        import os
+
+        logs = self.scratch / "eval_logs"
+        logs.mkdir()
+        meta_path = logs / "meta.json"
+        meta_path.write_text(json.dumps({"schema_version": 2, "ok": True}), encoding="utf-8")
+
+        loaded = checks.load_meta_json(self.scratch, "eval_logs/meta.json", expected_versions=(1, 2))
+        self.assertEqual(loaded, {"schema_version": 2, "ok": True})
+
+        self.assertIsNone(checks.load_meta_json(self.scratch, "eval_logs/missing.json", required=False))
+        with self.assertRaises(checks.EvalError) as ctx_miss:
+            checks.load_meta_json(self.scratch, "eval_logs/missing.json", required=True)
+        self.assertEqual(ctx_miss.exception.exit_code, 1)
+
+        with self.assertRaises(checks.EvalError) as ctx_ver:
+            checks.load_meta_json(self.scratch, "eval_logs/meta.json", expected_versions=(1,))
+        self.assertEqual(ctx_ver.exception.exit_code, 1)
+
+        meta_path.write_text('{"schema_version": 1, "a": 1, "a": 2}', encoding="utf-8")
+        with self.assertRaises(checks.EvalError) as ctx_dup:
+            checks.load_meta_json(self.scratch, "eval_logs/meta.json", expected_versions=(1,))
+        self.assertEqual(ctx_dup.exception.exit_code, 1)
+
+        outside = self.scratch / "outside.json"
+        outside.write_text('{"schema_version": 1}', encoding="utf-8")
+        sym = logs / "sym.json"
+        try:
+            os.symlink(outside, sym)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks not available")
+        with self.assertRaises(checks.EvalError) as ctx_sym:
+            checks.load_meta_json(self.scratch, "eval_logs/sym.json", expected_versions=(1,))
+        self.assertEqual(ctx_sym.exception.exit_code, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

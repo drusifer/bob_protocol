@@ -1,0 +1,2 @@
+# Keep per-persona bobp make logs searchable by rg/fd-backed tools while git ignores them.
+!agents/*/build.out

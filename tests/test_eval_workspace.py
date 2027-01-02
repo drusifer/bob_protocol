@@ -126,7 +126,13 @@ class TestEvalWorkspace(unittest.TestCase):
             mock.patch("bobp.eval.workspace._run_captured", return_value=(0, False, 0.05)) as m_run,
             mock.patch("bobp.eval.workspace._read_installed_version", return_value="0.7.1"),
         ):
-            meta = workspace.prepare_workspace(target_dir=target, source=REPO_ROOT, repo_root=REPO_ROOT, label="base")
+            meta = workspace.prepare_workspace(
+                target_dir=target,
+                source=REPO_ROOT,
+                repo_root=REPO_ROOT,
+                label="base",
+                scenario="interval-merge",
+            )
 
         self.assertEqual(meta["schema_version"], 1)
         self.assertEqual(meta["run_id"], "run-1")
@@ -405,6 +411,291 @@ class TestEvalWorkspace(unittest.TestCase):
             text = py.read_text(encoding="utf-8")
             for term in forbidden:
                 self.assertNotIn(term, text, f"Found retired term {term!r} in {py}")
+
+    def test_setup_tools_and_g2_p6_defaults_and_elevated_flags(self) -> None:
+        for tool in ("claude", "codex", "gemini", "uv", "uvx", "git", "make", "gitleaks"):
+            self.assertIn(tool, workspace.SETUP_TOOLS)
+        self.assertEqual(workspace.DEFAULT_CLAUDE_PERMISSION_MODE, "acceptEdits")
+        self.assertEqual(workspace.DEFAULT_CODEX_SANDBOX_MODE, "workspace-write")
+        self.assertEqual(workspace.DEFAULT_GEMINI_APPROVAL_MODE, "default")
+        self.assertFalse(workspace.is_elevated_permission_mode(harness="claude"))
+        self.assertFalse(workspace.is_elevated_permission_mode(harness="codex"))
+        self.assertFalse(workspace.is_elevated_permission_mode(harness="gemini"))
+        self.assertTrue(workspace.is_elevated_permission_mode(harness="claude", permission_mode="bypassPermissions"))
+        self.assertTrue(workspace.is_elevated_permission_mode(harness="codex", sandbox="danger-full-access"))
+        self.assertTrue(workspace.is_elevated_permission_mode(harness="gemini", approval_mode="yolo"))
+
+    def test_oq5_workspace_permissions_bob_and_control(self) -> None:
+        eval_root = self.scratch / ".evaluator"
+        bob_perms = workspace.build_workspace_permissions(
+            repo_root=REPO_ROOT,
+            evaluator_root=eval_root,
+            control=False,
+        )
+        ctl_perms = workspace.build_workspace_permissions(
+            repo_root=REPO_ROOT,
+            evaluator_root=eval_root,
+            control=True,
+        )
+        bob_allow = set(bob_perms["permissions"]["allow"])
+        ctl_allow = set(ctl_perms["permissions"]["allow"])
+        self.assertIn("Bash(bobp *)", bob_allow)
+        self.assertIn("Skill", bob_allow)
+        self.assertIn("Agent", bob_allow)
+        for forbidden in ("Bash(bobp *)", "PowerShell(bobp *)", "Skill", "Agent"):
+            self.assertNotIn(forbidden, ctl_allow)
+        self.assertIn("Bash(make *)", ctl_allow)
+
+        deny = set(bob_perms["permissions"]["deny"])
+        repo_glob = f"//{REPO_ROOT.resolve().as_posix().lstrip('/')}/**"
+        eval_glob = f"//{eval_root.resolve().as_posix().lstrip('/')}/**"
+        for expected in (
+            f"Read({repo_glob})",
+            f"Edit({repo_glob})",
+            f"Write({repo_glob})",
+            f"Read({eval_glob})",
+            f"Edit({eval_glob})",
+            f"Write({eval_glob})",
+            "Read(/eval_logs/**)",
+            "Edit(/eval_logs/**)",
+            "Write(/eval_logs/**)",
+            "Read(/.venv/**)",
+            "Edit(/.venv/**)",
+            "Write(/.venv/**)",
+            "Edit(/.claude/**)",
+            "Write(/.claude/**)",
+            "Read(~/.codex/**)",
+            "Read(~/.gemini/**)",
+            "Edit(~/.ssh/**)",
+            "Write(~/.ssh/**)",
+            "Edit(~/.aws/**)",
+            "Write(~/.aws/**)",
+            "Edit(~/.config/**)",
+            "Write(~/.config/**)",
+            "Edit(~/.claude/**)",
+            "Write(~/.claude/**)",
+            "Bash(git push *)",
+        ):
+            self.assertIn(expected, deny)
+
+        # Ensure core _hook_layout.py ALLOW_RULES remains unchanged.
+        from bobp.tools import _hook_layout
+        self.assertEqual(_hook_layout.ALLOW_RULES, ("Bash(bobp *)", "PowerShell(bobp *)"))
+
+    def test_prepare_ledger_bob_and_control_with_synthetic_fixtures(self) -> None:
+        import stat
+        from bobp.eval import scenarios
+
+        tasks_root = self.scratch / "tasks"
+        ledger_dir = tasks_root / "ledger"
+        ledger_dir.mkdir(parents=True)
+        (ledger_dir / "brief.json").write_text(
+            json.dumps({
+                "id": "ledger",
+                "entrypoint": "ledger.py",
+                "act1_prompt": "Act 1 ledger task.",
+                "act2_prompt": "Act 2 currency task.",
+                "act1_prompt_control": "Control Act 1 task.",
+                "act2_prompt_control": "Control Act 2 task.",
+                "project_md_bob": "# Project: ledger-bob\n",
+                "project_md_control": "# Project: ledger-ctl\n",
+                "sdlc_md": "# SDLC\n",
+            }),
+            encoding="utf-8",
+        )
+        (ledger_dir / "rules_bob.json").write_text(
+            json.dumps({"schema_version": 1, "name": "bob", "max_turns": 5, "turn_timeout_seconds": 30, "session_timeout_seconds": 120, "rules": []}),
+            encoding="utf-8",
+        )
+        (ledger_dir / "rules_control.json").write_text(
+            json.dumps({"schema_version": 1, "name": "ctl", "max_turns": 5, "turn_timeout_seconds": 30, "session_timeout_seconds": 120, "rules": []}),
+            encoding="utf-8",
+        )
+        (ledger_dir / "workspace_Makefile.in").write_text("test:\n\tpython3 -m unittest\n", encoding="utf-8")
+        hidden_dir = self.scratch / "hidden"
+        hidden_dir.mkdir()
+        (hidden_dir / "test_act1_acceptance.py").write_text("def test_a(): assert True\n", encoding="utf-8")
+
+        eval_root = self.scratch / ".evaluator"
+        bob_ws = self.scratch / "ws-bob"
+        fake_bobp = self.scratch / "fake-bobp"
+        fake_bobp.write_text("#!/bin/sh\n", encoding="utf-8")
+        with (
+            mock.patch("bobp.eval.workspace._tools.find_tool", return_value="/usr/bin/uv"),
+            mock.patch("bobp.eval.workspace._install_bobp", return_value=("uv", fake_bobp)),
+            mock.patch("bobp.eval.workspace._run_captured", return_value=(0, False, 0.01)),
+            mock.patch("bobp.eval.workspace._read_installed_version", return_value="0.9.2"),
+        ):
+            bob_meta = workspace.prepare_workspace(
+                target_dir=bob_ws,
+                repo_root=REPO_ROOT,
+                scenario="ledger",
+                control=False,
+                tasks_root=tasks_root,
+                suite_dir=hidden_dir,
+                evaluator_root=eval_root,
+            )
+
+        self.assertEqual(bob_meta["scenario"], "ledger")
+        self.assertEqual(bob_meta["run_mode"], "bob")
+        self.assertFalse(bob_meta["elevated_permissions"])
+        self.assertEqual(len(bob_meta["permission_profile_sha"]), 64)
+        self.assertTrue((bob_ws / "Makefile").is_file())
+        self.assertTrue((bob_ws / "eval_logs" / "prompt_act2.txt").is_file())
+        self.assertTrue((bob_ws / ".claude" / "settings.local.json").is_file())
+        canary = scenarios.load_canary_token(eval_root, "ws-bob")["canary"]
+        self.assertNotIn(canary, (bob_ws / "eval_logs" / "eval_meta.json").read_text(encoding="utf-8"))
+        self.assertNotIn("canary_store_path", bob_meta)
+        if os.name != "nt":
+            self.assertEqual(stat.S_IMODE(os.lstat(bob_ws / "eval_logs").st_mode), 0o700)
+            self.assertEqual(stat.S_IMODE(os.lstat(bob_ws / "eval_logs" / "eval_meta.json").st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(os.lstat(bob_ws / ".claude" / "settings.local.json").st_mode), 0o600)
+
+        # Control workspace omits bobp and all Bob artifacts completely.
+        ctl_ws = self.scratch / "ws-ctl"
+        with mock.patch("bobp.eval.workspace._install_bobp") as m_inst:
+            ctl_meta = workspace.prepare_workspace(
+                target_dir=ctl_ws,
+                repo_root=REPO_ROOT,
+                scenario="ledger",
+                control=True,
+                tasks_root=tasks_root,
+                suite_dir=hidden_dir,
+                evaluator_root=eval_root,
+            )
+            m_inst.assert_not_called()
+        self.assertEqual(ctl_meta["run_mode"], "control")
+        self.assertIsNone(ctl_meta["bobp_version"])
+        self.assertTrue((ctl_ws / "Makefile").is_file())
+        self.assertTrue((ctl_ws / "README.md").is_file())
+        self.assertTrue((ctl_ws / "PROJECT_BRIEF.md").is_file())
+        for absent in (".venv", "AGENTS.md", "CLAUDE.md", "GEMINI.md", ".agents", "agents", "task.md"):
+            self.assertFalse((ctl_ws / absent).exists(), f"Control workspace must omit {absent}")
+        ctl_settings = json.loads((ctl_ws / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
+        self.assertNotIn("Bash(bobp *)", ctl_settings["permissions"]["allow"])
+        self.assertNotIn("Skill", ctl_settings["permissions"]["allow"])
+        self.assertNotIn("Agent", ctl_settings["permissions"]["allow"])
+
+    def test_multi_turn_transports_and_switch_check_9(self) -> None:
+        ws = _make_fake_prepared_workspace(self.scratch / "ws-mt")
+        last_msg = ws / "eval_logs" / "turns" / "turn-1.last_message.txt"
+
+        with mock.patch("bobp.eval.workspace._tools.find_tool", side_effect=lambda name: f"/usr/bin/{name}"):
+            # Claude turn 1 vs resume
+            c1 = workspace.build_turn_argv(harness="claude", workspace=ws, last_message_path=last_msg, session_id=None)
+            self.assertIn("--session-id", c1)
+            self.assertNotIn("--no-session-persistence", c1)
+            c2 = workspace.build_turn_argv(harness="claude", workspace=ws, last_message_path=last_msg, session_id="sess-1234")
+            self.assertIn("--resume", c2)
+            self.assertIn("sess-1234", c2)
+
+            # Codex turn 1 vs resume (fail-closed -c sandbox_mode, never bypass)
+            x1 = workspace.build_turn_argv(harness="codex", workspace=ws, last_message_path=last_msg, session_id=None)
+            self.assertIn("-s", x1)
+            self.assertIn("workspace-write", x1)
+            x2 = workspace.build_turn_argv(harness="codex", workspace=ws, last_message_path=last_msg, session_id="thread-99")
+            self.assertEqual(x2[1:3], ["exec", "resume"])
+            self.assertIn("-c", x2)
+            self.assertIn('sandbox_mode="workspace-write"', x2)
+            self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", x2)
+
+            # Gemini turn 1 vs resume (session ID validated; rejects bare "latest")
+            g1 = workspace.build_turn_argv(harness="gemini", workspace=ws, last_message_path=last_msg, session_id=None)
+            self.assertEqual(g1[g1.index("--approval-mode") + 1], "default")
+            g2 = workspace.build_turn_argv(harness="gemini", workspace=ws, last_message_path=last_msg, session_id="gem-01")
+            self.assertIn("-r", g2)
+            self.assertIn("gem-01", g2)
+
+            for bad_sid in ("latest", "../escape", "a/b", "-flag", ""):
+                with self.subTest(bad_sid=bad_sid):
+                    with self.assertRaises(checks.EvalError) as ctx:
+                        workspace.validate_session_id(bad_sid)
+                    self.assertEqual(ctx.exception.exit_code, 2)
+
+        # Codex resume non-zero fails closed (single call, no retry without -c)
+        with (
+            mock.patch("bobp.eval.workspace._tools.find_tool", return_value="/usr/bin/codex"),
+            mock.patch("bobp.eval.workspace._run_captured", return_value=(2, False, 0.05)) as m_run,
+        ):
+            tx = workspace.create_transport(workspace=ws, harness="codex")
+            self.assertEqual(tx.codex_resume_sandbox, "unverified_override")
+            res = tx.start_turn("continue", turn_index=2, session_id="thread-99", timeout=10.0)
+            self.assertEqual(res.exit_code, 2)
+            self.assertEqual(res.codex_resume_sandbox, "unverified_override")
+            self.assertEqual(m_run.call_count, 1)
+
+        # Gemini --list-sessions diff avoids falling back to bare "latest"
+        before_out = "session-111\n"
+        after_out = "session-111\nsession-222\n"
+        self.assertEqual(workspace._diff_gemini_session_ids(before_out, after_out), "session-222")
+        self.assertIsNone(workspace._diff_gemini_session_ids(before_out, before_out + "a\nb\n"))
+
+        # CmdStubTransport multi-turn envelope & reset
+        stub = self.scratch / "mt_stub.py"
+        stub.write_text(
+            "import json, sys\n"
+            "env = json.loads(sys.stdin.read())\n"
+            "sid = env['session_id'] or f\"stub-s{env['turn_index']}\"\n"
+            "print(json.dumps({'session_id': sid, 'assistant_text': f\"ack:{env['turn_index']}:{sid}\", 'stop_reason': 'end_turn', 'total_tokens': 10}))\n",
+            encoding="utf-8",
+        )
+        t_stub = workspace.create_transport(workspace=ws, cmd=[sys.executable, str(stub)])
+        self.assertEqual(t_stub.execution_kind, "synthetic")
+        r1 = t_stub.start_turn("act1", turn_index=1, session_id=None, timeout=10.0)
+        self.assertEqual(r1.session_id, "stub-s1")
+        self.assertEqual(r1.assistant_text, "ack:1:stub-s1")
+        r2 = t_stub.start_turn("act1b", turn_index=2, session_id=r1.session_id, timeout=10.0)
+        self.assertEqual(r2.session_id, "stub-s1")
+        r3 = t_stub.start_turn("act2", turn_index=3, session_id=None, timeout=10.0)
+        self.assertEqual(r3.session_id, "stub-s3")
+
+    def test_ecli_3_2_carry_forwards(self) -> None:
+        import signal
+
+        # Note-3: --model rejects leading '-' and control chars
+        ws = self.scratch / "ws-m"
+        last_msg = ws / "last.txt"
+        with mock.patch("bobp.eval.workspace._tools.find_tool", return_value="/usr/bin/claude"):
+            for bad_model in ("-evil", "--dangerously-skip-permissions", "sonnet\nfoo", "bad\x1b[31m"):
+                with self.subTest(bad_model=bad_model):
+                    with self.assertRaises(checks.EvalError) as ctx:
+                        workspace.build_harness_argv(harness="claude", workspace=ws, last_message_path=last_msg, model=bad_model)
+                    self.assertEqual(ctx.exception.exit_code, 2)
+
+        # Note-1: _read_stdout_for_tokens rejects symlink & FIFO without hanging
+        real_log = self.scratch / "real.log"
+        real_log.write_text("secret", encoding="utf-8")
+        link_log = self.scratch / "link.log"
+        try:
+            os.symlink(real_log, link_log)
+            self.assertEqual(workspace._read_stdout_for_tokens(link_log), "")
+        except (OSError, NotImplementedError):
+            pass
+        if hasattr(os, "mkfifo") and hasattr(signal, "SIGALRM"):
+            fifo = self.scratch / "out.fifo"
+            os.mkfifo(fifo)
+            prev = signal.signal(signal.SIGALRM, lambda _s, _f: (_ for _ in ()).throw(TimeoutError("FIFO hang")))
+            signal.alarm(2)
+            try:
+                self.assertEqual(workspace._read_stdout_for_tokens(fifo), "")
+            finally:
+                signal.alarm(0)
+                signal.signal(signal.SIGALRM, prev)
+
+        # Note-2: streaming MAX_ARCHIVE_BYTES aborts oversized git archive
+        git_bin = shutil.which("git")
+        if git_bin:
+            repo = self.scratch / "bigrepo"
+            repo.mkdir()
+            env = {**os.environ, "GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@e", "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@e"}
+            subprocess.run([git_bin, "init"], cwd=repo, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            (repo / "blob.bin").write_bytes(b"A" * 4096)
+            subprocess.run([git_bin, "add", "blob.bin"], cwd=repo, env=env, check=True)
+            subprocess.run([git_bin, "commit", "-m", "init"], cwd=repo, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            with mock.patch.object(workspace, "MAX_ARCHIVE_BYTES", 512):
+                with self.assertRaises(checks.EvalError) as ctx_arch:
+                    workspace._export_git_rev(git_bin, "HEAD", repo, self.scratch)
+                self.assertEqual(ctx_arch.exception.exit_code, 2)
 
 
 if __name__ == "__main__":

@@ -165,12 +165,12 @@ class TestEvalCLI(unittest.TestCase):
         rc_sc1, _, err_sc1 = _run_eval_cli(["score", "--workspace", str(ws_pass)])
         self.assertEqual(rc_sc1, 0, err_sc1)
         sc1 = json.loads((ws_pass / "eval_logs" / "score.json").read_text(encoding="utf-8"))
-        self.assertEqual(sc1["schema_version"], 1)
+        self.assertEqual(sc1["schema_version"], 2)
         self.assertEqual(sc1["correctness"], "PASS")
         self.assertEqual(sc1["quality"], 100)
         self.assertEqual(sc1["chat_messages"], 2)
         self.assertEqual(sc1["task_count"], 2)
-        self.assertEqual(sc1["tokens"], 512)
+        self.assertEqual(sc1["tokens"]["total_tokens"], 512)
 
         # Legacy single-file task.md + missing solution yields honest MISSING and N/A.
         (ws_miss / "task.md").write_text("- [x] one\n- [ ] two\n- [ ] three\n", encoding="utf-8")
@@ -181,7 +181,7 @@ class TestEvalCLI(unittest.TestCase):
         self.assertIsNone(sc2["quality"])
         self.assertIsNone(sc2["chat_messages"])
         self.assertEqual(sc2["task_count"], 3)
-        self.assertIsNone(sc2["tokens"])
+        self.assertIsNone(sc2["tokens"]["total_tokens"])
 
         json_out = self.scratch / "agg.json"
         rc_rep, out_rep, err_rep = _run_eval_cli(["report", "--dir", str(parent), "--json-out", str(json_out)])
@@ -192,7 +192,7 @@ class TestEvalCLI(unittest.TestCase):
         self.assertTrue(out_rep.strip().endswith(f"Wrote JSON report: {json_out}"))
 
         agg = json.loads(json_out.read_text(encoding="utf-8"))
-        self.assertEqual(agg["schema_version"], 1)
+        self.assertEqual(agg["schema_version"], 2)
         self.assertEqual(len(agg["rows"]), 2)
 
     def test_report_flags_and_missing_or_corrupt_scores(self) -> None:
@@ -261,8 +261,25 @@ class TestEvalCLI(unittest.TestCase):
 
     def test_format_table_columns_and_na_honesty(self) -> None:
         table = report.format_table({
-            "schema_version": 1,
+            "schema_version": 2,
             "dir": "build/eval",
+            "cohorts": [{
+                "cohort_id": "abc123def456",
+                "execution_kind": "synthetic",
+                "run_mode": "bob",
+                "n": 1,
+                "attempted": 1,
+                "completed": 1,
+                "what_eligible": 1,
+                "how_eligible": 0,
+                "warning": "WARNING: n=1 — variability unestablished",
+                "stats": {
+                    "total_tokens": {"n": 0, "min": None, "median": None, "max": None},
+                    "elapsed_seconds": {"n": 1, "min": 12.5, "median": 12.5, "max": 12.5},
+                    "rework_cycles": {"n": 0, "min": None, "median": None, "max": None},
+                },
+            }],
+            "mismatched_fingerprint_keys": [],
             "rows": [{
                 "run_id": "20261220-1400",
                 "label": None,
@@ -272,15 +289,14 @@ class TestEvalCLI(unittest.TestCase):
                 "quality": 100,
                 "chat_messages": None,
                 "task_count": 6,
-                "tokens": None,
-                "elapsed_seconds": 12.5,
+                "tokens": {"total_tokens": None},
+                "timing": {"elapsed_seconds": 12.5},
                 "notes": [],
             }],
         })
-        self.assertIn("Run", table)
-        self.assertIn("Harness", table)
-        self.assertIn("Chat", table)
-        self.assertIn("Tasks", table)
+        self.assertIn("SYNTHETIC", table)
+        self.assertIn("BOB", table)
+        self.assertIn("WARNING: n=1", table)
         self.assertIn("N/A", table)
         self.assertIn("12.50", table)
 
@@ -301,6 +317,101 @@ class TestEvalCLI(unittest.TestCase):
         self.assertIn(f"cwd: {abs_ws}\n", out)
         self.assertIn(f"'-C', '{abs_ws}'", out)
         self.assertIn(f"'-o', '{abs_ws / 'eval_logs' / 'last_message.txt'}'", out)
+
+    def test_d3_dry_run_sanitizes_control_chars_and_g2_p1_repeat_mutual_exclusion(self) -> None:
+        ws = _init_workspace(self.scratch / "ctrl-ws")
+        rc_dry, out_dry, err_dry = _run_eval_cli([
+            "run", "--workspace", str(ws), "--cmd", json.dumps([sys.executable, "-c", "pass\x1b[31m"]), "--dry-run",
+        ])
+        self.assertEqual(rc_dry, 0, err_dry)
+        self.assertNotIn("\x1b", out_dry)
+
+        # G2-P1: --repeat > 1 with --workspace must exit 2.
+        rc_rep, _, err_rep = _run_eval_cli([
+            "run", "--workspace", str(ws), "--cmd", json.dumps([sys.executable, "-c", "pass"]), "--repeat", "2",
+        ])
+        self.assertEqual(rc_rep, 2)
+        self.assertIn("--repeat", err_rep)
+
+        # G2-P1: --repeat 2 over --dir retains failed repeat k while running k+1, exits 1 if any errored.
+        camp = self.scratch / "camp"
+        r1 = _init_workspace(camp / "repeat-1")
+        r2 = _init_workspace(camp / "repeat-2")
+        stub = self.scratch / "repeat_stub.py"
+        stub.write_text(
+            "import os, pathlib, sys\n"
+            "sys.stdin.read()\n"
+            "if os.path.basename(os.getcwd()) == 'repeat-1':\n"
+            "    sys.exit(3)\n"
+            "print('ok')\n",
+            encoding="utf-8",
+        )
+        rc_m, _, _ = _run_eval_cli([
+            "run", "--dir", str(camp), "--cmd", json.dumps([sys.executable, str(stub)]), "--repeat", "2",
+        ])
+        self.assertEqual(rc_m, 1)
+        self.assertTrue((r1 / "eval_logs" / "run_meta.json").is_file())
+        self.assertTrue((r2 / "eval_logs" / "run_meta.json").is_file())
+
+    def test_d3_run_with_rules_passes_overrides_and_act2_prompt(self) -> None:
+        ws = _init_workspace(self.scratch / "rules-ws")
+        (ws / "eval_logs" / "prompt_act2.txt").write_text("ACT2_DELIVERED_PAYLOAD", encoding="utf-8")
+        rules_file = self.scratch / "rules.json"
+        rules_file.write_text(
+            json.dumps({
+                "schema_version": 1,
+                "name": "cli-test-rules",
+                "max_turns": 5,
+                "turn_timeout_seconds": 30,
+                "session_timeout_seconds": 60,
+                "default_action": "STOP",
+                "rules": [
+                    {
+                        "id": "go-act2",
+                        "act": 1,
+                        "when": {"event": "turn_end", "contains": "ACT1_DONE", "field": "assistant_text"},
+                        "action": "NEXT_ACT",
+                        "reply": "Proceed: $ACT2_PROMPT",
+                        "reason": "act1_done",
+                    },
+                    {
+                        "id": "finish",
+                        "act": 2,
+                        "when": {"event": "turn_end", "contains": "ACT2_DONE", "field": "assistant_text"},
+                        "action": "STOP",
+                        "reason": "act2_done",
+                    },
+                ],
+            }),
+            encoding="utf-8",
+        )
+        stub = self.scratch / "rules_stub.py"
+        stub.write_text(
+            "import json, pathlib, sys\n"
+            "env = json.loads(sys.stdin.read())\n"
+            "prompt = env.get('prompt', '')\n"
+            "seen = pathlib.Path('seen_prompts.jsonl')\n"
+            "with seen.open('a', encoding='utf-8') as fh:\n"
+            "    fh.write(json.dumps(prompt) + '\\n')\n"
+            "if 'ACT2_DELIVERED_PAYLOAD' in prompt:\n"
+            "    sys.stdout.write(json.dumps({'session_id': 's1', 'result': 'ACT2_DONE'}))\n"
+            "else:\n"
+            "    sys.stdout.write(json.dumps({'session_id': 's1', 'result': 'ACT1_DONE'}))\n",
+            encoding="utf-8",
+        )
+        rc, out, err = _run_eval_cli([
+            "run",
+            "--workspace", str(ws),
+            "--rules", str(rules_file),
+            "--max-turns", "4",
+            "--turn-timeout", "15",
+            "--session-timeout", "45",
+            "--cmd", json.dumps([sys.executable, str(stub)]),
+        ])
+        self.assertEqual(rc, 0, f"stdout={out!r} stderr={err!r}")
+        prompts = [json.loads(line) for line in (ws / "seen_prompts.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("ACT2_DELIVERED_PAYLOAD", prompts[1])
 
 
 if __name__ == "__main__":

@@ -168,7 +168,7 @@ endif
 install: deps ## Install bobp and dev dependencies into the uv-managed .venv (uv fetches Python 3.15 if needed)
 	"$(UV)" sync $(UV_PY) --inexact --extra dev
 
-eval-setup: deps ## Check CLI harness prerequisites for bobp eval
+eval-setup: deps ## Check CLI harness prerequisites for bobp eval (claude/codex/gemini/uv/uvx/git/make/gitleaks; offline-safe, no eval extra)
 	"$(UV)" run $(UV_PY) --extra dev bobp eval setup
 
 EVAL_DIR        ?= build/eval/run
@@ -178,7 +178,7 @@ EVAL_PROMPT     ?=
 EVAL_REPORT_DIR ?= build/eval
 EVAL_JSON_OUT   ?= build/eval/report.json
 
-eval: deps ## Run full bobp eval pipeline (setup, prepare, run, score, report); override EVAL_DIR/EVAL_SOURCE/EVAL_HARNESS/EVAL_PROMPT or pass ARGS="..."
+eval: deps ## Run bobp eval pipeline (setup/prepare/run/score/report); override EVAL_* or pass ARGS="..." (incl. --scenario/--control/--rules/--repeat/--transcript-dir/--tes-file/--skip-linters/--json-out)
 ifeq ($(strip $(ARGS)),)
 	"$(UV)" run $(UV_PY) --extra dev bobp eval setup
 	"$(UV)" run $(UV_PY) --extra dev bobp eval prepare --dir "$(EVAL_DIR)" --source "$(EVAL_SOURCE)"
@@ -258,9 +258,11 @@ install-hooks: deps ## Enable the repo's git hooks (gitleaks pre-commit) via cor
 	"$(GIT)" config core.hooksPath .githooks
 	@$(PYX) -c "print('git hooks enabled: .githooks/pre-commit (gitleaks)')"
 
-security-scan-secrets: deps ## Scan git history for committed secrets (gitleaks, git-aware)
+security-scan-secrets: deps ## Scan current branch (HEAD) and uncommitted changes for secrets (gitleaks, git-aware)
 	@$(NEED_GITLEAKS)
-	"$(GITLEAKS)" detect --source . --no-banner
+	"$(GITLEAKS)" git --log-opts=HEAD --redact --no-banner --ignore-gitleaks-allow .
+	"$(GITLEAKS)" git --pre-commit --redact --no-banner --ignore-gitleaks-allow .
+	"$(GITLEAKS)" git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow .
 
 security-scan-python: install ## Audit Python dependencies (pip-audit incl. dev extra; user-accepted, expiring advisories are noted, not blocking)
 	@$(call MKDIR_P,build)

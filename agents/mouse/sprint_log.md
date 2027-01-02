@@ -1,6 +1,52 @@
 # Sprint Log
 
-## EVAL_CLI — 2026-12-20 planning (`agents/tasks/eval-cli/`, Tier 2 pivot)
+## `evals-evolve` — 2027-01-01 planning (`agents/tasks/evals-evolve/`, Tier 1)
+
+Stories: `docs/sprints/USER_STORIES_EVALS_EVOLVE.md` (`STORY-EE-1`..`6`; Smith Gate 1 `APPROVE`)
+Architecture: `docs/sprints/ARCH_EVALS_EVOLVE.md` (`ADR-EE-1`..`7`; Smith Gate 2 `APPROVE`, Switch Gate 2b `No blocking findings`)
+Prior sprint `eval-cli` (7/7 `[x]`) archived intact at `docs/sprints/eval-cli/`.
+Board folder: `agents/tasks/evals-evolve/` (`"sprint": "evals-evolve"` in `task.md`).
+
+| Phase | Tasks | Scope | Owners |
+|-------|-------|-------|--------|
+| `phase-0-build-env` | `EE-0.1` (L2) | `*devops sdlc`: `docs/SDLC.md` `uvx` Mechanism + `gitleaks --no-git` scope + `permissions.deny` + `trace_rules.json` sync, `Makefile`, `pyproject.toml`, `MANIFEST.in` (`OQ-6` Option B default) | Tank |
+| `phase-1-core-orch` | `EE-1.1` (L2), `EE-1.2` (L3), `EE-1.3` (L3) | `"uvx"` `_tools.py` + `trace_annotate.py`/`trace_rules.json` hardening; `scenarios.py`/`workspace.py`/transports + `OQ-5` + `ECLI-3.2`; ReDoS-safe `orchestrator.py` | Neo |
+| `phase-2-core-orch-gates` | `EE-2.1` (L2), `EE-2.2` (L2), `EE-2.3` (L2) | Phase 1 gate trio (Trin UAT → Switch Gate 5a Checks #1/#2/#4/#5/#8/#9 → Morpheus review) | Trin, Switch, Morpheus |
+| `phase-3-audit-score-report` | `EE-3.1` (L3), `EE-3.2` (L3), `EE-3.3` (L2) | `audit.py` (HOW, Checks #2/#6/#7); `scoring.py` (isolated `lint-src/`, `uvx` 7/8, independent `security-scan`, Check #3/#10); `report.py` v2 + `__init__.py` (`G2-P1`/`P3`/`P4`) | Neo |
+| `phase-4-audit-score-report-gates` | `EE-4.1` (L2), `EE-4.2` (L2), `EE-4.3` (L2) | Phase 3 gate trio (Trin UAT → Switch Gate 5a Checks #2/#3/#4/#6/#7/#10 → Morpheus review) | Trin, Switch, Morpheus |
+| `phase-5-ledger-fixtures-docs` | `EE-5.1` (L3), `EE-5.2` (L2) | Two-Act `ledger` (`bobp/eval/tasks/ledger/`) + repo-only `eval_suites/ledger/hidden/`; 13-class deterministic offline fixtures | Neo |
+| `phase-6-ledger-fixtures-gates` | `EE-6.1` (L2), `EE-6.2` (L2), `EE-6.3` (L2) | Phase 5 gate trio (full offline `test`/`build` QA → final Switch Gate 5a & archive check → Morpheus review) | Trin, Switch, Morpheus |
+| `phase-7-closeout-a` | `EE-7.1` (L2), `EE-7.2` (L2), `EE-7.3` (L2) | `*devops sdlc-check`; `*ora groom` (`ADR-EE-1`..`7`, `PERSONA_EVALUATION.md`, `PROJECT.md`, CLI guide, `G2-P8`); `*user test` | Tank, Oracle, Smith |
+| `phase-8-closeout-b` | `EE-8.1` (L1), `EE-8.2` (L1) | `*sprint retro` + `sprint_log.md`; `*pm launch evals-evolve` | Mouse, Cypher |
+
+Planned complexity tally: 23 tasks (L1:2, L2:16, L3:5, L4:0). Code footprint: **`8,136` LOC** in `bobp/eval/` (`9,402` incl. `trace_annotate.py`; `scoring.py` `1,249`) per Morpheus `EE-6.3`. Status (2027-01-01): **COMPLETE (23/23 `[x]`) — `LAUNCH-READY` for offline deterministic scope** (`Product: launch-ready | Stories met: 6 of 6 | Gaps: none`, `agents/cypher/EE-8.2-launch.md`). Archive (`docs/sprints/evals-evolve/`), `*ora report`, commit/push/release, stale `dist/` prune, and live smokes/`OQ-4` held for explicit owner direction; backlog (11 `[ ]` items incl. `MAKE-1`) intact.
+
+### Gate Record (`evals-evolve`)
+- **Stage 1:** Gate 1 `APPROVE` (Smith, `STORIES` all `PASS`), Gate 2 `APPROVE` (Smith, `ARCH` all `PASS`), Gate 2b `No blocking findings` (Switch), Step 3a `APPROVE` (Morpheus, `PLAN` all `PASS`). Owner confirmed `OQ-1`..`6` defaults & §6 Mechanism sign-off (`"go ahead"`).
+- **Phase 2 (`phase-1-core-orch`):** `EE-2.1` `PASS` (Trin, `D1`/`D2` closed, `73p/133sub`), `EE-2.2` `security gate (phase 2): No blocking findings` (Switch), `EE-2.3` `APPROVE` (Morpheus, `LOOP_IMPL` all `PASS`).
+- **Phase 4 (`phase-3-audit-score-report`):** `EE-4.1` `PASS` (Trin, `D1`–`D3` & `N1`–`N2` closed, `105p/144sub`), `EE-4.2` `security gate (phase 4): No blocking findings` (Switch), `EE-4.3` `APPROVE` (Morpheus, `LOOP_IMPL` all `PASS`).
+- **Phase 6 (`phase-5-ledger-fixtures-docs`):** `EE-6.1` `PASS` on owner-authorized attempt #3 (Trin, `D1`–`D3` Option A closed, `124p/521d/144sub`, `0.9.2` wheel/sdist & `OQ-6` clean), `EE-6.2` `security gate (phase 6): No blocking findings` (Switch, `SEC-029` closed, Checks #1–#10 `PASS`), `EE-6.3` `APPROVE` (Morpheus, `LOOP_IMPL` all `PASS`).
+- **Phase 7 (`phase-7-closeout-a`):** `EE-7.1` `PASS` (Tank `*devops sdlc-check`, `632p/12s/1d/610sub`, `security-scan` exit `0`, `build` 161/270 clean, `diff` clean, `docs/SDLC.md` `Last verified` `2027-01-02`), `EE-7.2` `PASS` (Oracle `*ora groom`, `ADR-EE-1`..`7`, CLI guide synced, `lint` 96/96 + `ARCH` 2/2, `DECISION`/`SDLC` rubrics `PASS`), `EE-7.3` `APPROVE` (Smith `*user test`, 19/19 offline E2E UX probes `PASS`, `rubric UAT` & `LOOP_UAT` `PASS`).
+
+### Key Incidents & Resolutions
+- **`EE-2.1` `D1`/`D2`:** JSON-quoted & +16 KiB midpoint secret redaction fixed; 5 unanchored quadratic ReDoS patterns + 10 variants rejected exit `2`.
+- **`EE-4.1` `D1`–`D3`:** Split `WHAT`/`HOW` eligibility + Act 2 regression enforcement, Trin/Switch verdict suffixes (fenced/quoted/trailing still fail), CLI `--rules` / `act2_prompt` / `--max-turns 0` exit `2`.
+- **`EE-6.1` `D1`/`D2`/`D3`:** Anti-Loop Guard triggered after 2 attempts → Oracle `*ora ask` diagnosed `bandit/manager.py` bare `.venv` exclusions & `bobp make` 10-line stdout tail truncation → owner-approved Option A (`./` POSIX & `.\` Windows Bandit `-x` + `BANDIT_OUT` `read_regular_strict`) closed `D3` live on attempt #3.
+- **`SEC-029`:** 114 gitleaks hits on synthetic D1 literals in tests/QA docs + T3 checkpoint refs → runtime `_lit(*parts)` assembly in `tests/test_trace_annotate.py`, redacted placeholders in `agents/trin/`, and owner-approved `docs/SDLC.md` §6 `security-scan-secrets` Mechanism update (`gitleaks git` `HEAD` + unstaged + staged with `--ignore-gitleaks-allow`; `.git/refs/t3/*` untouched).
+
+### Retrospective Highlights (`EE-8.1`, `agents/CHAT.md` `23:30:41`–`23:30:43`)
+- **Went well:** Acyclic `bobp/eval/` DAG, zero-extra `uvx` + `OQ-6` Option B (`uv.lock` 11 pkgs, 161-entry clean wheel, `diff` `0`), 13-class offline fixtures + real CLI/wheel/sdist probes catching defects early, split `WHAT`/`HOW` + zero-`bobp` control design, strict 1–3 task phases with dedicated gate trios, source-backed Oracle D3 consult, and 19/19 offline E2E UX probes (`max 100 cols`).
+- **Friction / lessons:** Mocks hid `_minimal_env` Make overrides, Bandit `-x`, and `bobp make` 10-line tail truncation (forcing `BANDIT_OUT`); static synthetic token literals in tests/QA docs trip `gitleaks` once snapshotted into refs (assemble at runtime & redact reports); `.pyc` constant folding matters during secret scans; `bobp/eval/` grew to `8,136` LOC; pre-impl placeholders lingered in docs/Makefile (`Gemini` `auto_edit` vs `default`, 7 tools vs 6 pkgs/7 checks); `lint-mermaid` skips `docs/sprints/`; live probes caught `unavailab` truncation, internal tags (`G2-P6`/`OQ-6`) in help, and hidden names in installed docs.
+- **Process takeaway (Mouse):** Separating 3-task gate phases kept every phase strictly within `PLAN` `SIZE` (1–3 tasks) with zero board churn; keep `build.out` truncation tracked in `MAKE-1` and run Oracle `*ora report` only after Cypher `*pm launch`.
+
+### Proposed Backlog Follow-Ups (recorded only — no task files added/deleted)
+- **Existing backlog:** `MAKE-1` (`agents/tasks/backlog/MAKE-1.md` — per-agent `build.out`, `.gitignore`/`.ignore`, `--grep`/`--tail`, drop auto `*build*` & `is_make_build`).
+- **Owner-triggered live smokes:** Claude `permissions.deny` globs (`Note-1`), `codex exec resume -c sandbox_mode` (Check #9), `gemini --list-sessions`, Windows `LOCALAPPDATA` + `.\` Bandit `-x`, and `UX-P6` (`agents/docs/PERSONA_EVALUATION.md:12` naming `eval_suites/ledger/hidden/` — verify zero false-positive `canary_peek` on live Bob run).
+- **Host / environment:** Pre-existing host `mise` shim failure at `tests/test_windows_portability.py:628`.
+- **Security / SDLC / housekeeping:** `security-scan-sast` GAP (`Python`/`Makefile`/`JS`), stale `dist/bobp-0.7.{0,1}*` archives, `.gitignore:31` legacy `!bobp/tools/persona_eval_assets/package-lock.json`, `Makefile:207-209` `lint-mermaid` scope (`agents/*.diagram.md` only), `docs/SDLC.md:226` optional `lint` note.
+- **Code / UX polish:** `UX-P1`..`UX-P8`, `Note-2`/`Note-4`/`Note-6`/`Note-7`/`Note-B`..`G`, `workspace_Makefile.in:39,45` unpinned `uvx bandit` / `$(BANDIT_OUT)` quoting, `report.py:242-246` `act2.security_scan` symmetry, optional decomposition of `workspace.py`/`audit.py`/`scoring.py` + shared `terminate_process_group`.
+
+## EVAL_CLI — 2026-12-20 planning (`docs/sprints/eval-cli/`, archived Tier 2 pivot)
 
 User decision: drop `inspect-ai` (`bobp[evals]`) in favor of a KISS `build/eval` workspace + real subscription-backed CLI harnesses (`claude`, `codex`, `gemini` headless) and offline argv `--cmd` stub hook.
 Prior sprint `inspect-eval` (9/9 `[x]`) archived intact at `docs/sprints/inspect-eval/` (no `bobp chat-report` run during active mid-session pivot).

@@ -22,7 +22,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from bobp.tools._common import SafeIOError, check_dir_chain, printable, write_text_safely
+from bobp.tools._common import (
+    SafeIOError,
+    check_dir_chain,
+    printable,
+    read_regular_strict,
+    write_text_safely,
+)
 
 
 class EvalError(ValueError):
@@ -58,6 +64,43 @@ def load_json_strict(text: str, *, source: str = "JSON") -> Any:
         return json.loads(text, object_pairs_hook=_reject_dups)
     except (ValueError, RecursionError) as exc:
         raise EvalError(f"Invalid JSON in {printable(source)}: {type(exc).__name__}") from exc
+
+
+def load_meta_json(
+    workspace: Path,
+    rel_path: str,
+    *,
+    max_bytes: int = 1024 * 1024,
+    expected_versions: tuple[int, ...] = (1,),
+    required: bool = True,
+) -> dict[str, Any] | None:
+    """Read and strictly validate a JSON metadata file under `workspace` (SEC-005)."""
+    try:
+        raw = read_regular_strict(workspace, rel_path, max_bytes, error_cls=SafeIOError)
+    except SafeIOError as exc:
+        raise EvalError(str(exc), exit_code=1) from exc
+    if raw is None:
+        if required:
+            raise EvalError(
+                f"Missing {printable(rel_path)} in {printable(str(workspace))}.",
+                exit_code=1,
+            )
+        return None
+    try:
+        data = load_json_strict(raw, source=rel_path)
+    except EvalError as exc:
+        raise EvalError(str(exc), exit_code=1) from exc
+    if not isinstance(data, dict):
+        raise EvalError(f"Metadata in {printable(rel_path)} must be a JSON object.", exit_code=1)
+    ver = data.get("schema_version")
+    if isinstance(ver, bool) or ver not in expected_versions:
+        expected_str = ", ".join(str(v) for v in expected_versions)
+        raise EvalError(
+            f"Unsupported schema_version {printable(str(ver))!r} in {printable(rel_path)} "
+            f"(expected: {expected_str}).",
+            exit_code=1,
+        )
+    return data
 
 
 def validate_path_chain(path: Path, *, must_exist: bool = False, purpose: str = "access") -> Path:

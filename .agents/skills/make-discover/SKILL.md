@@ -32,12 +32,14 @@ and can change independently of bob.
 See the `make` skill for the full invocation contract. Short version:
 
 ```bash
-bobp make <target>              # captured to build/build.out, status posted to CHAT.md
-bobp make -vv <target>          # same, but show failures live
+bobp make -p neo <target>       # captured to agents/neo/build.out (no CHAT.md post)
+bobp make <target>              # captured to build/build.out when --persona is omitted
+bobp make -p neo -vv <target>   # same, but show failures live
+bobp make -p neo --tail 30      # inspect last run without re-running make
 ```
 
-Never invoke a target with bare `make <target>` when you want the capture/CHAT.md behavior —
-that's what `bobp make` is for.
+Never invoke a target with bare `make <target>` when you want per-persona capture and bounded
+`--tail`/`--grep` inspection — that's what `bobp make` is for.
 
 ## Adding a new target
 

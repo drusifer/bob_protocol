@@ -45,6 +45,7 @@ KNOWN_TOOLS = {
     "make": ("make", "gmake", "mingw32-make"),
     "git": ("git",),
     "uv": ("uv",),
+    "uvx": ("uvx",),
 }
 
 
